@@ -324,7 +324,7 @@ export class SavedFiltersView implements OnInit {
 		this.savedFiltersService
 			.update(filter.id, {
 				name: this.editName(),
-				description: this.editDescription() || undefined,
+				description: this.editDescription().trim() || null,
 				showInBacklog: this.editShowInBacklog(),
 				isDefault: this.editIsDefault(),
 				icon: this.editIcon(),
