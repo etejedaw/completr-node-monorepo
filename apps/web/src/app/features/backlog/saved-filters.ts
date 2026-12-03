@@ -10,7 +10,8 @@ import {
 	type SavedFiltersPagination,
 	type SavedFiltersResponse,
 	type SavedFilterStatsResponse,
-	type StatGroup
+	type StatGroup,
+	type UpdateSavedFilterDto
 } from "./saved-filters.model";
 
 export const STAT_KEYS = [
@@ -123,7 +124,7 @@ export class SavedFiltersService {
 			.pipe(map(res => res.data.savedFilter));
 	}
 
-	update(id: string, dto: Partial<CreateSavedFilterDto>) {
+	update(id: string, dto: UpdateSavedFilterDto) {
 		return this.http
 			.patch<SavedFilterResponse>(`${this.baseUrl}/${id}`, dto)
 			.pipe(map(res => res.data.savedFilter));

@@ -10,7 +10,7 @@ export interface StatGroup {
 export interface SavedFilter {
 	id: string;
 	name: string;
-	description?: string;
+	description?: string | null;
 	filters: Record<string, unknown>;
 	sortBy?: string;
 	sortOrder?: string;
@@ -48,6 +48,12 @@ export interface CreateSavedFilterDto {
 	icon?: string | null;
 	color?: string | null;
 }
+
+export type UpdateSavedFilterDto = Partial<
+	Omit<CreateSavedFilterDto, "description">
+> & {
+	description?: string | null;
+};
 
 export interface BacklogHighlight {
 	backlogId: string;
