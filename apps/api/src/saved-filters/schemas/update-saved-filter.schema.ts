@@ -10,7 +10,7 @@ import { SavedFilterFiltersSchema } from "./saved-filter-filters.schema";
 export const UpdateSavedFilterSchema = z
 	.object({
 		name: z.string().min(1).max(100).optional(),
-		description: z.string().max(255).optional(),
+		description: z.string().max(255).nullable().optional(),
 		filters: SavedFilterFiltersSchema.optional(),
 		sortBy: z.string().max(50).optional(),
 		sortOrder: z.enum(SORT_ORDERS).optional(),
