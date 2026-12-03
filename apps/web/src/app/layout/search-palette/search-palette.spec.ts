@@ -103,7 +103,7 @@ describe("SearchPalette", () => {
 
 		await userEvent.setup().type(field(), "c");
 
-		await new Promise(resolve => setTimeout(resolve, 350));
+		await new Promise(resolve => setTimeout(resolve, 450));
 		expect(search).not.toHaveBeenCalled();
 		expect(options()).toHaveLength(0);
 	});

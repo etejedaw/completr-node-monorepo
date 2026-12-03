@@ -38,7 +38,7 @@ import {
 } from "./search-palette-sections";
 
 const MIN_QUERY_LENGTH = 2;
-const SEARCH_DEBOUNCE_MS = 250;
+const SEARCH_DEBOUNCE_MS = 400;
 
 const SCOPE_OPTIONS: readonly UiChipOption[] = [
 	{ value: "all", label: "All" },
