@@ -8,12 +8,15 @@ import { releaseTintStyle } from "../utils/release-tint";
 
 const lang = toLocale(Astro.currentLocale);
 
+const [majorVersion, minorVersion] = version.split(".");
+const currentVersion = `v${majorVersion}.${minorVersion}`;
+
 const copy = {
 	es: {
 		badge: "Mantenido activamente",
 		titleStart: "Crece con",
 		titleHighlight: "quienes lo usan",
-		lead: "Completr llegó a la v1.1 escuchando a sus primeros testers. Las ideas y los reportes de quienes lo usan son los que deciden qué viene después.",
+		lead: `Completr llegó a la ${currentVersion} escuchando a sus primeros testers. Las ideas y los reportes de quienes lo usan son los que deciden qué viene después.`,
 		releasesLabel: () => "releases",
 		weeksLabel: () => "semanas de desarrollo",
 		versionLabel: "versión actual",
@@ -24,7 +27,7 @@ const copy = {
 		badge: "Actively maintained",
 		titleStart: "Grows with",
 		titleHighlight: "the people who use it",
-		lead: "Completr reached v1.1 by listening to its first testers. Ideas and reports from the people who use it decide what comes next.",
+		lead: `Completr reached ${currentVersion} by listening to its first testers. Ideas and reports from the people who use it decide what comes next.`,
 		releasesLabel: (count: number) =>
 			count === 1 ? "release" : "releases",
 		weeksLabel: (count: number) =>
@@ -73,9 +76,6 @@ function formatDate(iso: string): string {
 		timeZone: "UTC"
 	}).format(date);
 }
-
-const [majorVersion, minorVersion] = version.split(".");
-const currentVersion = `v${majorVersion}.${minorVersion}`;
 
 const stats = [
 	{ value: String(totalReleases), label: t.releasesLabel(totalReleases) },
