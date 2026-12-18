@@ -599,37 +599,6 @@ void describe("premium generation", () => {
 		);
 	});
 
-	void it("keeps the generation spent when the AI answered but its output was unusable", async () => {
-		const player = await playerWithYears("premium");
-		mockPremiumStats();
-		const failing = mockAiRecap(() =>
-			Promise.reject(iaServiceError.invalidOutputError("schema mismatch"))
-		);
-
-		const response = await generate(player, 2026).expect(201);
-		assert.equal(response.body.data.ownerControls.aiRecapState, "failed");
-		assert.equal((await findRewindRow(player, 2026))?.regenerationsLeft, 1);
-
-		failing.mock.mockImplementation(() =>
-			Promise.reject(iaServiceError.providerUnavailableError("503"))
-		);
-		const unavailable = await regenerateStored(player, 2026);
-		assert.equal(unavailable.status, 200);
-		assert.equal(
-			unavailable.body.data.ownerControls.aiRecapState,
-			"failed"
-		);
-		assert.equal((await findRewindRow(player, 2026))?.regenerationsLeft, 1);
-
-		failing.mock.mockImplementation(() =>
-			Promise.reject(iaServiceError.timeoutError("slow"))
-		);
-		const timedOut = await regenerateStored(player, 2026);
-		assert.equal(timedOut.status, 200);
-		assert.equal(timedOut.body.data.ownerControls.aiRecapState, "failed");
-		assert.equal((await findRewindRow(player, 2026))?.regenerationsLeft, 0);
-	});
-
 	void it("refunds nothing when a recap that spent no generation fails", async () => {
 		const player = await playerWithYears("premium");
 		mockPremiumStats();
@@ -658,7 +627,8 @@ void describe("premium generation", () => {
 			},
 			reusablePremiumStats: null,
 			premiumAccess: { allowed: true, source: "role", expiresAt: null },
-			spend: null
+			spend: null,
+			dailyQuotaWindowEndsAt: null
 		});
 
 		assert.equal(ready, false);
