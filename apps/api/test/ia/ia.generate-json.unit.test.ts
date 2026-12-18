@@ -17,7 +17,8 @@ import {
 	replyWith,
 	responsesBody,
 	scriptedFetch,
-	sentBody
+	sentBody,
+	sentMessages
 } from "./deepseek-fakes";
 
 const CardSchema = z
@@ -162,19 +163,18 @@ void describe("iaProvider.generateJson over DeepSeek", () => {
 
 		assert.deepEqual(card, VALID_CARD);
 		assert.equal(fetchMock.mock.callCount(), 2);
-		const { instructions: firstInstructions, ...firstRest } = sentBody(
-			fetchMock,
-			0
-		);
-		const { instructions: retryInstructions, ...retryRest } = sentBody(
-			fetchMock,
-			1
-		);
-		assert.deepEqual(retryRest, firstRest);
-		assert.match(String(firstInstructions), /^((?!previous reply).)*$/s);
+		const first = sentBody(fetchMock, 0);
+		const retry = sentBody(fetchMock, 1);
+		assert.equal(retry.instructions, first.instructions);
+		assert.equal(first.input, REQUEST.content);
+		assert.deepEqual(sentMessages(fetchMock, 1)[0], {
+			role: "user",
+			content: REQUEST.content
+		});
+		assert.equal(sentMessages(fetchMock, 1).length, 2);
 		assert.match(
-			String(retryInstructions),
-			/Your previous reply was rejected because output is not valid JSON/
+			sentMessages(fetchMock, 1)[1]?.content ?? "",
+			/rejected because output is not valid JSON/
 		);
 	});
 
@@ -199,9 +199,18 @@ void describe("iaProvider.generateJson over DeepSeek", () => {
 
 		assert.deepEqual(card, VALID_CARD);
 		assert.equal(fetchMock.mock.callCount(), 3);
-		const lastInstructions = String(sentBody(fetchMock, 2).instructions);
-		assert.match(lastInstructions, /does not match the schema/);
-		assert.doesNotMatch(lastInstructions, /is not valid JSON/);
+		const thirdMessages = sentMessages(fetchMock, 2);
+		assert.equal(thirdMessages.length, 4);
+		assert.equal(thirdMessages[1]?.role, "user");
+		assert.equal(thirdMessages[2]?.role, "assistant");
+		assert.match(
+			thirdMessages[3]?.content ?? "",
+			/title has 18 characters and the maximum is 10/
+		);
+		assert.equal(
+			sentBody(fetchMock, 2).instructions,
+			REQUEST.instructions
+		);
 	});
 
 	void it("merges an output the model split into two JSON objects", async () => {
@@ -267,7 +276,6 @@ void describe("iaProvider.generateJson over DeepSeek", () => {
 
 	const invalidOutputs: [string, unknown][] = [
 		["a missing field", { title: "Cozy", mood: "calm" }],
-		["an extra field", { ...VALID_CARD, extra: true }],
 		["a value outside the enum", { ...VALID_CARD, mood: "angry" }],
 		["a wrong type", { ...VALID_CARD, tags: "a,b" }],
 		["too many items", { ...VALID_CARD, tags: ["a", "b", "c"] }],
@@ -276,10 +284,49 @@ void describe("iaProvider.generateJson over DeepSeek", () => {
 			{ ...VALID_CARD, title: "x".repeat(11) }
 		],
 		["a blank string", { ...VALID_CARD, title: "   " }],
+	];
+
+	const nonObjectOutputs: [string, unknown][] = [
 		["an array instead of an object", [VALID_CARD]],
 		["a bare string", "Cozy"],
 		["null", null]
 	];
+
+	for (const [label, output] of nonObjectOutputs) {
+		void it(`retries and then rejects with IA_INVALID_OUTPUT on ${label}`, async () => {
+			const fetchMock = replyWith(
+				jsonResponse(responsesBody(JSON.stringify(output)))
+			);
+
+			const error = await assertRejectsWith(
+				providerOver(fetchMock).generateJson(CardSchema, REQUEST),
+				"IA_INVALID_OUTPUT"
+			);
+
+			assert.equal(fetchMock.mock.callCount(), 3);
+			assert.deepEqual(failureReasons(error), [
+				"output is not a JSON object",
+				"output is not a JSON object",
+				"output is not a JSON object"
+			]);
+		});
+	}
+
+	void it("drops an unknown field when every known field is valid", async () => {
+		const fetchMock = replyWith(
+			jsonResponse(
+				responsesBody(JSON.stringify({ ...VALID_CARD, extra: true }))
+			)
+		);
+
+		const card = await providerOver(fetchMock).generateJson(
+			CardSchema,
+			REQUEST
+		);
+
+		assert.deepEqual(card, VALID_CARD);
+		assert.equal(fetchMock.mock.callCount(), 1);
+	});
 
 	for (const [label, output] of invalidOutputs) {
 		void it(`retries and then rejects with IA_INVALID_OUTPUT on ${label}`, async () => {

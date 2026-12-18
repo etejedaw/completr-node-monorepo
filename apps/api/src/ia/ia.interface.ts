@@ -12,8 +12,14 @@ export interface GenerateJsonRequest extends GenerateTextRequest {
 	schemaName: string;
 }
 
+export interface ConversationTurn {
+	role: "user" | "assistant";
+	content: string;
+}
+
 export interface GenerateJsonModelRequest extends GenerateJsonRequest {
 	schema: z.ZodType;
+	turns?: ConversationTurn[];
 }
 
 export interface GenerateTextResult {

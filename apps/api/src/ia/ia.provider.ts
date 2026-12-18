@@ -9,8 +9,7 @@ import {
 	type GenerateTextResult,
 	type IaModel
 } from "./ia.interface";
-import { type JsonOutcome } from "./ia.types";
-import { parseJsonOutput } from "./utils/parse-json-output.util";
+import { JsonRetrySession } from "./json-retry.session";
 
 const MAX_TEMPERATURE = 2;
 const JSON_ATTEMPTS = 3;
@@ -53,72 +52,29 @@ export class IaProvider {
 			...request,
 			instructions: request.instructions.trim(),
 			content: request.content.trim(),
-			schemaName: request.schemaName.trim(),
-			schema
+			schemaName: request.schemaName.trim()
 		};
 
-		const failures: string[] = [];
+		const session = new JsonRetrySession(schema);
 		const deadline = Date.now() + JSON_TOTAL_BUDGET_MS;
 		for (let attempt = 1; attempt <= JSON_ATTEMPTS; attempt++) {
 			const remainingMs = deadline - Date.now();
 			if (attempt > 1 && remainingMs < MIN_RETRY_BUDGET_MS) break;
 			const result = await this.model.generateJson({
-				...this.withRetryFeedback(modelRequest, failures),
+				...modelRequest,
+				...session.nextRequest,
 				timeoutMs: Math.min(
 					modelRequest.timeoutMs ?? remainingMs,
 					remainingMs
 				)
 			});
-			const outcome = this.readJsonOutput(schema, result);
+			const outcome = session.receive(result);
 			if (outcome.ok) return outcome.data;
-			failures.push(outcome.reason);
 		}
 		throw iaServiceError.invalidOutputError({
 			schemaName: modelRequest.schemaName,
-			failures
+			failures: session.failures
 		});
-	}
-
-	private withRetryFeedback<Request extends { instructions: string }>(
-		request: Request,
-		failures: string[]
-	): Request {
-		const lastFailure = failures.at(-1);
-		if (lastFailure === undefined) return request;
-		return {
-			...request,
-			instructions: `${request.instructions}\n\nYour previous reply was rejected because ${lastFailure}. Reply again with a JSON object that fixes it and keeps every other rule; when a text was too long, rewrite it shorter instead of cutting it.`
-		};
-	}
-
-	private readJsonOutput<T>(
-		schema: z.ZodType<T>,
-		result: GenerateTextResult
-	): JsonOutcome<T> {
-		if (result.truncated)
-			return { ok: false, reason: "output was truncated" };
-
-		let parsed: unknown;
-		try {
-			parsed = parseJsonOutput(result.text);
-		} catch {
-			return { ok: false, reason: "output is not valid JSON" };
-		}
-
-		const validation = schema.safeParse(parsed);
-		if (validation.success) return { ok: true, data: validation.data };
-		return {
-			ok: false,
-			reason: `output does not match the schema: ${this.describeIssues(validation.error)}`
-		};
-	}
-
-	private describeIssues(error: z.ZodError): string {
-		return error.issues
-			.map(
-				issue => `${issue.path.join(".") || "(root)"}: ${issue.message}`
-			)
-			.join("; ");
 	}
 
 	private findInvalidSchemaNameReason(schemaName: string): string | null {

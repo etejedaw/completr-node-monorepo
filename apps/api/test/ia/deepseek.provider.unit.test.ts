@@ -327,6 +327,41 @@ void describe("DeepseekProvider.generateJson", () => {
 		});
 	});
 
+	void it("sends the conversation as a list of messages when there are turns", async () => {
+		const fetchMock = replyWith(
+			jsonResponse(responsesBody('{"title":"A"}'))
+		);
+
+		await new DeepseekProvider(API_KEY, fetchMock).generateJson({
+			...JSON_REQUEST,
+			turns: [
+				{ role: "assistant", content: '{"title":"far too long"}' },
+				{ role: "user", content: "Fix the title." }
+			]
+		});
+
+		const body = sentBody(fetchMock);
+		assert.equal(body.instructions, "Summarize.");
+		assert.deepEqual(body.input, [
+			{ role: "user", content: "Played 3 games." },
+			{ role: "assistant", content: '{"title":"far too long"}' },
+			{ role: "user", content: "Fix the title." }
+		]);
+	});
+
+	void it("keeps a plain string input when the turns are empty", async () => {
+		const fetchMock = replyWith(
+			jsonResponse(responsesBody('{"title":"A"}'))
+		);
+
+		await new DeepseekProvider(API_KEY, fetchMock).generateJson({
+			...JSON_REQUEST,
+			turns: []
+		});
+
+		assert.equal(sentBody(fetchMock).input, "Played 3 games.");
+	});
+
 	void it("returns the raw trimmed text for the caller to validate", async () => {
 		const fetchMock = replyWith(
 			jsonResponse(

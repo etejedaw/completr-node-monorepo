@@ -135,7 +135,7 @@ export class DeepseekProvider extends DeepseekModel {
 		return {
 			model: this.MODEL,
 			instructions: request.instructions,
-			input: request.content,
+			input: this.buildJsonInput(request),
 			reasoning: { effort: "none" },
 			text: { format: zodTextFormat(request.schema, request.schemaName) },
 			stream: false,
@@ -146,6 +146,16 @@ export class DeepseekProvider extends DeepseekModel {
 				temperature: request.temperature
 			})
 		};
+	}
+
+	private buildJsonInput(
+		request: GenerateJsonModelRequest
+	): ResponseCreateParamsNonStreaming["input"] {
+		if (!request.turns?.length) return request.content;
+		return [
+			{ role: "user", content: request.content },
+			...request.turns.map(({ role, content }) => ({ role, content }))
+		];
 	}
 
 	private joinOutputText(response: DeepseekResponse | null): string {

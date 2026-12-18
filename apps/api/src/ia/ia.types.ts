@@ -1,2 +1,9 @@
-export type JsonOutcome<T> =
-	{ ok: true; data: T } | { ok: false; reason: string };
+import { type z } from "zod";
+
+export type JsonOutcome<T> = { ok: true; data: T } | { ok: false };
+
+export type SchemaShape = Record<string, z.ZodType>;
+
+export type JsonObjectReading =
+	| { ok: true; value: Record<string, unknown> }
+	| { ok: false; reason: string };
