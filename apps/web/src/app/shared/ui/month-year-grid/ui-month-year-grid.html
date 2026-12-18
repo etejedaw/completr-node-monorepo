@@ -6,7 +6,7 @@
 		[attr.aria-labelledby]="yearHeadingId"
 		[uiRovingGrid]="columns"
 		[tabStopIndex]="yearTabStop()"
-		class="relative grid max-h-[9.5rem] min-h-0 flex-1 grid-cols-4 content-start gap-[8px] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-[4px] -m-[4px] -mr-[10px] pointer-coarse:-mr-[4px]"
+		class="relative grid max-h-[9.5rem] min-h-0 flex-1 grid-cols-4 content-start gap-[8px] overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-[4px] -m-[4px] -mr-[10px] pointer-coarse:-mr-[4px] pointer-coarse:[scrollbar-width:none]"
 	>
 		@for (year of years(); track year.value) {
 		<button
