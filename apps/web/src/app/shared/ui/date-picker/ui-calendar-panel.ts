@@ -20,8 +20,7 @@ import {
 	NgpDatePickerGrid,
 	NgpDatePickerLabel,
 	NgpDatePickerNextMonth,
-	NgpDatePickerPreviousMonth,
-	NgpDatePickerRowRender
+	NgpDatePickerPreviousMonth
 } from "ng-primitives/date-picker";
 
 import { UiIconButton } from "../icon-button/ui-icon-button";
@@ -33,6 +32,7 @@ import {
 	formatMonthLabel,
 	moveToMonth
 } from "./date-picker-value";
+import { UiCalendarFixedWeeks } from "./ui-calendar-fixed-weeks";
 import { findFocusedDay } from "./ui-date-picker-initial-focus";
 
 let nextCalendarPanelId = 0;
@@ -47,7 +47,7 @@ let nextCalendarPanelId = 0;
 		NgpDatePickerLabel,
 		NgpDatePickerNextMonth,
 		NgpDatePickerPreviousMonth,
-		NgpDatePickerRowRender,
+		UiCalendarFixedWeeks,
 		UiIconButton,
 		UiMonthYearGrid
 	],
@@ -81,12 +81,16 @@ export class UiCalendarPanel {
 	protected readonly previousYear = computed(() => {
 		const min = this.minDay();
 		const year = this.focusedDay().getFullYear();
-		return min && year <= min.getFullYear() ? null : this.dayInYear(year - 1);
+		return min && year <= min.getFullYear()
+			? null
+			: this.dayInYear(year - 1);
 	});
 	protected readonly nextYear = computed(() => {
 		const max = this.maxDay();
 		const year = this.focusedDay().getFullYear();
-		return max && year >= max.getFullYear() ? null : this.dayInYear(year + 1);
+		return max && year >= max.getFullYear()
+			? null
+			: this.dayInYear(year + 1);
 	});
 
 	constructor() {

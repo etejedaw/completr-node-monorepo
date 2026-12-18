@@ -457,12 +457,8 @@ describe("UiDatePicker", () => {
 			await open();
 			await user.click(title());
 
-			expect(
-				screen.queryByRole("button", { name: "2024" })
-			).toBeNull();
-			expect(
-				screen.queryByRole("button", { name: "2027" })
-			).toBeNull();
+			expect(screen.queryByRole("button", { name: "2024" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "2027" })).toBeNull();
 			expect(option("April 2026")).toBeDisabled();
 			await user.click(option("April 2026"));
 			expect(monthYearView()).toBeInTheDocument();
@@ -606,6 +602,41 @@ describe("UiDatePicker", () => {
 
 			expect(host.value()).toBe("2026-11-03T09:30");
 			expect(calendar()).toHaveAccessibleName("November 2026");
+		});
+	});
+
+	describe("fixed weeks", () => {
+		it.each([
+			["2026-02-10", "a month of four weeks"],
+			["2026-11-10", "a month of five weeks"],
+			["2026-08-10", "a month of six weeks"]
+		])("shows six weeks for %s, %s", async value => {
+			const { open } = await renderPicker({ value });
+			await open();
+
+			expect(calendar().querySelectorAll("tbody tr")).toHaveLength(6);
+			expect(calendar().querySelectorAll("[data-day]")).toHaveLength(42);
+		});
+
+		it("picks a day of the next month from the filled weeks", async () => {
+			const { user, host, open } = await renderPicker({
+				value: "2026-02-10"
+			});
+			await open();
+			await user.dblClick(day("Saturday, March 14, 2026"));
+
+			expect(host.value()).toBe("2026-03-14");
+		});
+
+		it("keeps the filled days outside the range disabled", async () => {
+			const { open } = await renderPicker({
+				value: "2026-02-10",
+				max: "2026-03-05"
+			});
+			await open();
+
+			expect(day("Thursday, March 5, 2026")).toBeEnabled();
+			expect(day("Friday, March 6, 2026")).toBeDisabled();
 		});
 	});
 
@@ -846,7 +877,9 @@ describe("UiDatePicker", () => {
 			await user.click(title());
 			expect(screen.getAllByRole("dialog")).toEqual([sheet]);
 			expect(option("November 2026")).toHaveFocus();
-			await user.click(within(sheet).getByRole("button", { name: "2023" }));
+			await user.click(
+				within(sheet).getByRole("button", { name: "2023" })
+			);
 			await user.click(option("February 2023"));
 			expect(day("Friday, February 3, 2023")).toHaveFocus();
 			await user.click(day("Tuesday, February 14, 2023"));

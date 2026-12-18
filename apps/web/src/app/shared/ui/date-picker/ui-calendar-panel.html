@@ -73,10 +73,7 @@
 	(monthChosen)="chooseMonth($event)"
 />
 } @else {
-<table
-	ngpDatePickerGrid
-	class="self-start w-full border-collapse table-fixed"
->
+<table ngpDatePickerGrid class="self-start w-full border-collapse table-fixed">
 	<thead>
 		<tr>
 			@for (weekday of weekdays; track $index) {
@@ -91,7 +88,7 @@
 		</tr>
 	</thead>
 	<tbody>
-		<tr *ngpDatePickerRowRender>
+		<tr *uiCalendarFixedWeeks>
 			<td
 				*ngpDatePickerCellRender="let date"
 				ngpDatePickerCell
