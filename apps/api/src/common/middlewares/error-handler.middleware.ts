@@ -76,6 +76,7 @@ export function errorHandlerMiddleware(
 		instance: httpError.instance,
 		timestamp: httpError.timestamp,
 		...(httpError.issues && { issues: httpError.issues }),
+		...(httpError.retryAt && { retryAt: httpError.retryAt }),
 		...(environmentConfig.NODE_ENV !== "prod" && {
 			context: httpError.context
 		})

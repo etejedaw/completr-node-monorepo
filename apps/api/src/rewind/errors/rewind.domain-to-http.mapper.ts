@@ -13,7 +13,8 @@ export function rewindDomainToHttpMapper(
 		instance: request.originalUrl,
 		timestamp: new Date(),
 		correlationId: request.locals?.correlationId as string,
-		context: error.context
+		context: error.context,
+		retryAt: error.retryAt
 	};
 
 	if (error.code === "REWIND_NOT_FOUND")

@@ -9,7 +9,8 @@ export class DomainError extends Error {
 		readonly code: string,
 		readonly message: string,
 		readonly context?: ContextErrorOptions,
-		readonly issues?: ValidationIssue[]
+		readonly issues?: ValidationIssue[],
+		readonly retryAt?: string
 	) {
 		super(message);
 		this.name = "DOMAIN_ERROR";

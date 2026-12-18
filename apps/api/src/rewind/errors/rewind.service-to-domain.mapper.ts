@@ -41,7 +41,10 @@ export function rewindServiceToDomainMapper(
 		return rewindDomainError.rewindAiRecapPremiumRequired(context);
 
 	if (error.code === "REWIND_AI_RECAP_DAILY_LIMIT")
-		return rewindDomainError.rewindAiRecapDailyLimit(context);
+		return rewindDomainError.rewindAiRecapDailyLimit(
+			context,
+			error.serviceError.retryAt
+		);
 
 	return rewindDomainError.rewindInternalError(context);
 }

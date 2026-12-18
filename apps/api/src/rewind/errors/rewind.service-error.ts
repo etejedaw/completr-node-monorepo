@@ -72,9 +72,13 @@ export function aiRecapPremiumRequiredError() {
 	});
 }
 
-export function aiRecapDailyLimitError(rawError: unknown) {
+export function aiRecapDailyLimitError(
+	rawError: unknown,
+	retryAt: string | undefined
+) {
 	return new ServiceError("REWIND_AI_RECAP_DAILY_LIMIT", {
 		...BASE_OPTIONS,
-		raw: rawError
+		raw: rawError,
+		retryAt
 	});
 }

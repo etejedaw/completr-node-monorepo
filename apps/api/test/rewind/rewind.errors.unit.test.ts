@@ -48,6 +48,12 @@ describeModuleErrors({
 			module: "Rewind Module",
 			code: "REWIND_REGENERATION_LIMIT",
 			message: "No regenerations left for this Rewind"
+		},
+		{
+			serviceCode: "REWIND_AI_RECAP_DAILY_LIMIT",
+			module: "Rewind Module",
+			code: "REWIND_AI_RECAP_DAILY_LIMIT",
+			message: "You reached the AI recap limit"
 		}
 	],
 	fallback: {
@@ -66,6 +72,7 @@ describeDomainToHttpMapper({
 		{ code: "USER_PRIVATE", status: 403 },
 		{ code: "REWIND_PERIOD_CLOSED", status: 409 },
 		{ code: "REWIND_YEAR_REQUIRES_PREMIUM", status: 403 },
-		{ code: "REWIND_REGENERATION_LIMIT", status: 409 }
+		{ code: "REWIND_REGENERATION_LIMIT", status: 409 },
+		{ code: "REWIND_AI_RECAP_DAILY_LIMIT", status: 429 }
 	]
 });
