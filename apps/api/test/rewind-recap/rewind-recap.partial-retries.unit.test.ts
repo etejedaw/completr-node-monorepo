@@ -202,7 +202,7 @@ void describe("rewind recap generation with partial retries", () => {
 		const error = await captureRejection(generate(model));
 
 		assert.deepEqual(failuresOf(error).slice(0, 2), [
-			"output does not match the schema: summary has 900 characters and the maximum is 820; summary: summary paragraph 1 has 900 characters and the maximum is 400",
+			"output does not match the schema: summary has 900 characters and the maximum is 820, so aim for 615; summary: summary paragraph 1 has 900 characters and the maximum is 400, so aim for 280",
 			"output is not valid JSON"
 		]);
 		assert.match(

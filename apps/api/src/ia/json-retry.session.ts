@@ -1,16 +1,16 @@
 import { type z } from "zod";
 
-import {
-	type ConversationTurn,
-	type GenerateTextResult
-} from "./ia.interface";
+import { type ConversationTurn, type GenerateTextResult } from "./ia.interface";
 import { type JsonOutcome, type SchemaShape } from "./ia.types";
 import {
 	buildFieldsCorrection,
 	buildUnusableReplyCorrection,
 	buildWholeCorrection
 } from "./utils/build-json-correction.util";
-import { describeSchemaIssue } from "./utils/describe-schema-issue.util";
+import {
+	describeSchemaIssue,
+	describeSchemaIssueToModel
+} from "./utils/describe-schema-issue.util";
 import {
 	buildFieldsSchema,
 	readObjectShape
@@ -34,7 +34,8 @@ export class JsonRetrySession<T> {
 	}
 
 	receive(result: GenerateTextResult): JsonOutcome<T> {
-		if (result.truncated) return this.rejectUnusable("output was truncated");
+		if (result.truncated)
+			return this.rejectUnusable("output was truncated");
 		const reading = readJsonObject(result.text);
 		if (!reading.ok) return this.rejectUnusable(reading.reason);
 		if (!this.shape) return this.validateWhole(result.text, reading.value);
@@ -90,9 +91,12 @@ export class JsonRetrySession<T> {
 		issues: z.core.$ZodIssue[],
 		root: unknown
 	): JsonOutcome<T> {
-		const problems = [
-			...new Set(issues.map(issue => describeSchemaIssue(issue, root)))
-		];
+		const problems = this.describeIssues(issues, root, describeSchemaIssue);
+		const problemsForModel = this.describeIssues(
+			issues,
+			root,
+			describeSchemaIssueToModel
+		);
 		this.failures.push(
 			`output does not match the schema: ${problems.join("; ")}`
 		);
@@ -101,13 +105,21 @@ export class JsonRetrySession<T> {
 			: [];
 		for (const field of this.pending) delete this.accepted[field];
 		const correction = this.shape
-			? buildFieldsCorrection(problems, this.pending)
-			: buildWholeCorrection(problems);
+			? buildFieldsCorrection(problemsForModel, this.pending)
+			: buildWholeCorrection(problemsForModel);
 		this.turns.push(
 			{ role: "assistant", content: text },
 			{ role: "user", content: correction }
 		);
 		return { ok: false };
+	}
+
+	private describeIssues(
+		issues: z.core.$ZodIssue[],
+		root: unknown,
+		describe: typeof describeSchemaIssue
+	): string[] {
+		return [...new Set(issues.map(issue => describe(issue, root)))];
 	}
 
 	private findRejectedFields(

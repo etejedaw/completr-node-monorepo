@@ -40,7 +40,7 @@ function describeSummaryOverflows(summary: string): string[] {
 	const overflowingParagraphs = paragraphs.flatMap((paragraph, index) =>
 		paragraph.length > maxLength
 			? [
-					`summary paragraph ${index + 1} has ${paragraph.length} characters and the maximum is ${maxLength}`
+					`summary paragraph ${index + 1} has ${paragraph.length} characters and the maximum is ${maxLength}, so aim for ${REWIND_AI_RECAP_LIMITS.summaryParagraph.prompt}`
 				]
 			: []
 	);

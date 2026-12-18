@@ -142,8 +142,27 @@ void describe("generateJson partial retries", () => {
 		assert.deepEqual(model.requestedFields(1), ["items"]);
 		assert.match(
 			model.correction(1),
-			/items\.2\.title has 12 characters and the maximum is 5/
+			/items\.2\.title has 12 characters and the maximum is 5, so aim for 3\. Rewrite this text: "far too long"/
 		);
+	});
+
+	void it("quotes a rejected nested text to the model but never in the failures that reach the logs", async () => {
+		const brokenReply = {
+			items: GOOD_ITEMS.map((item, index) =>
+				index === 2 ? { ...item, title: "far too long" } : item
+			)
+		};
+		const model = new ScriptedIaModel([
+			{ ...GOOD_NOTE, ...brokenReply },
+			brokenReply,
+			brokenReply
+		]);
+
+		await assert.rejects(
+			providerOver(model).generateJson(NoteSchema, REQUEST),
+			error => !JSON.stringify(error).includes("far too long")
+		);
+		assert.match(model.correction(2), /Rewrite this text: "far too long"/);
 	});
 
 	void it("reports every failing field in one correction", async () => {
@@ -162,7 +181,10 @@ void describe("generateJson partial retries", () => {
 		assert.match(model.correction(1), /summary has 21 characters/);
 		assert.match(model.correction(1), /fact has 11 characters/);
 		assert.match(model.correction(1), /rewrite it shorter/);
-		assert.match(model.correction(1), /do not repeat what the other fields/);
+		assert.match(
+			model.correction(1),
+			/do not repeat what the other fields/
+		);
 	});
 
 	void it("measures length like the schema, after trimming", async () => {
@@ -244,10 +266,7 @@ void describe("generateJson partial retries", () => {
 				message: "low must be below high",
 				path: ["high"]
 			});
-		const model = new ScriptedIaModel([
-			{ low: 5, high: 2 },
-			{ high: 9 }
-		]);
+		const model = new ScriptedIaModel([{ low: 5, high: 2 }, { high: 9 }]);
 
 		const range = await providerOver(model).generateJson(
 			PointedSchema,
@@ -370,7 +389,10 @@ void describe("generateJson unusable replies", () => {
 	});
 
 	void it("treats a reply with missing fields as rejected fields, not as unusable", async () => {
-		const model = new ScriptedIaModel([{ summary: "only this" }, GOOD_NOTE]);
+		const model = new ScriptedIaModel([
+			{ summary: "only this" },
+			GOOD_NOTE
+		]);
 
 		await providerOver(model).generateJson(NoteSchema, REQUEST);
 
