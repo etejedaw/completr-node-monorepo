@@ -46,6 +46,9 @@ export interface RewindGenerateFailure {
 const ISO_DATE_TIME_WITH_ZONE =
 	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
+export const REWIND_RATE_LIMITED_MESSAGE =
+	"Too many attempts. Wait a moment and try again.";
+
 export const BLOCKING_GENERATE_ERRORS: readonly RewindGenerateError[] = [
 	"limit",
 	"not_found",

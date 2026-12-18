@@ -23,7 +23,10 @@ import {
 	type RewindPremiumAccess
 } from "../../../../core/models/rewind.model";
 import { ToastService } from "../../../../core/services/toast";
-import { SUPPRESS_CONFLICT_TOAST } from "../../../../shared/utils/validation-errors";
+import {
+	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST
+} from "../../../../shared/utils/validation-errors";
 import { RewindGenerateDialog } from "./rewind-generate-dialog";
 import { injectRewindGenerateFlow } from "./rewind-generate-flow";
 
@@ -972,6 +975,35 @@ describe("RewindGenerateDialog", () => {
 		expect(toast.error).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		[
+			"REWIND_AI_RECAP_DAILY_LIMIT",
+			"You've reached the AI recap limit. Try again later."
+		],
+		["AUTH_RATE_LIMITED", "Too many attempts. Wait a moment and try again."]
+	])(
+		"explains a %s once, in the dialog while it is open and in a toast after closing it",
+		async (type, message) => {
+			isPremium.set(true);
+			await renderHost();
+			const dialog = await openDialog();
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Generate" })
+			);
+			const [request] = pendingGenerations();
+			expect(request.request.context.get(SUPPRESS_RATE_LIMIT_TOAST)).toBe(
+				true
+			);
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Close" })
+			);
+			request.flush({ type }, { status: 429, statusText: "err" });
+
+			expect(toast.warning).toHaveBeenCalledExactlyOnceWith(message);
+			expect(toast.error).not.toHaveBeenCalled();
+		}
+	);
+
 	it("toasts Try again when a closed dialog loses its connection", async () => {
 		await renderHost(rewindFixture());
 		const dialog = await openDialog("Regenerate your 2026 Rewind");
@@ -1527,9 +1559,7 @@ describe("RewindGenerateDialog", () => {
 		it("says tomorrow for a release just after midnight even if it is under 24 hours away", async () => {
 			vi.setSystemTime(new Date(2026, 11, 18, 23, 50));
 			const { dialog } = await failRegeneration(
-				dailyLimitAt(
-					new Date(2026, 11, 19, 0, 10).toISOString()
-				)
+				dailyLimitAt(new Date(2026, 11, 19, 0, 10).toISOString())
 			);
 
 			expect(
@@ -1541,9 +1571,7 @@ describe("RewindGenerateDialog", () => {
 
 		it("says today for a release just before midnight", async () => {
 			const { dialog } = await failRegeneration(
-				dailyLimitAt(
-					new Date(2026, 11, 18, 23, 59).toISOString()
-				)
+				dailyLimitAt(new Date(2026, 11, 18, 23, 59).toISOString())
 			);
 
 			expect(
@@ -1575,15 +1603,20 @@ describe("RewindGenerateDialog", () => {
 			["is an object", { at: "2026-12-18T13:38:00Z" }],
 			["is a year only", "2026"],
 			["is empty", ""]
-		])("says to try again later when retryAt %s", async (_name, retryAt) => {
-			const { dialog } = await failRegeneration(dailyLimitAt(retryAt));
+		])(
+			"says to try again later when retryAt %s",
+			async (_name, retryAt) => {
+				const { dialog } = await failRegeneration(
+					dailyLimitAt(retryAt)
+				);
 
-			expect(
-				await within(dialog).findByText(
-					"You've reached the AI recap limit. Try again later."
-				)
-			).toBeInTheDocument();
-		});
+				expect(
+					await within(dialog).findByText(
+						"You've reached the AI recap limit. Try again later."
+					)
+				).toBeInTheDocument();
+			}
+		);
 
 		it("says to try again later on a first generation without retryAt", async () => {
 			const { dialog } = await failFirstGeneration({
@@ -1719,9 +1752,7 @@ describe("RewindGenerateDialog", () => {
 				statusText: "Too Many Requests"
 			});
 
-			await waitFor(() =>
-				expect(screen.queryByText(/13:38/)).toBeNull()
-			);
+			await waitFor(() => expect(screen.queryByText(/13:38/)).toBeNull());
 			expect(screen.queryByText(/AI recap limit/)).toBeNull();
 		});
 

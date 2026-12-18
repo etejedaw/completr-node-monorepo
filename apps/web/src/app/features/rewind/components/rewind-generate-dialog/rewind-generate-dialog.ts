@@ -4,8 +4,8 @@ import {
 	computed,
 	inject,
 	input,
-	LOCALE_ID,
 	linkedSignal,
+	LOCALE_ID,
 	output
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -29,10 +29,11 @@ import { DEFAULT_REWIND_LANGUAGE } from "../../rewind-copy";
 import { formatRewindDay } from "../../rewind-dates";
 import {
 	BLOCKING_GENERATE_ERRORS,
+	REWIND_RATE_LIMITED_MESSAGE,
 	type RewindGenerateError,
 	type RewindGenerateFailure
 } from "../../rewind-errors";
-import { rewindRetryPhrase } from "../../rewind-retry";
+import { aiRecapLimitMessage, rewindRetryPhrase } from "../../rewind-retry";
 import { RewindAiProviderNotice } from "../rewind-ai-provider-notice/rewind-ai-provider-notice";
 import { RewindAiRecapSwitches } from "../rewind-ai-recap-switches/rewind-ai-recap-switches";
 
@@ -198,7 +199,7 @@ export class RewindGenerateDialog {
 			case "invalid":
 				return "Something in the request wasn't valid. Try again.";
 			case "rate_limited":
-				return "Too many attempts. Wait a moment and try again.";
+				return REWIND_RATE_LIMITED_MESSAGE;
 			case "daily_limit":
 				return this.dailyLimitMessage();
 			case "network":
@@ -211,14 +212,11 @@ export class RewindGenerateDialog {
 	});
 
 	private dailyLimitMessage(): string {
-		const when = rewindRetryPhrase(
-			this.error()?.retryAt ?? null,
-			new Date(),
-			this.locale
-		);
+		const retryAt = this.error()?.retryAt ?? null;
+		const now = new Date();
 		return this.isRegeneration()
-			? `You've reached the AI recap limit. Try again ${when}.`
-			: `You've reached the AI recap limit. Turn off the AI recap to generate your Rewind now, or try again ${when}.`;
+			? aiRecapLimitMessage(retryAt, now, this.locale)
+			: `You've reached the AI recap limit. Turn off the AI recap to generate your Rewind now, or try again ${rewindRetryPhrase(retryAt, now, this.locale)}.`;
 	}
 
 	private blocksSubmit(error: RewindGenerateError): boolean {

@@ -17,7 +17,8 @@ function daysBetween(from: Date, to: Date): number {
 function roundUpToMinute(date: Date): Date {
 	const millisecondsPerMinute = 60 * 1000;
 	return new Date(
-		Math.ceil(date.getTime() / millisecondsPerMinute) * millisecondsPerMinute
+		Math.ceil(date.getTime() / millisecondsPerMinute) *
+			millisecondsPerMinute
 	);
 }
 
@@ -34,4 +35,12 @@ export function rewindRetryPhrase(
 	if (days === 0) return `today at ${time}`;
 	if (days === NEXT_DAY_OFFSET) return `tomorrow at ${time}`;
 	return "later";
+}
+
+export function aiRecapLimitMessage(
+	retryAt: Date | null,
+	now: Date,
+	locale: string
+): string {
+	return `You've reached the AI recap limit. Try again ${rewindRetryPhrase(retryAt, now, locale)}.`;
 }
