@@ -11,10 +11,13 @@ const owner = { id: "owner-1", role: process.env.PROBE_ROLE };
 	const outcomes = [];
 	for (let attempt = 0; attempt < 3; attempt++) {
 		try {
-			await consumeAiRecapDailyQuota(limiter, owner);
-			outcomes.push("passed");
+			const windowEndsAt = await consumeAiRecapDailyQuota(limiter, owner);
+			outcomes.push(windowEndsAt === null ? "passed-no-window" : windowEndsAt instanceof Date && windowEndsAt.getTime() > Date.now() ? "passed" : "passed-bad-window");
 		} catch (error) {
-			outcomes.push(error.code);
+			const retryAt = error.serviceError.retryAt;
+			const retryInMs = retryAt === undefined ? null : Date.parse(retryAt) - Date.now();
+			const retryIsWithinWindow = retryInMs !== null && retryInMs > 0 && retryInMs <= 60000 && new Date(retryAt).toISOString() === retryAt;
+			outcomes.push(error.code + (retryIsWithinWindow ? "+retryAt" : "+no-retryAt"));
 		}
 	}
 	console.log(outcomes.join(","));
@@ -41,23 +44,29 @@ function probe(environment: Record<string, string>) {
 }
 
 void describe("consumeAiRecapDailyQuota", () => {
+
 	void it("rejects the AI recap after the daily quota with REWIND_AI_RECAP_DAILY_LIMIT", () => {
-		assert.equal(probe({}), "passed,passed,REWIND_AI_RECAP_DAILY_LIMIT");
+		assert.equal(
+			probe({}),
+			"passed,passed,REWIND_AI_RECAP_DAILY_LIMIT+retryAt"
+		);
 	});
 
 	void it("does not count admins and moderators", () => {
-		assert.equal(probe({ PROBE_ROLE: "admin" }), "passed,passed,passed");
+		assert.equal(
+			probe({ PROBE_ROLE: "admin" }),
+			"passed-no-window,passed-no-window,passed-no-window"
+		);
 		assert.equal(
 			probe({ PROBE_ROLE: "moderator" }),
-			"passed,passed,passed"
+			"passed-no-window,passed-no-window,passed-no-window"
 		);
 	});
 
 	void it("does not limit when rate limiting is off", () => {
-		assert.equal(
-			probe({ RATE_LIMIT_ENABLED: "false" }),
-			"passed,passed,passed"
-		);
-		assert.equal(probe({ NODE_ENV: "test" }), "passed,passed,passed");
+		const notConsumed =
+			"passed-no-window,passed-no-window,passed-no-window";
+		assert.equal(probe({ RATE_LIMIT_ENABLED: "false" }), notConsumed);
+		assert.equal(probe({ NODE_ENV: "test" }), notConsumed);
 	});
 });

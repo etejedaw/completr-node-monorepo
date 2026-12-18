@@ -43,9 +43,9 @@ function creationBudget(
 async function requireAiRecapQuota(
 	owner: User,
 	budget: RewindAiBudget
-): Promise<void> {
-	if (budget.spend)
-		await consumeAiRecapDailyQuota(rewindAiRecapDailyLimiter, owner);
+): Promise<Date | null> {
+	if (!budget.spend) return null;
+	return consumeAiRecapDailyQuota(rewindAiRecapDailyLimiter, owner);
 }
 
 function pendingRecapFields(budget: RewindAiBudget, now: Date) {
@@ -132,7 +132,10 @@ export async function reserveGeneration(
 			throw rewindServiceError.regenerationLimitError();
 		if (plan.kind === "create" || !record) {
 			const budget = creationBudget(plan.budget, dto, accessKind);
-			await requireAiRecapQuota(owner, budget);
+			const dailyQuotaWindowEndsAt = await requireAiRecapQuota(
+				owner,
+				budget
+			);
 			return {
 				record: await createRecord(
 					owner,
@@ -142,10 +145,14 @@ export async function reserveGeneration(
 					transaction
 				),
 				created: true,
-				spend: budget.spend
+				spend: budget.spend,
+				dailyQuotaWindowEndsAt
 			};
 		}
-		await requireAiRecapQuota(owner, plan.budget);
+		const dailyQuotaWindowEndsAt = await requireAiRecapQuota(
+			owner,
+			plan.budget
+		);
 		return {
 			record: await regenerateRecord(
 				record,
@@ -154,7 +161,8 @@ export async function reserveGeneration(
 				transaction
 			),
 			created: false,
-			spend: plan.budget.spend
+			spend: plan.budget.spend,
+			dailyQuotaWindowEndsAt
 		};
 	});
 }

@@ -8,9 +8,14 @@ import {
 	type Rewind,
 	type RewindYears
 } from "../../core/models/rewind.model";
-import { SUPPRESS_CONFLICT_TOAST } from "../../shared/utils/validation-errors";
+import {
+	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST
+} from "../../shared/utils/validation-errors";
 
-const GENERATE_CONTEXT = new HttpContext().set(SUPPRESS_CONFLICT_TOAST, true);
+const GENERATE_CONTEXT = new HttpContext()
+	.set(SUPPRESS_CONFLICT_TOAST, true)
+	.set(SUPPRESS_RATE_LIMIT_TOAST, true);
 
 export type RewindImageFormat = "story" | "story-list" | "og";
 

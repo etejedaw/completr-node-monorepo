@@ -99,3 +99,13 @@ export function sentHeader(
 ) {
 	return new Headers(sentCall(fetchMock).init.headers).get(name);
 }
+
+export function sentMessages(
+	fetchMock: ReturnType<typeof scriptedFetch>,
+	call = 0
+) {
+	return sentBody(fetchMock, call).input as {
+		role: string;
+		content: string;
+	}[];
+}

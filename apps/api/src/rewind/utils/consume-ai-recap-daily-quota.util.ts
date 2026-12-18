@@ -6,15 +6,23 @@ import {
 } from "../../common/middlewares/rate-limiter.middleware";
 import { type User } from "../../users/user.model";
 import * as rewindServiceError from "../errors/rewind.service-error";
+import { resolveAiRecapQuotaKey } from "./resolve-ai-recap-quota-key.util";
+import { resolveQuotaRetryAt } from "./resolve-quota-retry-at.util";
 
 export async function consumeAiRecapDailyQuota(
 	limiter: RateLimiterMemory,
 	owner: Pick<User, "id" | "role">
-): Promise<void> {
-	if (!isRateLimitingActive() || isRateLimitExempt(owner.role)) return;
+): Promise<Date | null> {
+	if (!isRateLimitingActive() || isRateLimitExempt(owner.role)) return null;
 	try {
-		await limiter.consume(`user:${owner.id}`);
+		const { msBeforeNext } = await limiter.consume(
+			resolveAiRecapQuotaKey(owner.id)
+		);
+		return new Date(Date.now() + msBeforeNext);
 	} catch (error) {
-		throw rewindServiceError.aiRecapDailyLimitError(error);
+		throw rewindServiceError.aiRecapDailyLimitError(
+			error,
+			resolveQuotaRetryAt(error)
+		);
 	}
 }

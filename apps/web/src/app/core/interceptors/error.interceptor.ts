@@ -18,6 +18,7 @@ import {
 
 import {
 	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST,
 	SUPPRESS_VALIDATION_TOAST,
 	validationSummary
 } from "../../shared/utils/validation-errors";
@@ -66,6 +67,8 @@ export function errorInterceptor(
 					}
 
 					if (error.status === 429) {
+						if (req.context.get(SUPPRESS_RATE_LIMIT_TOAST))
+							return throwError(() => error);
 						toast.warning(
 							"Too many requests. Please wait a moment and try again."
 						);

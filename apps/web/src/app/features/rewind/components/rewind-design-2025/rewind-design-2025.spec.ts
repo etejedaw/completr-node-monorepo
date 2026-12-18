@@ -436,7 +436,7 @@ describe("RewindDesign2025", () => {
 	it("opens with the summary sentence of the year in its language", async () => {
 		await renderDesign(rewindFixture());
 		expect(
-			screen.getByText("4 games finished, 2 left behind and 7 started.")
+			screen.getByText("6 games played: 4 finished and 2 left behind.")
 		).toBeInTheDocument();
 
 		fixture.componentRef.setInput(
@@ -445,9 +445,7 @@ describe("RewindDesign2025", () => {
 		);
 		fixture.detectChanges();
 		expect(
-			screen.getByText(
-				"4 juegos terminados, 2 abandonados y 7 empezados."
-			)
+			screen.getByText("6 juegos jugados: 4 terminados y 2 abandonados.")
 		).toBeInTheDocument();
 	});
 

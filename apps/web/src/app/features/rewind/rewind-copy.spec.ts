@@ -39,10 +39,10 @@ describe("rewind copy", () => {
 		it.each([
 			[
 				totals(18, 4, 23),
-				"18 games finished, 4 left behind and 23 started."
+				"22 games played: 18 finished and 4 left behind."
 			],
-			[totals(1, 1, 1), "1 game finished, 1 left behind and 1 started."],
-			[totals(5, 0, 2), "5 games finished and 2 started."],
+			[totals(1, 1, 1), "2 games played: 1 finished and 1 left behind."],
+			[totals(5, 0, 2), "5 games finished."],
 			[totals(0, 3, 0), "3 games left behind."],
 			[totals(0, 0, 23), "23 games started."],
 			[totals(0, 0, 1), "1 game started."],
@@ -102,10 +102,10 @@ describe("rewind copy", () => {
 		it.each([
 			[
 				totals(18, 4, 23),
-				"18 juegos terminados, 4 abandonados y 23 empezados."
+				"22 juegos jugados: 18 terminados y 4 abandonados."
 			],
-			[totals(1, 1, 1), "1 juego terminado, 1 abandonado y 1 empezado."],
-			[totals(5, 0, 2), "5 juegos terminados y 2 empezados."],
+			[totals(1, 1, 1), "2 juegos jugados: 1 terminado y 1 abandonado."],
+			[totals(5, 0, 2), "5 juegos terminados."],
 			[totals(0, 3, 0), "3 juegos abandonados."],
 			[totals(0, 0, 1), "1 juego empezado."],
 			[totals(0, 0, 0), "Ningún juego este año."]

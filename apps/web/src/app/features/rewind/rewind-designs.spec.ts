@@ -246,13 +246,13 @@ describe("RewindDesignOutlet", () => {
 			return result;
 		}
 
-		it("tells what was finished, left behind and started, in both languages", async () => {
+		it("tells how many games were played, finished and left behind, in both languages", async () => {
 			const totals = rewindFixture().totals;
 			const { fixture } = await renderWith({
 				totals: { ...totals, finished: 29, abandoned: 13, started: 0 }
 			});
 			expect(
-				heroSummary("29 games finished and 13 left behind.")
+				heroSummary("42 games played: 29 finished and 13 left behind.")
 			).toBeInTheDocument();
 
 			fixture.componentInstance.rewind.set(
@@ -269,7 +269,9 @@ describe("RewindDesignOutlet", () => {
 			fixture.detectChanges();
 
 			expect(
-				heroSummary("29 juegos terminados y 13 abandonados.")
+				heroSummary(
+					"42 juegos jugados: 29 terminados y 13 abandonados."
+				)
 			).toBeInTheDocument();
 		});
 
@@ -308,16 +310,12 @@ describe("RewindDesignOutlet", () => {
 
 		it("keeps the summary the same for an owner and a visitor", async () => {
 			const { fixture } = await renderOutlet();
-			expect(
-				heroSummary("3 games finished and 4 started.")
-			).toBeVisible();
+			expect(heroSummary("3 games finished.")).toBeVisible();
 
 			fixture.componentInstance.isOwner.set(true);
 			fixture.detectChanges();
 
-			expect(
-				heroSummary("3 games finished and 4 started.")
-			).toBeVisible();
+			expect(heroSummary("3 games finished.")).toBeVisible();
 		});
 	});
 

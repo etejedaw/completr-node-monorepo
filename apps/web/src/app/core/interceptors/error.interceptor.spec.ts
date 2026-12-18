@@ -14,6 +14,7 @@ import { Subject } from "rxjs";
 
 import {
 	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST,
 	SUPPRESS_VALIDATION_TOAST
 } from "../../shared/utils/validation-errors";
 import { AuthService } from "../services/auth";
@@ -178,6 +179,18 @@ describe("errorInterceptor", () => {
 		expect(toast.warning).toHaveBeenCalledWith(
 			"Too many requests. Please wait a moment and try again."
 		);
+		expect(onError).toHaveBeenCalledTimes(1);
+	});
+
+	it("skips the 429 toast when the request suppresses it", () => {
+		const context = new HttpContext().set(SUPPRESS_RATE_LIMIT_TOAST, true);
+		const onError = vi.fn();
+		http.get("/api/limited", { context }).subscribe({ error: onError });
+		httpTesting
+			.expectOne("/api/limited")
+			.flush(null, { status: 429, statusText: "err" });
+
+		expect(toast.warning).not.toHaveBeenCalled();
 		expect(onError).toHaveBeenCalledTimes(1);
 	});
 

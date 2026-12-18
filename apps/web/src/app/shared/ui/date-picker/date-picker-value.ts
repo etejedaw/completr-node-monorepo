@@ -132,6 +132,11 @@ export function clampDate(date: Date, min: Date | null, max: Date | null) {
 	return date;
 }
 
+export function moveToMonth(date: Date, year: number, monthIndex: number) {
+	const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+	return new Date(year, monthIndex, Math.min(date.getDate(), lastDay));
+}
+
 export function withTime(day: Date, hours: number, minutes: number) {
 	return new Date(
 		day.getFullYear(),

@@ -32,42 +32,11 @@
 }
 
 <ng-template #pickerBody>
-	<div class="flex flex-col gap-4 text-left">
-		<section class="flex flex-col gap-2">
-			<p uiEyebrow class="m-0">Year</p>
-			<div
-				class="max-h-[9.5rem] overflow-y-auto overscroll-contain p-1 -m-1"
-			>
-				<ui-chip-group
-					label="Year"
-					mode="single"
-					[allowEmpty]="false"
-					[options]="yearOptions()"
-					[value]="selectedYearValue()"
-					(valueChange)="chooseYear($event)"
-				/>
-			</div>
-		</section>
-		<section class="flex flex-col gap-2">
-			<p uiEyebrow class="m-0">Month</p>
-			<div class="grid grid-cols-4 gap-2" role="group" aria-label="Month">
-				@for (item of months; track item.short; let index = $index) {
-				<button
-					type="button"
-					class="min-h-[40px] tap:min-h-[44px] rounded-card border text-sm font-medium cursor-pointer transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-					[class]="
-						index === shownMonthIndex()
-							? 'border-brand bg-brand-subtle text-brand'
-							: 'border-line bg-input-bg text-fg-secondary hover:border-line-hover hover:text-fg'
-					"
-					[attr.aria-pressed]="index === shownMonthIndex()"
-					[attr.aria-label]="item.full + ' ' + shownYear()"
-					(click)="chooseMonth(index)"
-				>
-					{{ item.short }}
-				</button>
-				}
-			</div>
-		</section>
-	</div>
+	<ui-month-year-grid
+		[month]="month()"
+		[min]="firstDay()"
+		[max]="lastDay()"
+		(yearChosen)="monthChosen.emit($event)"
+		(monthChosen)="chooseMonth($event)"
+	/>
 </ng-template>

@@ -94,12 +94,17 @@ export function rewindAiRecapPremiumRequired(
 	);
 }
 
-export function rewindAiRecapDailyLimit(context?: Record<string, unknown>) {
+export function rewindAiRecapDailyLimit(
+	context?: Record<string, unknown>,
+	retryAt?: string
+) {
 	return new DomainError(
 		MODULE_NAME,
 		"REWIND_AI_RECAP_DAILY_LIMIT",
-		"You reached today's AI recap limit, try again tomorrow",
-		context
+		"You reached the AI recap limit",
+		context,
+		undefined,
+		retryAt
 	);
 }
 

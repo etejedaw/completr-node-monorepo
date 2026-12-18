@@ -1,5 +1,12 @@
 import { type HttpErrorResponse } from "@angular/common/http";
-import { DestroyRef, inject, linkedSignal, signal } from "@angular/core";
+import {
+	computed,
+	DestroyRef,
+	inject,
+	linkedSignal,
+	LOCALE_ID,
+	signal
+} from "@angular/core";
 import { Router } from "@angular/router";
 
 import {
@@ -11,9 +18,12 @@ import { isToastedByErrorInterceptor } from "../../../../core/utils/toasted-erro
 import { RewindService } from "../../rewind";
 import {
 	BLOCKING_GENERATE_ERRORS,
+	REWIND_RATE_LIMITED_MESSAGE,
 	type RewindGenerateError,
-	rewindGenerateError
+	type RewindGenerateFailure,
+	rewindGenerateFailure
 } from "../../rewind-errors";
+import { aiRecapLimitMessage } from "../../rewind-retry";
 import { type RewindGenerateFlowOptions } from "./rewind-generate-flow.model";
 
 const ERRORS_THAT_CHANGE_THE_REWIND: readonly RewindGenerateError[] = [
@@ -25,6 +35,7 @@ const ERRORS_THAT_CHANGE_AN_EXISTING_REWIND: readonly RewindGenerateError[] = [
 ];
 
 const CONFLICT_STATUS = 409;
+const RATE_LIMIT_STATUS = 429;
 
 function statusOf(failure: unknown): number {
 	return (failure as HttpErrorResponse | undefined)?.status ?? 0;
@@ -49,11 +60,16 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 	const rewindService = inject(RewindService);
 	const toast = inject(ToastService);
 	const router = inject(Router);
+	const locale = inject(LOCALE_ID);
 	const destroyRef = inject(DestroyRef);
 
 	const isOpen = signal(false);
 	const isPending = signal(false);
-	const error = signal<RewindGenerateError | null>(null);
+	const currentYear = computed(() => options.year());
+	const error = linkedSignal<number, RewindGenerateFailure | null>({
+		source: currentYear,
+		computation: () => null
+	});
 	const latestRewind = linkedSignal<Rewind | null>(
 		() => options.rewind?.() ?? null
 	);
@@ -105,8 +121,9 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 			},
 			error: (failure: unknown) => {
 				isPending.set(false);
-				const kind = rewindGenerateError(failure);
-				error.set(kind);
+				const generateFailure = rewindGenerateFailure(failure);
+				const kind = generateFailure.kind;
+				if (currentYear() === year) error.set(generateFailure);
 				const existingRewindChanged =
 					latestRewind() !== null &&
 					(ERRORS_THAT_CHANGE_AN_EXISTING_REWIND.includes(kind) ||
@@ -118,12 +135,20 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 					reloadAfterChange(username, year);
 				if (isConflictAfterClosing(failure))
 					toast.warning(conflictMessage(failure, year));
+				if (!isOpen() && statusOf(failure) === RATE_LIMIT_STATUS)
+					toast.warning(rateLimitMessage(generateFailure));
 				if (shouldToastFailure(failure, kind))
 					toast.error(
 						`Couldn't generate your ${year} Rewind. Try again.`
 					);
 			}
 		});
+	}
+
+	function rateLimitMessage({ kind, retryAt }: RewindGenerateFailure) {
+		return kind === "daily_limit"
+			? aiRecapLimitMessage(retryAt, new Date(), locale)
+			: REWIND_RATE_LIMITED_MESSAGE;
 	}
 
 	function isConflictAfterClosing(failure: unknown) {
@@ -145,6 +170,7 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 
 	function close() {
 		isOpen.set(false);
+		if (!isPending()) error.set(null);
 	}
 
 	return {

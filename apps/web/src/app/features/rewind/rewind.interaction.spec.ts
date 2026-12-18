@@ -686,7 +686,7 @@ describe("Rewind interaction", () => {
 			).toBeInTheDocument();
 			expect(
 				screen.getByText(
-					"18 games finished, 4 left behind and 23 started."
+					"22 games played: 18 finished and 4 left behind."
 				)
 			).toBeInTheDocument();
 			const results = screen.getByRole("region", { name: "Results" });
@@ -1221,7 +1221,7 @@ describe("Rewind interaction", () => {
 			expect(document.querySelector("[lang='es']")).not.toBeNull();
 			expect(
 				screen.getByText(
-					"18 juegos terminados, 4 abandonados y 23 empezados."
+					"22 juegos jugados: 18 terminados y 4 abandonados."
 				)
 			).toBeInTheDocument();
 			const results = screen.getByRole("region", { name: "Resultados" });

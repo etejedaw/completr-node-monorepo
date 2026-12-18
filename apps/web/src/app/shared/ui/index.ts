@@ -57,6 +57,7 @@ export { UiInput } from "./input/ui-input";
 export { UiEyebrow } from "./label/ui-eyebrow";
 export { UiFieldLabel } from "./label/ui-field-label";
 export { UiFieldOptional } from "./label/ui-field-optional";
+export { UiMonthYearGrid } from "./month-year-grid/ui-month-year-grid";
 export { UiMultiOptionPicker } from "./option-picker/ui-multi-option-picker";
 export { UiOptionPicker } from "./option-picker/ui-option-picker";
 export type {

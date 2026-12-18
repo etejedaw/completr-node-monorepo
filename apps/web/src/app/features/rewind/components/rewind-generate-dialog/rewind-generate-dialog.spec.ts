@@ -23,7 +23,10 @@ import {
 	type RewindPremiumAccess
 } from "../../../../core/models/rewind.model";
 import { ToastService } from "../../../../core/services/toast";
-import { SUPPRESS_CONFLICT_TOAST } from "../../../../shared/utils/validation-errors";
+import {
+	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST
+} from "../../../../shared/utils/validation-errors";
 import { RewindGenerateDialog } from "./rewind-generate-dialog";
 import { injectRewindGenerateFlow } from "./rewind-generate-flow";
 
@@ -108,7 +111,7 @@ let canWriteAiRecap: WritableSignal<boolean>;
 		@if (flow.isOpen()) {
 			<app-rewind-generate-dialog
 				username="ada"
-				[year]="2026"
+				[year]="year()"
 				[rewind]="flow.latestRewind()"
 				[premiumAccess]="premiumAccess()"
 				[canWriteAiRecap]="canWriteAiRecap()"
@@ -123,6 +126,7 @@ let canWriteAiRecap: WritableSignal<boolean>;
 })
 class GeneratorHost {
 	readonly current = signal<Rewind | null>(null);
+	readonly year = signal(2026);
 	readonly canWriteAiRecap = computed(() => canWriteAiRecap());
 	readonly premiumAccess = computed<RewindPremiumAccess>(() => ({
 		allowed: isPremium(),
@@ -133,7 +137,7 @@ class GeneratorHost {
 	readonly finishedInDialog: Rewind[] = [];
 	readonly flow = injectRewindGenerateFlow({
 		username: () => "ada",
-		year: () => 2026,
+		year: () => this.year(),
 		rewind: () => this.current(),
 		onGenerated: rewind => this.generated.push(rewind),
 		onFinishedInDialog: rewind => this.finishedInDialog.push(rewind)
@@ -971,6 +975,35 @@ describe("RewindGenerateDialog", () => {
 		expect(toast.error).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		[
+			"REWIND_AI_RECAP_DAILY_LIMIT",
+			"You've reached the AI recap limit. Try again later."
+		],
+		["AUTH_RATE_LIMITED", "Too many attempts. Wait a moment and try again."]
+	])(
+		"explains a %s once, in the dialog while it is open and in a toast after closing it",
+		async (type, message) => {
+			isPremium.set(true);
+			await renderHost();
+			const dialog = await openDialog();
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Generate" })
+			);
+			const [request] = pendingGenerations();
+			expect(request.request.context.get(SUPPRESS_RATE_LIMIT_TOAST)).toBe(
+				true
+			);
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Close" })
+			);
+			request.flush({ type }, { status: 429, statusText: "err" });
+
+			expect(toast.warning).toHaveBeenCalledExactlyOnceWith(message);
+			expect(toast.error).not.toHaveBeenCalled();
+		}
+	);
+
 	it("toasts Try again when a closed dialog loses its connection", async () => {
 		await renderHost(rewindFixture());
 		const dialog = await openDialog("Regenerate your 2026 Rewind");
@@ -1388,26 +1421,76 @@ describe("RewindGenerateDialog", () => {
 	});
 
 	describe("daily AI recap limit", () => {
-		const dailyLimit = {
-			type: "REWIND_AI_RECAP_DAILY_LIMIT"
-		};
+		const regenerationLimitText = "You've reached the AI recap limit.";
+		const firstGenerationHint =
+			"Turn off the AI recap to generate your Rewind now, or try again";
 
-		it("tells a first generation to turn the AI recap off and then generates without it", async () => {
+		function dailyLimitAt(retryAt?: unknown) {
+			return { type: "REWIND_AI_RECAP_DAILY_LIMIT", retryAt };
+		}
+
+		function atLocal(
+			dayOffset: number,
+			hours: number,
+			minutes: number,
+			base = new Date(2026, 11, 18, 10, 0)
+		) {
+			return new Date(
+				base.getFullYear(),
+				base.getMonth(),
+				base.getDate() + dayOffset,
+				hours,
+				minutes
+			).toISOString();
+		}
+
+		async function failRegeneration(body: Record<string, unknown>) {
+			isPremium.set(true);
+			const host = await renderHost(rewindFixture());
+			const dialog = await openDialog("Regenerate your 2026 Rewind");
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Regenerate" })
+			);
+			pendingGenerations()[0].flush(body, {
+				status: 429,
+				statusText: "Too Many Requests"
+			});
+			return { host, dialog };
+		}
+
+		async function failFirstGeneration(body: Record<string, unknown>) {
 			isPremium.set(true);
 			const host = await renderHost();
 			const dialog = await openDialog();
 			await userEvent.click(
 				within(dialog).getByRole("button", { name: "Generate" })
 			);
-
-			pendingGenerations()[0].flush(dailyLimit, {
+			pendingGenerations()[0].flush(body, {
 				status: 429,
 				statusText: "Too Many Requests"
 			});
+			return { host, dialog };
+		}
+
+		beforeEach(() => {
+			vi.useFakeTimers({
+				toFake: ["Date"],
+				now: new Date(2026, 11, 18, 10, 0)
+			});
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("tells a first generation to turn the AI recap off and then generates without it", async () => {
+			const { host, dialog } = await failFirstGeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
+			);
 
 			expect(
 				await within(dialog).findByText(
-					"You've reached today's AI recap limit. Turn off the AI recap to generate your Rewind now, or try again tomorrow."
+					`${regenerationLimitText} ${firstGenerationHint} today at 13:38.`
 				)
 			).toBeInTheDocument();
 			await userEvent.click(writeSwitchOf(dialog));
@@ -1422,27 +1505,255 @@ describe("RewindGenerateDialog", () => {
 			expect(host.finishedInDialog).toEqual([rewind]);
 		});
 
-		it("asks a regeneration to try again tomorrow", async () => {
-			isPremium.set(true);
-			await renderHost(rewindFixture());
-			const dialog = await openDialog("Regenerate your 2026 Rewind");
-			await userEvent.click(
-				within(dialog).getByRole("button", { name: "Regenerate" })
+		it("tells a regeneration the time it can try again today", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
 			);
 
-			pendingGenerations()[0].flush(dailyLimit, {
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again today at 13:38."
+				)
+			).toBeInTheDocument();
+			expect(
+				within(dialog).queryByText(/Turn off the AI recap/)
+			).toBeNull();
+		});
+
+		it("rounds the shown time up so retrying at it is accepted, even across midnight", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(new Date(2026, 11, 18, 23, 59, 30).toISOString())
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again tomorrow at 00:00."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("rounds seconds up to the next minute", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(new Date(2026, 11, 18, 13, 38, 53).toISOString())
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again today at 13:39."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("says tomorrow when the quota frees up on the next calendar day", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(1, 9, 5))
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again tomorrow at 09:05."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("says tomorrow for a release just after midnight even if it is under 24 hours away", async () => {
+			vi.setSystemTime(new Date(2026, 11, 18, 23, 50));
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(new Date(2026, 11, 19, 0, 10).toISOString())
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again tomorrow at 00:10."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("says today for a release just before midnight", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(new Date(2026, 11, 18, 23, 59).toISOString())
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again today at 23:59."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("keeps the calendar day across a month and year boundary", async () => {
+			vi.setSystemTime(new Date(2026, 11, 31, 22, 0));
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(new Date(2027, 0, 1, 1, 15).toISOString())
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again tomorrow at 01:15."
+				)
+			).toBeInTheDocument();
+		});
+
+		it.each([
+			["is missing", undefined],
+			["is null", null],
+			["is not a date", "soon"],
+			["is an impossible date", "2026-13-45T99:99:00Z"],
+			["is a number", 1766063880000],
+			["is an object", { at: "2026-12-18T13:38:00Z" }],
+			["is a year only", "2026"],
+			["is empty", ""]
+		])(
+			"says to try again later when retryAt %s",
+			async (_name, retryAt) => {
+				const { dialog } = await failRegeneration(
+					dailyLimitAt(retryAt)
+				);
+
+				expect(
+					await within(dialog).findByText(
+						"You've reached the AI recap limit. Try again later."
+					)
+				).toBeInTheDocument();
+			}
+		);
+
+		it("says to try again later on a first generation without retryAt", async () => {
+			const { dialog } = await failFirstGeneration({
+				type: "REWIND_AI_RECAP_DAILY_LIMIT"
+			});
+
+			expect(
+				await within(dialog).findByText(
+					`${regenerationLimitText} ${firstGenerationHint} later.`
+				)
+			).toBeInTheDocument();
+		});
+
+		it("says to try again now when retryAt is already in the past", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 9, 0))
+			);
+
+			expect(
+				await within(dialog).findByText(
+					"You've reached the AI recap limit. Try again now."
+				)
+			).toBeInTheDocument();
+		});
+
+		it("says to try again now on a first generation when retryAt has passed", async () => {
+			const { dialog } = await failFirstGeneration(
+				dailyLimitAt(atLocal(-1, 23, 0))
+			);
+
+			expect(
+				await within(dialog).findByText(
+					`${regenerationLimitText} ${firstGenerationHint} now.`
+				)
+			).toBeInTheDocument();
+		});
+
+		it("replaces the time with the one from a second attempt after a double click", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
+			);
+			await within(dialog).findByText(/today at 13:38/);
+
+			const retry = within(dialog).getByRole("button", {
+				name: "Regenerate"
+			});
+			await userEvent.dblClick(retry);
+			const attempts = pendingGenerations();
+			expect(attempts).toHaveLength(1);
+			expect(within(dialog).queryByText(/13:38/)).toBeNull();
+			attempts[0].flush(dailyLimitAt(atLocal(0, 15, 12)), {
 				status: 429,
 				statusText: "Too Many Requests"
 			});
 
 			expect(
 				await within(dialog).findByText(
-					"You've reached today's AI recap limit. Try again tomorrow."
+					"You've reached the AI recap limit. Try again today at 15:12."
 				)
 			).toBeInTheDocument();
+			expect(within(dialog).queryByText(/13:38/)).toBeNull();
+		});
+
+		it("drops the time while a new attempt is pending and when it fails with another error", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
+			);
+			await within(dialog).findByText(/13:38/);
+
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Regenerate" })
+			);
+			expect(within(dialog).queryByText(/13:38/)).toBeNull();
+			pendingGenerations()[0].flush(
+				{ type: "SOMETHING_ELSE" },
+				{ status: 500, statusText: "Server Error" }
+			);
+
 			expect(
-				within(dialog).queryByText(/Turn off the AI recap/)
-			).toBeNull();
+				await within(dialog).findByText(
+					"We couldn't generate your Rewind. Try again."
+				)
+			).toBeInTheDocument();
+			expect(within(dialog).queryByText(/13:38/)).toBeNull();
+		});
+
+		it("does not show an old time after closing and reopening the dialog", async () => {
+			const { dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
+			);
+			await within(dialog).findByText(/13:38/);
+
+			await userEvent.click(
+				within(dialog).getByRole("button", {
+					name: "Close Regenerate your 2026 Rewind"
+				})
+			);
+			await waitFor(() =>
+				expect(dialogNamed("Regenerate your 2026 Rewind")).toBeNull()
+			);
+			const reopened = await openDialog("Regenerate your 2026 Rewind");
+
+			expect(within(reopened).queryByText(/13:38/)).toBeNull();
+			expect(within(reopened).queryByText(/AI recap limit/)).toBeNull();
+		});
+
+		it("does not show an old time after switching to another year", async () => {
+			const { host, dialog } = await failRegeneration(
+				dailyLimitAt(atLocal(0, 13, 38))
+			);
+			await within(dialog).findByText(/13:38/);
+
+			host.year.set(2025);
+
+			await waitFor(() =>
+				expect(within(dialog).queryByText(/13:38/)).toBeNull()
+			);
+			expect(within(dialog).queryByText(/AI recap limit/)).toBeNull();
+		});
+
+		it("ignores a late limit response that arrives after the year changed", async () => {
+			isPremium.set(true);
+			const host = await renderHost(rewindFixture());
+			const dialog = await openDialog("Regenerate your 2026 Rewind");
+			await userEvent.click(
+				within(dialog).getByRole("button", { name: "Regenerate" })
+			);
+			const [stale] = pendingGenerations();
+
+			host.year.set(2025);
+			stale.flush(dailyLimitAt(atLocal(0, 13, 38)), {
+				status: 429,
+				statusText: "Too Many Requests"
+			});
+
+			await waitFor(() => expect(screen.queryByText(/13:38/)).toBeNull());
+			expect(screen.queryByText(/AI recap limit/)).toBeNull();
 		});
 
 		function writeSwitchOf(dialog: HTMLElement) {

@@ -74,7 +74,12 @@ export async function claimGiftOffer(
 	const checkedAt = clock();
 	assertOfferOpen(offer, checkedAt);
 	const access = await resolvePremiumAccess(user, offer.feature, checkedAt);
-	if (access.allowed) throw premiumAccessServiceError.giftOfferNotEligible();
+	if (access.allowed) {
+		const concurrentGrant = await findOfferGrant(user.id, offerCode);
+		if (!concurrentGrant)
+			throw premiumAccessServiceError.giftOfferNotEligible();
+		return describeClaim(user, offer, concurrentGrant, false, clock());
+	}
 
 	try {
 		const claim = await sequelize.transaction(transaction =>

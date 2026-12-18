@@ -31,15 +31,35 @@ function summaryParagraphs(summary: string): string[] {
 }
 
 function fitsSummaryParagraphs(summary: string): boolean {
+	return describeSummaryOverflows(summary).length === 0;
+}
+
+function describeSummaryOverflows(summary: string): string[] {
 	const paragraphs = summaryParagraphs(summary);
-	return (
-		paragraphs.length <= REWIND_AI_RECAP_SUMMARY_PARAGRAPHS &&
-		paragraphs.every(
-			paragraph =>
-				paragraph.length <=
-				REWIND_AI_RECAP_LIMITS.summaryParagraph.schema
-		)
+	const maxLength = REWIND_AI_RECAP_LIMITS.summaryParagraph.schema;
+	const overflowingParagraphs = paragraphs.flatMap((paragraph, index) =>
+		paragraph.length > maxLength
+			? [
+					`summary paragraph ${index + 1} has ${paragraph.length} characters and the maximum is ${maxLength}, so aim for ${REWIND_AI_RECAP_LIMITS.summaryParagraph.prompt}`
+				]
+			: []
 	);
+	return paragraphs.length > REWIND_AI_RECAP_SUMMARY_PARAGRAPHS
+		? [
+				`summary has ${paragraphs.length} paragraphs and the maximum is ${REWIND_AI_RECAP_SUMMARY_PARAGRAPHS}`,
+				...overflowingParagraphs
+			]
+		: overflowingParagraphs;
+}
+
+function explainSummaryOverflows(issue: { input?: unknown }): string {
+	const overflows =
+		typeof issue.input === "string"
+			? describeSummaryOverflows(issue.input)
+			: [];
+	return overflows.length > 0
+		? overflows.join("; ")
+		: "summary does not fit its paragraph limits";
 }
 
 function hasDistinctKinds(insights: { kind: string }[]): boolean {
@@ -61,9 +81,7 @@ export const RewindAiRecapSchema: z.ZodType<RewindAiRecap> = z
 		headline: recapText(REWIND_AI_RECAP_LIMITS.headline.schema),
 		summary: recapText(REWIND_AI_RECAP_LIMITS.summary.schema).refine(
 			fitsSummaryParagraphs,
-			{
-				message: `summary must have at most ${REWIND_AI_RECAP_SUMMARY_PARAGRAPHS} paragraphs of at most ${REWIND_AI_RECAP_LIMITS.summaryParagraph.schema} characters each`
-			}
+			{ error: explainSummaryOverflows }
 		),
 		insights: z
 			.array(RewindInsightSchema)

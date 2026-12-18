@@ -35,7 +35,6 @@ import {
 	type RecapRunInput,
 	type RecapSources
 } from "../rewind-generation.interface";
-import { type RewindAiSpend } from "../rewind-generation.types";
 import { type RewindRecord } from "../rewind-record.interface";
 import {
 	type RewindCalendar,
@@ -50,6 +49,7 @@ import { listActiveGameIds } from "../utils/list-active-game-ids.util";
 import { listRewindYears } from "../utils/list-rewind-years.util";
 import { resolveErrorCode } from "../utils/resolve-error-code.util";
 import { toRewindStoredView } from "../utils/to-rewind-stored-view.util";
+import { refundFailedRecap } from "./rewind-ai-refund.service";
 import { findRewindRuns } from "./rewind-runs.service";
 
 const logger = new PinoLogger("Rewind AI Recap Service");
@@ -297,25 +297,14 @@ function spentProviderTokens(error: unknown): boolean {
 	return REWIND_AI_TOKEN_SPENDING_ERROR_CODES.has(resolveErrorCode(error));
 }
 
-async function refundAiSpend(
-	recordId: string,
-	spend: RewindAiSpend
-): Promise<void> {
-	const where = { id: recordId };
-	if (spend === "grace") {
-		await RewindModel.update({ graceUsed: false }, { where });
-		return;
-	}
-	await RewindModel.increment("regenerationsLeft", { by: 1, where });
-}
-
 export async function runRecap({
 	owner,
 	record,
 	calendar,
 	reusablePremiumStats,
 	premiumAccess,
-	spend
+	spend,
+	dailyQuotaWindowEndsAt
 }: RecapRunInput): Promise<boolean> {
 	const request: RecapRequest = {
 		recordId: record.id,
@@ -339,16 +328,25 @@ export async function runRecap({
 		await markRecapReady(request, aiRecap, premiumStats);
 		return true;
 	} catch (error) {
-		const refundableSpend = spentProviderTokens(error) ? null : spend;
-		logger.error("runRecap", "failed", {
-			rewindId: record.id,
-			year: record.year,
-			code: resolveErrorCode(error),
-			refunded: refundableSpend !== null,
-			failures: findServiceErrorFailures(error)
-		});
-		await markRecapFailed(request, premiumStats);
-		if (refundableSpend) await refundAiSpend(record.id, refundableSpend);
+		let refunded = false;
+		try {
+			await markRecapFailed(request, premiumStats);
+			refunded = await refundFailedRecap({
+				ownerId: owner.id,
+				recordId: record.id,
+				spend,
+				dailyQuotaWindowEndsAt,
+				spentTokens: spentProviderTokens(error)
+			});
+		} finally {
+			logger.error("runRecap", "failed", {
+				rewindId: record.id,
+				year: record.year,
+				code: resolveErrorCode(error),
+				refunded,
+				failures: findServiceErrorFailures(error)
+			});
+		}
 		return false;
 	}
 }

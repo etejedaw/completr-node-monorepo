@@ -1,4 +1,8 @@
-import { rewindGenerateError, rewindLoadError } from "./rewind-errors";
+import {
+	rewindGenerateError,
+	rewindGenerateFailure,
+	rewindLoadError
+} from "./rewind-errors";
 
 function failure(status: number, type?: string) {
 	return { status, error: type ? { type } : null };
@@ -57,5 +61,75 @@ describe("rewindGenerateError", () => {
 		expect(rewindGenerateError({ status: 409, error: "text" })).toBe(
 			"conflict"
 		);
+	});
+});
+
+describe("rewindGenerateFailure", () => {
+	const retryAt = "2026-12-18T13:38:00.000Z";
+
+	function dailyLimit(value: unknown) {
+		return {
+			status: 429,
+			error: { type: "REWIND_AI_RECAP_DAILY_LIMIT", retryAt: value }
+		};
+	}
+
+	it("carries a valid retryAt as a Date on the daily limit", () => {
+		expect(rewindGenerateFailure(dailyLimit(retryAt))).toEqual({
+			kind: "daily_limit",
+			retryAt: new Date(retryAt)
+		});
+	});
+
+	it("accepts an offset and a whole-minute timestamp", () => {
+		expect(
+			rewindGenerateFailure(dailyLimit("2026-12-18T10:38:00-03:00"))
+				.retryAt
+		).toEqual(new Date(retryAt));
+		expect(
+			rewindGenerateFailure(dailyLimit("2026-12-18T13:38Z")).retryAt
+		).toEqual(new Date(retryAt));
+	});
+
+	it.each([
+		undefined,
+		null,
+		"",
+		"soon",
+		"2026",
+		"2026-12-18",
+		"2026-13-45T99:99:00Z",
+		1766063880000,
+		{ at: retryAt },
+		[retryAt],
+		true
+	])("drops an invalid retryAt (%j)", value => {
+		expect(rewindGenerateFailure(dailyLimit(value))).toEqual({
+			kind: "daily_limit",
+			retryAt: null
+		});
+	});
+
+	it("never carries retryAt on any other error", () => {
+		const body = { type: "SOMETHING_ELSE", retryAt };
+		expect(rewindGenerateFailure({ status: 429, error: body })).toEqual({
+			kind: "rate_limited",
+			retryAt: null
+		});
+		expect(rewindGenerateFailure({ status: 500, error: body })).toEqual({
+			kind: "failed",
+			retryAt: null
+		});
+	});
+
+	it("survives garbage that is not an HTTP error", () => {
+		expect(rewindGenerateFailure(undefined)).toEqual({
+			kind: "failed",
+			retryAt: null
+		});
+		expect(rewindGenerateFailure({ status: 429, error: "text" })).toEqual({
+			kind: "rate_limited",
+			retryAt: null
+		});
 	});
 });

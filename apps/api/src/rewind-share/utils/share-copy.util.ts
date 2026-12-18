@@ -61,6 +61,7 @@ const ENGLISH_COPY: ShareCopy = {
 	summary: {
 		emptyYear: "A year in games.",
 		games: { one: "game", other: "games" },
+		played: { one: "played", other: "played" },
 		finished: { one: "finished", other: "finished" },
 		leftBehind: { one: "left behind", other: "left behind" },
 		started: { one: "started", other: "started" },
@@ -128,6 +129,7 @@ const SPANISH_COPY: ShareCopy = {
 	summary: {
 		emptyYear: "Un año de juegos.",
 		games: { one: "juego", other: "juegos" },
+		played: { one: "jugado", other: "jugados" },
 		finished: { one: "terminado", other: "terminados" },
 		leftBehind: { one: "abandonado", other: "abandonados" },
 		started: { one: "empezado", other: "empezados" },

@@ -65,7 +65,12 @@
 		(ngpDateRangePickerStartDateChange)="pickRangeStart($event)"
 		(ngpDateRangePickerEndDateChange)="pickRangeEnd($event)"
 	>
-		<ui-calendar-panel [focusedDay]="focusedDay()" />
+		<ui-calendar-panel
+			[focusedDay]="focusedDay()"
+			[minDay]="minDay()"
+			[maxDay]="maxDay()"
+			(monthChange)="onFocusedDayChange($event)"
+		/>
 
 		<p
 			aria-live="polite"

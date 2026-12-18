@@ -43,9 +43,9 @@ const labels = (rows: { label: string }[]) => rows.map(row => row.label);
 describe("rewind2026ResultsRows", () => {
 	it("lists every row in order when all of them have a value", () => {
 		expect(labels(rewind2026ResultsRows(totals))).toEqual([
+			"Played",
 			"Finished",
 			"Left behind",
-			"Started",
 			"Hours played",
 			"Platinums",
 			"Finish rate",
@@ -87,12 +87,11 @@ describe("rewind2026ResultsRows", () => {
 		).toContain("Finish rate");
 	});
 
-	it("hides Started and Platinums when they are zero or the viewer cannot see them", () => {
+	it("hides Platinums when they are zero or the viewer cannot see them", () => {
 		expect(
-			labels(
-				rewind2026ResultsRows({ ...totals, started: 0, platinums: 0 })
-			)
+			labels(rewind2026ResultsRows({ ...totals, platinums: 0 }))
 		).toEqual([
+			"Played",
 			"Finished",
 			"Left behind",
 			"Hours played",
@@ -104,10 +103,11 @@ describe("rewind2026ResultsRows", () => {
 		).not.toContain("Platinums");
 	});
 
-	it("keeps Finished, Left behind and Hours played even with nothing played", () => {
+	it("keeps Played, Finished, Left behind and Hours played even with nothing played", () => {
 		expect(
 			rewind2026ResultsRows(bareTotals).map(row => [row.label, row.value])
 		).toEqual([
+			["Played", 0],
 			["Finished", 0],
 			["Left behind", 0],
 			["Hours played", 0]
@@ -120,9 +120,9 @@ describe("rewind2026ResultsRows", () => {
 				rewind2026ResultsRows({ ...totals, hoursPlayed: 313.3 }, "es")
 			)
 		).toEqual([
+			"Jugados",
 			"Terminados",
 			"Abandonados",
-			"Empezados",
 			"Horas jugadas",
 			"Platinos",
 			"Tasa de finalización",
@@ -300,18 +300,18 @@ describe("Rewind2026ResultsStrip", () => {
 				dt.textContent?.trim()
 			)
 		).toEqual([
+			"Played",
 			"Finished",
 			"Left behind",
-			"Started",
 			"Hours played",
 			"Platinums",
 			"Finish rate",
 			"Average rating"
 		]);
 		expect(spokenNumbers(element)).toEqual([
+			"22",
 			"18",
 			"4",
-			"23",
 			"212.5",
 			"2",
 			"82%",
@@ -332,9 +332,9 @@ describe("Rewind2026ResultsStrip", () => {
 
 		expect(suffixes).toEqual([[], [], [], ["h"], [], ["%"], ["/5"]]);
 		expect(visibleNumbers(element)).toEqual([
+			"22",
 			"18",
 			"4",
-			"23",
 			"212.5",
 			"2",
 			"82",
@@ -376,8 +376,8 @@ describe("Rewind2026ResultsStrip", () => {
 			[...element.querySelectorAll("dt")].map(dt =>
 				dt.textContent?.trim()
 			)
-		).toEqual(["Finished", "Left behind", "Hours played"]);
-		expect(spokenNumbers(element)).toEqual(["0", "0", "0"]);
+		).toEqual(["Played", "Finished", "Left behind", "Hours played"]);
+		expect(spokenNumbers(element)).toEqual(["0", "0", "0", "0"]);
 	});
 
 	it("counts up from zero once the strip enters the screen, staggering the cells", async () => {
@@ -397,9 +397,8 @@ describe("Rewind2026ResultsStrip", () => {
 		observerCallback([{ isIntersecting: true }]);
 		runFrame(1000 + REWIND_2026_RESULTS_STAGGER_MS);
 		fixture.detectChanges();
-		const [finishedMidway, , , , , , ratingMidway] =
-			visibleNumbers(element);
-		expect(Number(finishedMidway)).toBeGreaterThan(0);
+		const [playedMidway, , , , , , ratingMidway] = visibleNumbers(element);
+		expect(Number(playedMidway)).toBeGreaterThan(0);
 		expect(ratingMidway).toBe("0.0");
 
 		runFrame(
@@ -409,9 +408,9 @@ describe("Rewind2026ResultsStrip", () => {
 		);
 		fixture.detectChanges();
 		expect(visibleNumbers(element)).toEqual([
+			"22",
 			"18",
 			"4",
-			"23",
 			"212.5",
 			"2",
 			"82",
@@ -433,7 +432,7 @@ describe("Rewind2026ResultsStrip", () => {
 
 		expect(frames.size).toBe(0);
 		expect(visibleNumbers(fixture.nativeElement as HTMLElement)[0]).toBe(
-			"18"
+			"22"
 		);
 	});
 
@@ -448,9 +447,9 @@ describe("Rewind2026ResultsStrip", () => {
 
 		expect(frames.size).toBe(0);
 		expect(visibleNumbers(fixture.nativeElement as HTMLElement)).toEqual([
+			"22",
 			"18",
 			"4",
-			"23",
 			"212.5",
 			"2",
 			"82",
@@ -478,9 +477,9 @@ describe("Rewind2026ResultsStrip", () => {
 		);
 		expect(visibleNumbers(element)).toContain("313,3");
 		expect(spokenNumbers(element)).toEqual([
+			"22",
 			"18",
 			"4",
-			"23",
 			"313,3",
 			"2",
 			"82 %",
@@ -516,16 +515,6 @@ describe("Rewind2026ResultsStrip", () => {
 
 	it.each([
 		[
-			3,
-			{
-				...totals,
-				started: 0,
-				platinums: null,
-				finishRate: null,
-				averageRating: null
-			}
-		],
-		[
 			4,
 			{
 				...totals,
@@ -534,7 +523,7 @@ describe("Rewind2026ResultsStrip", () => {
 				averageRating: null
 			}
 		],
-		[5, { ...totals, started: 0, platinums: 0 }],
+		[5, { ...totals, platinums: 0, averageRating: null }],
 		[6, { ...totals, platinums: null }],
 		[7, totals]
 	] as [number, RewindTotals][])(
@@ -559,7 +548,7 @@ describe("Rewind2026ResultsStrip", () => {
 		}
 	);
 
-	it("makes Finished a wide lead cell on a phone when seven figures would leave one alone", async () => {
+	it("makes Played a wide lead cell on a phone when seven figures would leave one alone", async () => {
 		reducedMotion = true;
 		stubBrowser();
 		const element = (await render()).nativeElement as HTMLElement;
@@ -571,7 +560,7 @@ describe("Rewind2026ResultsStrip", () => {
 		expect(third).not.toContain("max-lg:border-l-0");
 	});
 
-	it("keeps a Rewind with almost nothing in it to a tidy row of three", async () => {
+	it("keeps a Rewind with almost nothing in it to four tidy cells", async () => {
 		reducedMotion = true;
 		stubBrowser();
 		const element = (
@@ -579,8 +568,8 @@ describe("Rewind2026ResultsStrip", () => {
 		).nativeElement as HTMLElement;
 
 		const dl = element.querySelector("dl")!;
-		expect(visibleNumbers(element)).toEqual(["1", "0", "12"]);
-		expect(dl.classList).toContain("grid-cols-3");
+		expect(visibleNumbers(element)).toEqual(["1", "1", "0", "12"]);
+		expect(dl.classList).toContain("grid-cols-2");
 		expect(dl.className).toContain("lg:auto-cols-[minmax(0,12rem)]");
 		expect(dl.className).not.toContain("lg:auto-cols-fr");
 		expect(
@@ -597,7 +586,7 @@ describe("Rewind2026ResultsStrip", () => {
 
 		fixture.componentRef.setInput("totals", {
 			...totals,
-			started: 0,
+			averageRating: null,
 			platinums: 0
 		});
 		fixture.detectChanges();

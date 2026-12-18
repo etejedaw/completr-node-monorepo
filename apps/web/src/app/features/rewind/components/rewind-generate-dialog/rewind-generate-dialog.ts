@@ -2,8 +2,10 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	inject,
 	input,
 	linkedSignal,
+	LOCALE_ID,
 	output
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -27,8 +29,11 @@ import { DEFAULT_REWIND_LANGUAGE } from "../../rewind-copy";
 import { formatRewindDay } from "../../rewind-dates";
 import {
 	BLOCKING_GENERATE_ERRORS,
-	type RewindGenerateError
+	REWIND_RATE_LIMITED_MESSAGE,
+	type RewindGenerateError,
+	type RewindGenerateFailure
 } from "../../rewind-errors";
+import { aiRecapLimitMessage, rewindRetryPhrase } from "../../rewind-retry";
 import { RewindAiProviderNotice } from "../rewind-ai-provider-notice/rewind-ai-provider-notice";
 import { RewindAiRecapSwitches } from "../rewind-ai-recap-switches/rewind-ai-recap-switches";
 
@@ -69,10 +74,12 @@ export class RewindGenerateDialog {
 	readonly addsAiRecap = input(false);
 	readonly addsPremiumStats = input(false);
 	readonly pending = input(false);
-	readonly error = input<RewindGenerateError | null>(null);
+	readonly error = input<RewindGenerateFailure | null>(null);
 	readonly submitted = output<GenerateRewindRequest>();
 	readonly closed = output<void>();
 
+	private readonly locale = inject(LOCALE_ID);
+	private readonly errorKind = computed(() => this.error()?.kind ?? null);
 	protected readonly hasPremiumAccess = computed(
 		() => this.premiumAccess()?.allowed ?? false
 	);
@@ -90,7 +97,7 @@ export class RewindGenerateDialog {
 	protected readonly isAiRecapOutOfGenerations = computed(
 		() =>
 			!this.isRegeneration() &&
-			(!this.canWriteAiRecap() || this.error() === "limit")
+			(!this.canWriteAiRecap() || this.errorKind() === "limit")
 	);
 	protected readonly writeAiRecap = linkedSignal(
 		() => !this.isAiRecapOutOfGenerations()
@@ -156,12 +163,12 @@ export class RewindGenerateDialog {
 			: "Rewinding your year…"
 	);
 	protected readonly isRetryable = computed(() => {
-		const error = this.error();
+		const error = this.errorKind();
 		return error !== null && RETRYABLE_ERRORS.includes(error);
 	});
 	protected readonly canSubmit = computed(() => {
 		if (this.pending() || this.premiumAccess() === null) return false;
-		const error = this.error();
+		const error = this.errorKind();
 		if (error !== null && this.blocksSubmit(error)) return false;
 		const controls = this.controls();
 		return controls === null || controls.canRegenerate;
@@ -174,7 +181,7 @@ export class RewindGenerateDialog {
 	});
 	protected readonly errorMessage = computed(() => {
 		const year = this.year();
-		switch (this.error()) {
+		switch (this.errorKind()) {
 			case "conflict":
 				return `Your ${year} Rewind was updated from another tab or device. We loaded the latest version.`;
 			case "limit":
@@ -192,11 +199,9 @@ export class RewindGenerateDialog {
 			case "invalid":
 				return "Something in the request wasn't valid. Try again.";
 			case "rate_limited":
-				return "Too many attempts. Wait a moment and try again.";
+				return REWIND_RATE_LIMITED_MESSAGE;
 			case "daily_limit":
-				return this.isRegeneration()
-					? "You've reached today's AI recap limit. Try again tomorrow."
-					: "You've reached today's AI recap limit. Turn off the AI recap to generate your Rewind now, or try again tomorrow.";
+				return this.dailyLimitMessage();
 			case "network":
 				return "You seem to be offline. Check your connection and try again.";
 			case "failed":
@@ -205,6 +210,14 @@ export class RewindGenerateDialog {
 				return null;
 		}
 	});
+
+	private dailyLimitMessage(): string {
+		const retryAt = this.error()?.retryAt ?? null;
+		const now = new Date();
+		return this.isRegeneration()
+			? aiRecapLimitMessage(retryAt, now, this.locale)
+			: `You've reached the AI recap limit. Turn off the AI recap to generate your Rewind now, or try again ${rewindRetryPhrase(retryAt, now, this.locale)}.`;
+	}
 
 	private blocksSubmit(error: RewindGenerateError): boolean {
 		if (error === "limit" && !this.isRegeneration()) return false;

@@ -557,6 +557,29 @@ void describe("gift offers backed by premium promotions", () => {
 		);
 	});
 
+	void it("never answers a repeated click as not eligible because of its own grant", async () => {
+		await createPromotion({ code: "impatient-gift" });
+		const accounts = await Promise.all(
+			Array.from({ length: 12 }, () => createUserWithSession())
+		);
+
+		for (const account of accounts) {
+			const responses = await Promise.all(
+				Array.from({ length: 10 }, () =>
+					claim(account.authorization, "impatient-gift")
+				)
+			);
+			const statuses = responses.map(response => response.status).sort();
+			assert.deepEqual(statuses, [...Array<number>(9).fill(200), 201]);
+		}
+		assert.equal(
+			await PremiumGrant.count({
+				where: { offerCode: "impatient-gift" }
+			}),
+			accounts.length
+		);
+	});
+
 	void it("lets many users claim the same promotion concurrently, once each", async () => {
 		const accounts = await Promise.all(
 			Array.from({ length: 5 }, () => createUserWithSession())

@@ -13,6 +13,7 @@ export class HttpError extends Error {
 	readonly correlationId: string;
 	readonly context?: Record<string, unknown>;
 	readonly issues?: ValidationIssue[];
+	readonly retryAt?: string;
 
 	constructor(httpErrorOptions: HttpErrorOptions) {
 		super(httpErrorOptions.title);
@@ -26,5 +27,6 @@ export class HttpError extends Error {
 		this.correlationId = httpErrorOptions.correlationId;
 		this.context = httpErrorOptions.context;
 		this.issues = httpErrorOptions.issues;
+		this.retryAt = httpErrorOptions.retryAt;
 	}
 }

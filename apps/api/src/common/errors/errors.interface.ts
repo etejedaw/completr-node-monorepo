@@ -16,12 +16,14 @@ export interface HttpErrorOptions {
 	correlationId: string;
 	context?: Record<string, unknown>;
 	issues?: ValidationIssue[];
+	retryAt?: string;
 }
 
 export interface ServiceErrorOptions {
 	service: string;
 	raw: unknown;
 	externalError?: ExternalError;
+	retryAt?: string;
 }
 
 export interface ExternalError {

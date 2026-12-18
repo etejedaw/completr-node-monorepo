@@ -7,6 +7,7 @@ import {
 export type RewindPremiumLabels = Record<RewindPremiumAccessKind, string>;
 
 export interface RewindSummaryCopy {
+	played: string;
 	finished: string;
 	abandoned: string;
 	started: string;
@@ -17,9 +18,9 @@ export interface RewindSummaryCopy {
 }
 
 export interface RewindTallyCopy {
+	played: string;
 	finished: string;
 	abandoned: string;
-	started: string;
 	hoursPlayed: string;
 	platinums: string;
 	finishRate: string;

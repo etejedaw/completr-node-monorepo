@@ -409,13 +409,8 @@ export async function generateOwnRewind(
 	await requireYearWithData(owner, year, calendar);
 	requireGenerationAllowed(year, calendar, accessKind);
 
-	const { record, created, spend } = await reserveGeneration(
-		owner,
-		year,
-		dto,
-		calendar,
-		accessKind
-	);
+	const { record, created, spend, dailyQuotaWindowEndsAt } =
+		await reserveGeneration(owner, year, dto, calendar, accessKind);
 	if (spend)
 		await runRecap({
 			owner,
@@ -423,7 +418,8 @@ export async function generateOwnRewind(
 			calendar,
 			reusablePremiumStats: null,
 			premiumAccess,
-			spend
+			spend,
+			dailyQuotaWindowEndsAt
 		});
 	else if (record.premiumAccessKind !== null)
 		await storePremiumStats(owner, record);

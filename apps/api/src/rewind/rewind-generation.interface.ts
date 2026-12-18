@@ -44,6 +44,15 @@ export interface RecapRunInput {
 	reusablePremiumStats: RewindPremiumStats | null;
 	premiumAccess: PremiumAccess;
 	spend: RewindAiSpend | null;
+	dailyQuotaWindowEndsAt: Date | null;
+}
+
+export interface RecapRefundInput {
+	ownerId: string;
+	recordId: string;
+	spend: RewindAiSpend | null;
+	dailyQuotaWindowEndsAt: Date | null;
+	spentTokens: boolean;
 }
 
 export interface RecapSources {
@@ -98,4 +107,5 @@ export interface RewindGenerationReservation {
 	record: RewindModel;
 	created: boolean;
 	spend: RewindAiSpend | null;
+	dailyQuotaWindowEndsAt: Date | null;
 }
