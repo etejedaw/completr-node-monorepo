@@ -69,6 +69,7 @@ const ENGLISH: RewindCopy = {
 		tryAgain: "Try again"
 	},
 	summary: {
+		played: "played",
 		finished: "finished",
 		abandoned: "left behind",
 		started: "started",
@@ -78,9 +79,9 @@ const ENGLISH: RewindCopy = {
 		empty: "No games this year."
 	},
 	tally: {
+		played: "Played",
 		finished: "Finished",
 		abandoned: "Left behind",
-		started: "Started",
 		hoursPlayed: "Hours played",
 		platinums: "Platinums",
 		finishRate: "Finish rate",
@@ -232,6 +233,7 @@ const SPANISH: RewindCopy = {
 		tryAgain: "Reintentar"
 	},
 	summary: {
+		played: "jugado",
 		finished: "terminado",
 		abandoned: "abandonado",
 		started: "empezado",
@@ -241,9 +243,9 @@ const SPANISH: RewindCopy = {
 		empty: "Ningún juego este año."
 	},
 	tally: {
+		played: "Jugados",
 		finished: "Terminados",
 		abandoned: "Abandonados",
-		started: "Empezados",
 		hoursPlayed: "Horas jugadas",
 		platinums: "Platinos",
 		finishRate: "Tasa de finalización",
@@ -386,24 +388,30 @@ export function parseRewindYear(raw: string | null): number | null {
 	return year >= MIN_REWIND_YEAR && year <= MAX_REWIND_YEAR ? year : null;
 }
 
+export function countPlayedGames(
+	totals: Pick<RewindTotals, "finished" | "abandoned">
+): number {
+	return totals.finished + totals.abandoned;
+}
+
 export function rewindSummarySentence(
 	totals: RewindTotals,
 	language: RewindLanguage = DEFAULT_REWIND_LANGUAGE
 ): string {
 	const copy = rewindCopy(language).summary;
-	const parts = [
-		{ count: totals.finished, verb: copy.finished },
-		{ count: totals.abandoned, verb: copy.abandoned },
-		{ count: totals.started, verb: copy.started }
-	].filter(part => part.count > 0);
-	if (parts.length === 0) return copy.empty;
-	const [lead, ...rest] = parts;
-	const leadPhrase = `${copy.game(lead.count)} ${copy.participle(lead.verb, lead.count)}`;
-	const restPhrases = rest.map(
-		part =>
-			`${formatRewindNumber(part.count, language)} ${copy.participle(part.verb, part.count)}`
-	);
-	return `${joinWithAnd([leadPhrase, ...restPhrases], copy.and)}.`;
+	const gamesThat = (verb: string, count: number) =>
+		`${copy.game(count)} ${copy.participle(verb, count)}`;
+	const { finished, abandoned, started } = totals;
+
+	if (finished > 0 && abandoned > 0) {
+		const finishedPhrase = `${formatRewindNumber(finished, language)} ${copy.participle(copy.finished, finished)}`;
+		const abandonedPhrase = `${formatRewindNumber(abandoned, language)} ${copy.participle(copy.abandoned, abandoned)}`;
+		return `${gamesThat(copy.played, countPlayedGames(totals))}: ${finishedPhrase} ${copy.and} ${abandonedPhrase}.`;
+	}
+	if (finished > 0) return `${gamesThat(copy.finished, finished)}.`;
+	if (abandoned > 0) return `${gamesThat(copy.abandoned, abandoned)}.`;
+	if (started > 0) return `${gamesThat(copy.started, started)}.`;
+	return copy.empty;
 }
 
 function joinWithAnd(parts: string[], and: string): string {

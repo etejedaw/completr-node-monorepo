@@ -15,6 +15,7 @@ import {
 } from "../../../../../core/models/rewind.model";
 import { InView } from "../../../../../shared/directives/in-view";
 import {
+	countPlayedGames,
 	formatHours,
 	formatPercent,
 	formatRating,
@@ -77,6 +78,11 @@ export function rewind2026ResultsRows(
 	const copy = rewindCopy(language).tally;
 	const rows: (Rewind2026ResultsRow | null)[] = [
 		{
+			label: copy.played,
+			value: countPlayedGames(totals),
+			unit: "count"
+		},
+		{
 			label: copy.finished,
 			value: totals.finished,
 			unit: "count"
@@ -86,13 +92,6 @@ export function rewind2026ResultsRows(
 			value: totals.abandoned,
 			unit: "count"
 		},
-		totals.started > 0
-			? {
-					label: copy.started,
-					value: totals.started,
-					unit: "count"
-				}
-			: null,
 		{
 			label: copy.hoursPlayed,
 			value: totals.hoursPlayed,
