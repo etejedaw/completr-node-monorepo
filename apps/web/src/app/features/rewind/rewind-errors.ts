@@ -37,6 +37,15 @@ export type RewindGenerateError =
 	| "failed"
 	| "network";
 
+export interface RewindGenerateFailure {
+	kind: RewindGenerateError;
+	retryAt: Date | null;
+}
+
+// 2026-12-18T13:38:00Z or 2026-12-18T10:38:00.000-03:00
+const ISO_DATE_TIME_WITH_ZONE =
+	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
 export const BLOCKING_GENERATE_ERRORS: readonly RewindGenerateError[] = [
 	"limit",
 	"not_found",
@@ -72,4 +81,18 @@ function rateLimitKind(
 	return errorType(response) === AI_RECAP_DAILY_LIMIT_ERROR_TYPE
 		? "daily_limit"
 		: "rate_limited";
+}
+
+function parseRetryAt(value: unknown): Date | null {
+	if (typeof value !== "string" || !ISO_DATE_TIME_WITH_ZONE.test(value))
+		return null;
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function rewindGenerateFailure(error: unknown): RewindGenerateFailure {
+	const kind = rewindGenerateError(error);
+	if (kind !== "daily_limit") return { kind, retryAt: null };
+	const body = (error as HttpErrorResponse).error;
+	return { kind, retryAt: parseRetryAt(body?.retryAt) };
 }

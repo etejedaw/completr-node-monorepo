@@ -1,5 +1,5 @@
 import { type HttpErrorResponse } from "@angular/common/http";
-import { DestroyRef, inject, linkedSignal, signal } from "@angular/core";
+import { computed, DestroyRef, inject, linkedSignal, signal } from "@angular/core";
 import { Router } from "@angular/router";
 
 import {
@@ -12,7 +12,8 @@ import { RewindService } from "../../rewind";
 import {
 	BLOCKING_GENERATE_ERRORS,
 	type RewindGenerateError,
-	rewindGenerateError
+	type RewindGenerateFailure,
+	rewindGenerateFailure
 } from "../../rewind-errors";
 import { type RewindGenerateFlowOptions } from "./rewind-generate-flow.model";
 
@@ -53,7 +54,11 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 
 	const isOpen = signal(false);
 	const isPending = signal(false);
-	const error = signal<RewindGenerateError | null>(null);
+	const currentYear = computed(() => options.year());
+	const error = linkedSignal<number, RewindGenerateFailure | null>({
+		source: currentYear,
+		computation: () => null
+	});
 	const latestRewind = linkedSignal<Rewind | null>(
 		() => options.rewind?.() ?? null
 	);
@@ -105,8 +110,9 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 			},
 			error: (failure: unknown) => {
 				isPending.set(false);
-				const kind = rewindGenerateError(failure);
-				error.set(kind);
+				const generateFailure = rewindGenerateFailure(failure);
+				const kind = generateFailure.kind;
+				if (currentYear() === year) error.set(generateFailure);
 				const existingRewindChanged =
 					latestRewind() !== null &&
 					(ERRORS_THAT_CHANGE_AN_EXISTING_REWIND.includes(kind) ||
@@ -145,6 +151,7 @@ export function injectRewindGenerateFlow(options: RewindGenerateFlowOptions) {
 
 	function close() {
 		isOpen.set(false);
+		if (!isPending()) error.set(null);
 	}
 
 	return {

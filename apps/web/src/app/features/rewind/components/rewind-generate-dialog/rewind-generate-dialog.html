@@ -90,7 +90,7 @@
 		} @else if (errorMessage(); as message) {
 		<ui-alert [tone]="isRetryable() ? 'danger' : 'warning'">
 			<span class="block">{{ message }}</span>
-			@if (error() === "conflict") {
+			@if (error()?.kind === "conflict") {
 			<a
 				class="mt-1 inline-flex tap:min-h-[44px] items-center font-semibold text-brand hover:text-brand-hover"
 				[routerLink]="[
