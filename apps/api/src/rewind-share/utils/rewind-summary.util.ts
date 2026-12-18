@@ -5,25 +5,19 @@ import {
 } from "../rewind-share.interface";
 import { countLabel } from "./count-label.util";
 
-function joinParts(parts: string[], lastSeparator: string): string {
-	if (parts.length === 1) return parts[0] ?? "";
-	return `${parts.slice(0, -1).join(", ")}${lastSeparator}${parts.at(-1)}`;
-}
-
 export function rewindSummary(totals: RewindTotals, copy: ShareCopy): string {
 	const { summary } = copy;
-	const counts: { count: number; verb: ShareCountLabel }[] = [
-		{ count: totals.finished, verb: summary.finished },
-		{ count: totals.abandoned, verb: summary.leftBehind },
-		{ count: totals.started, verb: summary.started }
-	].filter(({ count }) => count > 0);
+	const { finished, abandoned, started } = totals;
+	const gamesThat = (verb: ShareCountLabel, count: number) =>
+		`${count} ${countLabel(count, summary.games)} ${countLabel(count, verb)}`;
 
-	const [first] = counts;
-	if (!first) return summary.emptyYear;
-
-	const parts = counts.map(
-		({ count, verb }) => `${count} ${countLabel(count, verb)}`
-	);
-	parts[0] = `${first.count} ${countLabel(first.count, summary.games)} ${countLabel(first.count, first.verb)}`;
-	return `${joinParts(parts, summary.lastSeparator)}.`;
+	if (finished > 0 && abandoned > 0) {
+		const finishedPhrase = `${finished} ${countLabel(finished, summary.finished)}`;
+		const abandonedPhrase = `${abandoned} ${countLabel(abandoned, summary.leftBehind)}`;
+		return `${gamesThat(summary.played, finished + abandoned)}: ${finishedPhrase}${summary.lastSeparator}${abandonedPhrase}.`;
+	}
+	if (finished > 0) return `${gamesThat(summary.finished, finished)}.`;
+	if (abandoned > 0) return `${gamesThat(summary.leftBehind, abandoned)}.`;
+	if (started > 0) return `${gamesThat(summary.started, started)}.`;
+	return summary.emptyYear;
 }

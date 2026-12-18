@@ -68,6 +68,7 @@ export interface ShareCopy {
 	summary: {
 		emptyYear: string;
 		games: ShareCountLabel;
+		played: ShareCountLabel;
 		finished: ShareCountLabel;
 		leftBehind: ShareCountLabel;
 		started: ShareCountLabel;

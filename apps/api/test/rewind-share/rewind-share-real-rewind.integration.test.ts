@@ -183,7 +183,7 @@ void describe("Rewind share endpoints with the real Rewind", () => {
 			response.text,
 			new RegExp(`Rewind 2025 de @${spanishOwner.username}`)
 		);
-		assert.match(response.text, /1 juego terminado y 1 empezado\./);
+		assert.match(response.text, /1 juego terminado\./);
 		assert.match(response.text, /Continuar a Completr/);
 	});
 

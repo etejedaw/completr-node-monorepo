@@ -35,7 +35,7 @@ void describe("renderSharePage", () => {
 		);
 		assert.equal(
 			metaContent(html, "og:description"),
-			"18 games finished, 4 left behind and 23 started."
+			"22 games played: 18 finished and 4 left behind."
 		);
 		assert.equal(
 			metaContent(html, "og:image"),
@@ -163,28 +163,28 @@ void describe("sharePageTemplate", () => {
 });
 
 void describe("rewindSummary", () => {
-	void it("joins the non-zero counts with commas and a final 'and'", () => {
+	void it("adds finished and left behind into the games played", () => {
 		assert.equal(
 			rewindSummary(totals(18, 4, 23), ENGLISH),
-			"18 games finished, 4 left behind and 23 started."
+			"22 games played: 18 finished and 4 left behind."
 		);
 	});
 
-	void it("uses the singular for a single game", () => {
+	void it("uses the singular for a single finished or left behind game", () => {
 		assert.equal(
 			rewindSummary(totals(1, 1, 1), ENGLISH),
-			"1 game finished, 1 left behind and 1 started."
+			"2 games played: 1 finished and 1 left behind."
 		);
 	});
 
-	void it("omits the parts that are zero", () => {
+	void it("only mentions started games when none was finished or left behind", () => {
 		assert.equal(
 			rewindSummary(totals(0, 0, 23), ENGLISH),
 			"23 games started."
 		);
 		assert.equal(
 			rewindSummary(totals(0, 2, 5), ENGLISH),
-			"2 games left behind and 5 started."
+			"2 games left behind."
 		);
 		assert.equal(
 			rewindSummary(totals(3, 0, 0), ENGLISH),
@@ -204,11 +204,11 @@ void describe("rewindSummary in Spanish", () => {
 	void it("agrees every part with its count and joins with 'y'", () => {
 		assert.equal(
 			rewindSummary(totals(18, 4, 23), SPANISH),
-			"18 juegos terminados, 4 abandonados y 23 empezados."
+			"22 juegos jugados: 18 terminados y 4 abandonados."
 		);
 		assert.equal(
 			rewindSummary(totals(1, 1, 1), SPANISH),
-			"1 juego terminado, 1 abandonado y 1 empezado."
+			"2 juegos jugados: 1 terminado y 1 abandonado."
 		);
 		assert.equal(
 			rewindSummary(totals(0, 0, 0), SPANISH),
@@ -229,7 +229,7 @@ void describe("renderSharePage in Spanish", () => {
 		assert.equal(metaContent(html, "og:title"), "Rewind 2026 de @esteban");
 		assert.equal(
 			metaContent(html, "og:description"),
-			"18 juegos terminados, 4 abandonados y 23 empezados."
+			"22 juegos jugados: 18 terminados y 4 abandonados."
 		);
 		assert.match(html, />Continuar a Completr<\/a>/);
 	});
