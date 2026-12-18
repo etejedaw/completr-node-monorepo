@@ -83,6 +83,7 @@ export class UiDatePicker {
 	protected readonly draftHours = signal(0);
 	protected readonly draftMinutes = signal(0);
 	private readonly popoverTrigger = viewChild(NgpPopoverTrigger);
+	private readonly calendarPanel = viewChild(UiCalendarPanel);
 	private readonly trigger =
 		viewChild.required<ElementRef<HTMLButtonElement>>("trigger");
 
@@ -165,6 +166,7 @@ export class UiDatePicker {
 	protected pickToday() {
 		const today = startOfDay(new Date());
 		this.focusedDay.set(today);
+		this.calendarPanel()?.showDays();
 		this.onDayPicked(today);
 	}
 

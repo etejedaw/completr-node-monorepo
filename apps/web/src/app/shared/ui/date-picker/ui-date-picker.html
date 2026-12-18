@@ -80,7 +80,12 @@
 		(ngpDatePickerFocusedDateChange)="onFocusedDayChange($event)"
 		(ngpDatePickerDateChange)="onDayPicked($event)"
 	>
-		<ui-calendar-panel [focusedDay]="focusedDay()" />
+		<ui-calendar-panel
+			[focusedDay]="focusedDay()"
+			[minDay]="minDay()"
+			[maxDay]="maxDay()"
+			(monthChange)="onFocusedDayChange($event)"
+		/>
 
 		@if (isDateTime()) {
 		<div

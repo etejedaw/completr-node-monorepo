@@ -7,30 +7,31 @@ import {
 	parseDateValue
 } from "./date-picker-value";
 
-const MAX_MONTH_STEPS = 600;
-
-function shownMonth(grid: HTMLElement) {
+function shownMonthLabel(grid: HTMLElement) {
 	const headingId = grid.getAttribute("aria-labelledby") ?? "";
-	const heading = document.getElementById(headingId)?.textContent ?? "";
-	return new Date(Date.parse(`1 ${heading.trim()}`));
-}
-
-function monthIndex(date: Date) {
-	return date.getFullYear() * 12 + date.getMonth();
+	return document.getElementById(headingId)?.textContent?.trim();
 }
 
 async function showMonthOf(user: Pick<UserEvent, "click">, target: Date) {
-	for (let step = 0; step < MAX_MONTH_STEPS; step++) {
-		const grid = await screen.findByRole("grid");
-		const distance = monthIndex(target) - monthIndex(shownMonth(grid));
-		if (distance === 0) break;
-		await user.click(
-			screen.getByRole("button", {
-				name: distance > 0 ? "Next month" : "Previous month"
-			})
-		);
-	}
-	await screen.findByText(formatMonthLabel(target));
+	const grid = await screen.findByRole("grid");
+	const monthLabel = formatMonthLabel(target);
+	if (shownMonthLabel(grid) === monthLabel) return;
+	const panel = grid.closest<HTMLElement>("ui-calendar-panel");
+	if (!panel) throw new Error("The calendar is not inside ui-calendar-panel");
+	const calendar = within(panel);
+	await user.click(
+		calendar.getByRole("button", { name: /^Choose month and year/ })
+	);
+	const years = await calendar.findByRole("group", { name: "Year" });
+	await user.click(
+		within(years).getByRole("button", {
+			name: String(target.getFullYear())
+		})
+	);
+	await user.click(
+		await calendar.findByRole("button", { name: monthLabel })
+	);
+	await calendar.findByRole("grid", { name: monthLabel });
 }
 
 async function clickCalendarDay(user: Pick<UserEvent, "click">, value: string) {
