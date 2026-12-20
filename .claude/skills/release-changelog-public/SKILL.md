@@ -39,7 +39,7 @@ Lee `Summary` y `Highlights` de cada changelog pendiente (y `Added / Changed / F
 - Normalmente un changelog técnico visible da una entrada pública.
 - Varios cambios pequeños que el usuario percibe como "arreglos" van juntos en una entrada con `tag: Fixes`.
 - Varios changelogs técnicos que cuentan la misma historia para el usuario van en una sola entrada.
-- Una versión grande (un tag `vX.Y.Z` que cierra una fase) puede tener además su propia entrada de resumen con `tag: Launch`.
+- Toda versión mayor (`vX.0.0`, cierra una fase) y toda versión menor (`vX.Y.0`) lleva además su propia entrada de resumen con `tag: Launch` y `landing.featured: true`, aunque sus cambios ya tengan entradas propias. Resume todo lo visible desde el tag anterior, con la versión en el título (`"Completr 1.2 — …"`), y va en la fecha del tag con el `order` más alto del día. Los parches (`vX.Y.Z` con `Z > 0`) no llevan entrada `Launch`.
 
 ### 4. Proponer y confirmar
 
@@ -73,7 +73,7 @@ Una por grupo confirmado, siguiendo [`release-template.md`](./release-template.m
 | `tint`             | —       | Landing y app                        | `brand`, `purple`, `warning`, `success` o `danger`. `warning` para fixes, `brand` para features principales.            |
 | `landing.pitch.es` | Español | Landing en español (`/es/`)          | Una o dos frases. Qué puede hacer ahora el usuario.                                                                     |
 | `landing.pitch.en` | Inglés  | Landing en inglés (`/en/`)           | La misma idea que `pitch.es`, en inglés: dice lo mismo, no un resumen distinto.                                         |
-| `landing.featured` | —       | —                                    | `true` solo en releases grandes (versión nueva, feature principal). Si no, se omite.                                    |
+| `landing.featured` | —       | —                                    | `true` en las entradas `Launch` de versiones mayores y menores. En el resto, se omite.                                  |
 | `highlights`       | Inglés  | App ("What's new", vía `/changelog`) | De 2 a 6 ítems con `icon`, `tint` y `text`. Cada `text` es un cambio concreto contado desde el lado del usuario.        |
 
 **Tono:** para usuarios, no para devs. Sin nombres de endpoints, módulos, tablas, commits ni librerías. En segunda persona o impersonal ("You can now…", "Ahora puedes…"). Usa los nombres de secciones que ve el usuario en la app (`My Games`, `Up Next`, `Want to Get`), no los internos (`backlog`, `queue`, `wishlist`).
@@ -96,12 +96,13 @@ Toma como referencia de estilo las entradas más recientes de `apps/landing/src/
 - Que un changelog técnico sin cambios visibles no lleva entrada pública.
 - Nombre del archivo (`NN` = siguiente libre del día) y `order` (mayor = más importante).
 - La estructura de `release-template.md`, sin secciones ni campos nuevos.
+- Que una versión mayor o menor lleva su entrada `Launch` con `landing.featured`, y que un parche no.
 
 ## Decisiones que NUNCA toma esta skill (siempre pregunta)
 
 - Si un cambio dudoso merece entrada pública, y si va sola o dentro de una entrada `Fixes`.
 - Si dos changelogs técnicos se cuentan en una entrada o en dos.
-- Si una entrada es `Launch` o lleva `landing.featured`.
+- Si una entrada que no es el resumen de una versión lleva `landing.featured`.
 - El texto final de `title`, `pitch` y `highlights`.
 
 ## Reglas
