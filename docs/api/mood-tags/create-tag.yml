@@ -30,9 +30,8 @@ docs: |-
     wants to plan a tag (give it a name and description) before tagging any game.
 
     The tag name is normalized server-side (lowercase, trimmed, diacritics stripped,
-    whitespace collapsed). Idempotent — if the tag already exists for the user (either as
-    metadata or used on some games), the response is 200 with the existing record; nothing
-    is overwritten.
+    whitespace collapsed). An account has one tag per `code`: if it already has one (either as
+    metadata or used on some games), no other tag is created and the response is 200.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 100 requests per minute.
@@ -62,7 +61,7 @@ docs: |-
 
     ### Response (200 already exists)
 
-    Same shape, returns the existing record. The existing description, icon and color are **not** overwritten — use `PATCH /users/me/mood-tags/:tag` to update them.
+    Same shape. The existing tag takes the name sent, so `cine` becomes `cine 🚬` when that is what was written, and keeps its games and its position among the favorites. A description, icon or color sent replaces the stored one; omitted, `null` or blank keeps it. To clear one, use `PATCH /users/me/mood-tags/:tag`.
 
     ### Errors
 

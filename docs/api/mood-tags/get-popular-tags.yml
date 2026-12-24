@@ -22,7 +22,7 @@ docs: |-
 
     `games` is the number of active games where the tag is public; `players` is the number of distinct active players across those public tag and game pairs. Order: `games` descending, `players` descending, `code` ascending.
 
-    Tags are grouped by `code`, so `cine` and `cine 🚬🗿` are one tag and a player who uses both counts once. `tag` is the version most active players use; with a tie, the shortest and then the first alphabetically.
+    Tags are grouped by `code`, so `cine` and `cine 🚬🗿` are one tag. `tag` is the version most active players use; with a tie, the shortest and then the first alphabetically.
 
     **Authentication:** Optional.
     **Rate Limit:** public limiter.

@@ -45,7 +45,7 @@ docs: |-
     }
     ```
 
-    `tag` is the version the requester put on the game or, without one, the version most active players use. `myTags` lists the exact versions the requester has on this game and `myVersion` the one they use the most in their account for that `code` (`null` without one): vote with it instead of creating another variant.
+    `tag` is the version the requester put on the game or, without one, the version most active players use. `myTags` holds the name the requester gave the tag if it is on this game (at most one per `code`) and `myVersion` the name it has in their account (`null` without one): vote with it instead of creating another variant.
 
     Anonymous requests always get `mine: false`, no versions and only public tags. To add a community tag to your own game, send your current tags plus the new one to `PUT /users/me/games/:gameId/mood-tags`.
 

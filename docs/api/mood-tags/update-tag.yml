@@ -35,8 +35,8 @@ docs: |-
     Both old and new tag names are normalized server-side (lowercased, trimmed,
     diacritics stripped, whitespace collapsed) before any operation runs.
 
-    **Merge semantics on rename:** if `newTag` already exists for some games, the rows
-    are merged. Specifically, for each game where the old tag was present:
+    **Merge semantics on rename:** tags are compared by `code`. If another tag of the user has the `code` of `newTag`, both
+    are merged under the name sent. Specifically, for each game where the old tag was present:
     - If the new tag is not on that game → row is updated.
     - If the new tag is already on that game → old row is dropped (the existing one wins).
 
@@ -49,7 +49,7 @@ docs: |-
 
     | Param | Type   | Required | Description                              |
     |-------|--------|----------|------------------------------------------|
-    | tag   | string | Yes      | The current tag name (will be normalized)|
+    | tag   | string | Yes      | The `code` of the tag or any spelling of it |
 
     ### Request Body
 

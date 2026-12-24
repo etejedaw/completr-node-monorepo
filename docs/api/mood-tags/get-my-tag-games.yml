@@ -24,7 +24,7 @@ settings:
 docs: |-
     ## Get My Tag Games
 
-    Returns every game the authenticated user tagged with one of their own tags, paginated, whether it is in My Games, in My Shelf or in neither. `:tag` is the name of the tag, URL encoded, not its `code`: two own tags with the same `code` (`cine` and `cine 🚬`) each return only their games. The name is normalized like in the rest of the tag endpoints (lowercased, trimmed, diacritics stripped, whitespace collapsed). Order: `title` ascending, `id` ascending.
+    Returns every game the authenticated user tagged with one of their own tags, paginated, whether it is in My Games, in My Shelf or in neither. `:tag` is the `code` of the tag or any spelling of it, URL encoded: `cine`, `Cine` and `cine 🚬` open the same tag. `tag` in the response is the name the user gave it. Order: `title` ascending, `id` ascending.
 
     `total` matches the `usageCount` of the tag in `GET /users/me/mood-tags`, so inactive games are included. `ratio` is the same value the game detail shows (`null` without the Completr score or duration). `coverUrl` and `backgroundUrl` may be `null`. A tag without games answers `total: 0` and `games: []`.
 
