@@ -1,5 +1,7 @@
 import { Activity } from "../../src/activity/activity.model";
 import { ActivityGame } from "../../src/activity/targets/activity-game.model";
+import { ActivityTag } from "../../src/activity/targets/activity-tag.model";
+import { ActivityTagGame } from "../../src/activity/targets/activity-tag-game.model";
 import { ActivityUser } from "../../src/activity/targets/activity-user.model";
 import { BacklogProgress } from "../../src/backlog-progress/backlog-progress.model";
 import { hashOneTimeToken } from "../../src/common/utils/one-time-token.util";
@@ -99,6 +101,18 @@ async function seedActivity(owner: User, partner: User, gameId: string) {
 		type: "backlog_added"
 	});
 	await ActivityGame.create({ activityId: ownActivity.id, gameId });
+
+	const ownTagActivity = await Activity.create({
+		userId: owner.id,
+		type: "games_tagged",
+		createdAt: new Date(ownActivity.createdAt.getTime() + 1000)
+	});
+	const activityTag = await ActivityTag.create({
+		activityId: ownTagActivity.id,
+		tag: "cozy",
+		code: "cozy"
+	});
+	await ActivityTagGame.create({ activityTagId: activityTag.id, gameId });
 
 	const partnerActivityAboutOwner = await Activity.create({
 		userId: partner.id,

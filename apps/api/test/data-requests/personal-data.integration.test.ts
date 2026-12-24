@@ -148,8 +148,20 @@ void describe("GET /admin/users/:userId/data-export", () => {
 				createdAt: body.social.followRequests[0].createdAt
 			}
 		]);
-		assert.equal(body.activity.length, 1);
+		assert.equal(body.activity.length, 2);
 		assert.equal(body.activity[0].game.id, seeded.game.id);
+		assert.equal(body.activity[0].tag, null);
+		assert.deepEqual(body.activity[1].tag, {
+			name: "cozy",
+			code: "cozy",
+			games: [
+				{
+					id: seeded.game.id,
+					title: seeded.game.title,
+					slug: seeded.game.code
+				}
+			]
+		});
 		assert.equal(body.moodTags.tags[0].description, "Rainy days");
 		assert.equal(body.moodTags.tags[0].favoriteOrder, 0);
 		assert.equal(body.moodTags.tags[0].icon, "bolt");

@@ -264,6 +264,15 @@ function activityEntry(activity: Activity) {
 				}
 			: null,
 		targetUsername: activity.ActivityUser?.TargetUser?.username ?? null,
+		tag: activity.ActivityTag
+			? {
+					name: activity.ActivityTag.tag,
+					code: activity.ActivityTag.code,
+					games: (activity.ActivityTag.ActivityTagGames ?? []).map(
+						taggedGame => gameReference(taggedGame.Game)
+					)
+				}
+			: null,
 		metadata: activity.metadata,
 		createdAt: activity.createdAt
 	};
