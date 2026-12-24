@@ -248,6 +248,7 @@ Lo transversal ya resuelto en `common/` o en un módulo dueño, que no se reimpl
 ### Tags
 
 - **El campo de tags de la ficha sugiere primero los tags propios y después los de la comunidad, una vez por `code`.** "Add" aparece solo si ninguna versión conocida tiene ese `code`. Las dos fuentes se cargan por separado, para que el fallo de una no deje sin sugerencias a la otra.
+- **El tag abierto en `/tags` va en la URL por su nombre (`?tag=`), no por su `code`.** Dos tags propios pueden compartir `code` ("cine" y "cine 🚬") y cada uno tiene sus juegos: con el `code` no se sabría cuál abrir. `/tags/:code` sí usa el `code`, porque ahí la comunidad los agrupa.
 - **`tagCode` (`shared/utils/tag-code.ts`) solo sirve para comparar lo que el usuario escribe.** Copia la regla de la API para ASCII y acentos, pero no translitera otros alfabetos. Los enlaces y los datos usan el `code` que manda la API, que además convierte a slug lo que reciba.
 
 ### Ubicación de controles en hero y barra
