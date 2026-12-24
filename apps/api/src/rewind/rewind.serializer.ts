@@ -2,6 +2,7 @@ import {
 	type Rewind,
 	type RewindClosedGame,
 	type RewindPlatinumGame,
+	type RewindTag,
 	type RewindYears,
 	type RewindYearSummary
 } from "./rewind.interface";
@@ -58,6 +59,10 @@ function rewindPlatinumGameSerializer(
 	};
 }
 
+function rewindTagSerializer(tag: RewindTag): RewindTag {
+	return { name: tag.name, count: tag.count };
+}
+
 export function rewindSerializer(rewind: Rewind): Rewind {
 	return {
 		year: rewind.year,
@@ -70,6 +75,7 @@ export function rewindSerializer(rewind: Rewind): Rewind {
 		abandonedGames: rewind.abandonedGames.map(rewindClosedGameSerializer),
 		platinumGames:
 			rewind.platinumGames?.map(rewindPlatinumGameSerializer) ?? null,
+		topTags: rewind.topTags?.map(rewindTagSerializer) ?? null,
 		highlights: rewind.highlights,
 		yearMix: rewind.yearMix,
 		language: rewind.language,

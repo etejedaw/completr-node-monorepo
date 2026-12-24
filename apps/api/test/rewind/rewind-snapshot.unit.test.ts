@@ -64,6 +64,7 @@ function viewSource(
 		runs,
 		genres: [],
 		platinumGames: platinumGamesOf(2),
+		tagsByGame: new Map(),
 		previousYearPlatinums: 1,
 		calendar: calendarOn(AFTER_CLOSING, 2020, editionOf(2026)),
 		visibility: ownerVisibility([2026]),
@@ -290,7 +291,8 @@ void describe("rewindViewToRewind", () => {
 		otherYears: [2025],
 		ownerControls: null,
 		premiumAccess: null,
-		platinumsVisible: true
+		platinumsVisible: true,
+		tagsVisible: true
 	};
 
 	void it("keeps the photo and takes the identity, navigation and controls live", () => {
@@ -490,6 +492,39 @@ void describe("rewindViewToRewind", () => {
 		assert.deepEqual(withAccess.platinumGames, []);
 		assert.equal(withAccess.totals.platinums, 3);
 		assert.equal(withoutAccess.platinumGames, null);
+	});
+
+	void it("serves the top tags of the photo only to a viewer with access to them, and an older photo as empty", () => {
+		const taggedView = buildRewindView(
+			viewSource(
+				[
+					finishedRun("hades", "2026-03-10"),
+					finishedRun("celeste", "2026-04-10")
+				],
+				{
+					tagsByGame: new Map([
+						["id-hades", ["cozy"]],
+						["id-celeste", ["cozy", "solo"]]
+					])
+				}
+			)
+		)!;
+		const viewBeforeTags = { ...taggedView };
+		delete viewBeforeTags.topTags;
+		const withoutAccess = { ...live, tagsVisible: false };
+
+		assert.deepEqual(rewindViewToRewind(taggedView, live).topTags, [
+			{ name: "cozy", count: 2 }
+		]);
+		assert.equal(
+			rewindViewToRewind(taggedView, withoutAccess).topTags,
+			null
+		);
+		assert.deepEqual(rewindViewToRewind(viewBeforeTags, live).topTags, []);
+		assert.equal(
+			rewindViewToRewind(viewBeforeTags, withoutAccess).topTags,
+			null
+		);
 	});
 
 	void it("serves only the known fields of a photo entry that carries extra data", () => {

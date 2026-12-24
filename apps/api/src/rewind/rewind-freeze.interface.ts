@@ -22,6 +22,7 @@ export interface RewindViewSource {
 	runs: RewindRun[];
 	genres: RewindGameGenre[];
 	platinumGames: RewindPlatinumRun[];
+	tagsByGame: ReadonlyMap<string, readonly string[]>;
 	previousYearPlatinums: number;
 	calendar: RewindCalendar;
 	visibility: RewindYearVisibility;
@@ -34,6 +35,7 @@ export interface RewindSnapshotContext {
 	calendar: RewindCalendar;
 	generatedYears: ReadonlySet<number>;
 	platinumGames: RewindPlatinumRun[];
+	tagsByGame: ReadonlyMap<string, readonly string[]>;
 	previousYearPlatinums: number;
 	design: string;
 	frozenAt: string;
@@ -44,6 +46,7 @@ export interface RewindLiveFields extends Pick<
 	"user" | "isSpotlight" | "otherYears" | "ownerControls" | "premiumAccess"
 > {
 	platinumsVisible: boolean;
+	tagsVisible: boolean;
 }
 
 export interface RewindFreezeOutcome {

@@ -34,6 +34,7 @@ import { resolveCurrentRewindDay } from "../utils/resolve-current-rewind-day.uti
 import { runWithRewindFreezeLock } from "../utils/run-with-rewind-freeze-lock.util";
 import { findRewindPlatinumGames } from "./rewind-platinums.service";
 import { findRewindRuns } from "./rewind-runs.service";
+import { findClosedGameTags } from "./rewind-tags.service";
 
 const logger = new PinoLogger("Rewind Freeze");
 
@@ -69,6 +70,7 @@ async function buildViewFor(
 		runs,
 		genres,
 		platinumGames: context.platinumGames,
+		tagsByGame: context.tagsByGame,
 		previousYearPlatinums: context.previousYearPlatinums,
 		calendar: context.calendar,
 		visibility: {
@@ -139,6 +141,7 @@ async function buildRewindSnapshot(
 		},
 		generatedYears,
 		platinumGames,
+		tagsByGame: await findClosedGameTags(owner.id, ownerRuns, record.year),
 		previousYearPlatinums: previousPlatinums,
 		design: edition.design,
 		frozenAt: frozenAt.toISOString()

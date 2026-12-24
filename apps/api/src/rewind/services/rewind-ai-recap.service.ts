@@ -224,6 +224,7 @@ async function writeAiRecap(
 			}
 		}),
 		platinumGames: null,
+		topTags: null,
 		premiumAccess
 	};
 	return generateRewindAiRecap({

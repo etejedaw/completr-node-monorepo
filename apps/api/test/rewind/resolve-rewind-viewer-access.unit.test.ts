@@ -21,7 +21,11 @@ void describe("resolveRewindViewerAccess", () => {
 			"link"
 		);
 
-		assert.deepEqual(access, { rewind: true, platinum: false });
+		assert.deepEqual(access, {
+			rewind: true,
+			platinum: false,
+			tag: false
+		});
 	});
 
 	void it("needs the profile to reach the Rewind through the archive", () => {
@@ -30,7 +34,11 @@ void describe("resolveRewindViewerAccess", () => {
 			"archive"
 		);
 
-		assert.deepEqual(access, { rewind: false, platinum: false });
+		assert.deepEqual(access, {
+			rewind: false,
+			platinum: false,
+			tag: false
+		});
 	});
 
 	void it("never opens a Rewind the viewer cannot see on its own level", () => {
@@ -44,22 +52,18 @@ void describe("resolveRewindViewerAccess", () => {
 		}
 	});
 
-	void it("shows platinums only with access to the profile and the platinum section", () => {
-		const withoutPlatinums = resolveRewindViewerAccess(
-			sectionAccess({ platinum: false }),
-			"link"
-		);
-		const withoutProfile = resolveRewindViewerAccess(
-			sectionAccess({ profile: false }),
-			"link"
-		);
-		const withEverything = resolveRewindViewerAccess(
-			sectionAccess({}),
-			"archive"
-		);
+	void it("shows platinums and tags only with access to the profile and to their own section", () => {
+		const cases: [Partial<SectionAccess>, boolean, boolean][] = [
+			[{}, true, true],
+			[{ platinum: false }, false, true],
+			[{ tag: false }, true, false],
+			[{ profile: false }, false, false]
+		];
 
-		assert.deepEqual(withoutPlatinums, { rewind: true, platinum: false });
-		assert.deepEqual(withoutProfile, { rewind: true, platinum: false });
-		assert.deepEqual(withEverything, { rewind: true, platinum: true });
+		for (const [overrides, platinum, tag] of cases)
+			assert.deepEqual(
+				resolveRewindViewerAccess(sectionAccess(overrides), "link"),
+				{ rewind: true, platinum, tag }
+			);
 	});
 });

@@ -47,6 +47,7 @@ export function buildRecapRewind(overrides: Partial<Rewind> = {}): Rewind {
 		finishedGames: [],
 		abandonedGames: [],
 		platinumGames: null,
+		topTags: null,
 		highlights: {
 			topRated: null,
 			bestRatio: null,

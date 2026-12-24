@@ -9,6 +9,7 @@ export function resolveRewindViewerAccess(
 	const profileGate = entryPoint === "link" || sectionAccess.profile;
 	return {
 		rewind: sectionAccess.rewind && profileGate,
-		platinum: sectionAccess.profile && sectionAccess.platinum
+		platinum: sectionAccess.profile && sectionAccess.platinum,
+		tag: sectionAccess.profile && sectionAccess.tag
 	};
 }

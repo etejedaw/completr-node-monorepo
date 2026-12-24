@@ -2,6 +2,7 @@ import {
 	type Rewind,
 	type RewindClosedGame,
 	type RewindPlatinumGame,
+	type RewindTag,
 	type RewindTotals,
 	type RewindView,
 	type RewindViewGame
@@ -54,6 +55,13 @@ function visiblePlatinumGames(
 	return (view.platinumGames ?? []).map(toPlatinumGame);
 }
 
+function visibleTopTags(
+	view: RewindView,
+	tagsVisible: boolean
+): RewindTag[] | null {
+	return tagsVisible ? (view.topTags ?? []) : null;
+}
+
 export function rewindViewToRewind(
 	view: RewindView,
 	live: RewindLiveFields
@@ -74,6 +82,7 @@ export function rewindViewToRewind(
 		finishedGames: view.finishedGames.map(toVisibleClosedGame),
 		abandonedGames: (view.abandonedGames ?? []).map(toVisibleClosedGame),
 		platinumGames: visiblePlatinumGames(view, live.platinumsVisible),
+		topTags: visibleTopTags(view, live.tagsVisible),
 		highlights: {
 			...view.highlights,
 			classic: view.highlights.classic ?? null

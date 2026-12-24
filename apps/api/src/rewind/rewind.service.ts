@@ -17,6 +17,7 @@ import {
 	type Rewind,
 	type RewindPlatinumRun,
 	type RewindSnapshot,
+	type RewindTag,
 	type RewindView,
 	type RewindYears
 } from "./rewind.interface";
@@ -40,6 +41,7 @@ import {
 	reserveGeneration
 } from "./services/rewind-reservation.service";
 import { findRewindRuns } from "./services/rewind-runs.service";
+import { findClosedGameTags } from "./services/rewind-tags.service";
 import { buildRewind } from "./utils/build-rewind.util";
 import { buildRewindOwnerControls } from "./utils/build-rewind-owner-controls.util";
 import { buildRewindYears } from "./utils/build-rewind-years.util";
@@ -47,6 +49,7 @@ import { collectPlatinumRunIds } from "./utils/collect-platinum-run-ids.util";
 import { collectYearRuns } from "./utils/collect-year-runs.util";
 import { listRewindYears } from "./utils/list-rewind-years.util";
 import { listVisibleRewindYears } from "./utils/list-visible-rewind-years.util";
+import { pickTopTags } from "./utils/pick-top-tags.util";
 import { resolveClosedRewindEdition } from "./utils/resolve-closed-rewind-edition.util";
 import { resolveCurrentRewindDay } from "./utils/resolve-current-rewind-day.util";
 import { resolveRewindPremiumAccessKind } from "./utils/resolve-rewind-premium-access-kind.util";
@@ -223,6 +226,19 @@ function findVisiblePlatinumGames(
 	return findRewindPlatinumGames(context.owner.id, year);
 }
 
+async function findVisibleTopTags(
+	context: RewindViewerContext,
+	year: number
+): Promise<RewindTag[] | null> {
+	if (!context.access.tag) return null;
+	const tagsByGame = await findClosedGameTags(
+		context.owner.id,
+		context.runs,
+		year
+	);
+	return pickTopTags(context.runs, year, tagsByGame);
+}
+
 function listFinishedGameIds(runs: RewindRun[], years: number[]): string[] {
 	const gameIds = years.flatMap(year =>
 		collectYearRuns(runs, year).finished.map(run => run.gameId)
@@ -304,7 +320,8 @@ function buildFrozenRewind(
 		).filter(other => other !== record.year),
 		ownerControls: ownerControlsFor(context, record),
 		premiumAccess: context.premiumAccess,
-		platinumsVisible: context.access.platinum
+		platinumsVisible: context.access.platinum,
+		tagsVisible: context.access.tag
 	});
 }
 
@@ -325,11 +342,12 @@ async function buildRewindForContext(
 			: rewindServiceError.notFoundError();
 	}
 
-	const [genres, platinumGames] = await Promise.all([
+	const [genres, platinumGames, topTags] = await Promise.all([
 		gameGenreService.findGenresByGameIds(
 			listFinishedGameIds(context.runs, [year])
 		),
-		findVisiblePlatinumGames(context, year)
+		findVisiblePlatinumGames(context, year),
+		findVisibleTopTags(context, year)
 	]);
 
 	return {
@@ -348,6 +366,7 @@ async function buildRewindForContext(
 			)
 		}),
 		platinumGames,
+		topTags,
 		premiumAccess: context.premiumAccess
 	};
 }

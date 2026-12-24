@@ -40,6 +40,7 @@ export interface RewindYearVisibility {
 export interface RewindViewerAccess {
 	rewind: boolean;
 	platinum: boolean;
+	tag: boolean;
 }
 
 export interface RewindViewerContext {

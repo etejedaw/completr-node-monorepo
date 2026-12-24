@@ -8,6 +8,7 @@ import { collectYearRuns } from "./collect-year-runs.util";
 import { listLatestFinishedRuns } from "./list-latest-finished-runs.util";
 import { listRewindYears } from "./list-rewind-years.util";
 import { pickCoverGames } from "./pick-cover-games.util";
+import { pickTopTags } from "./pick-top-tags.util";
 import { pickYearPersona } from "./pick-year-persona.util";
 import { toRewindStoredView } from "./to-rewind-stored-view.util";
 
@@ -41,6 +42,7 @@ export function buildRewindView(source: RewindViewSource): RewindView | null {
 		finishedGames: buildRewindViewGames(yearRuns.finished, genres),
 		abandonedGames: buildRewindViewGames(yearRuns.abandoned, genres),
 		platinumGames: source.platinumGames,
+		topTags: pickTopTags(runs, year, source.tagsByGame),
 		personaWithoutPlatinums: pickYearPersona(
 			{ ...rewind.totals, platinums: null },
 			latestFinishedRuns
