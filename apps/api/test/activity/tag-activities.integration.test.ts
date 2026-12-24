@@ -369,7 +369,7 @@ void describe("renameTagActivities and deleteTagActivities", () => {
 
 		await sequelize.transaction(async transaction => {
 			await UserGameTag.update(
-				{ tag: "warm" },
+				{ tag: "warm", code: "warm" },
 				{ where: { userId: owner.user.id, tag: "cozy" }, transaction }
 			);
 			await renameTagActivities(

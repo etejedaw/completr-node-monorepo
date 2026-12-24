@@ -26,7 +26,9 @@ const FREE_USER = buildRequestUser();
 const PREMIUM_USER = buildRequestUser({ role: "premium" });
 
 function stubExistingTagNames(names: string[]) {
-	return stub(sequelize, "query", async () => names.map(tag => ({ tag })));
+	return stub(sequelize, "query", async () =>
+		names.map(tag => ({ tag, code: toTagCode(tag) }))
+	);
 }
 
 function stubGameFound() {
@@ -132,20 +134,18 @@ void describe("moodTagsService.replaceTags", () => {
 		assert.deepEqual(saved.tags, ["one more"]);
 	});
 
-	void it("skips the limit lookup for premium users", async () => {
+	void it("lets premium users go over the free limit", async () => {
 		stubGameFound();
 		stubTransaction();
-		const query = stubExistingTagNames(numberedTags(100));
+		stubExistingTagNames(numberedTags(100));
 		stubGameTags([]);
 		stub(UserGameTag, "bulkCreate", async () => []);
 
-		await moodTagsService.replaceTags(PREMIUM_USER, "g", ["brand new"]);
+		const saved = await moodTagsService.replaceTags(PREMIUM_USER, "g", [
+			"brand new"
+		]);
 
-		assert.ok(
-			!query.mock.calls.some(call =>
-				/UNION/.test(String(call.arguments[0]))
-			)
-		);
+		assert.deepEqual(saved.tags, ["brand new"]);
 	});
 
 	void it("inserts only the new tags and deletes only the dropped ones", async () => {
@@ -168,7 +168,7 @@ void describe("moodTagsService.replaceTags", () => {
 		});
 		assert.deepEqual(destroy.mock.calls[0]?.arguments, [
 			{
-				where: { userId: "user-1", gameId: "game-9", tag: ["short"] },
+				where: { userId: "user-1", gameId: "game-9", code: ["short"] },
 				transaction
 			}
 		]);
@@ -280,7 +280,7 @@ void describe("moodTagsService.addGamesToTag", () => {
 	void it("sorts every game into added, already tagged or skipped with its reason", async () => {
 		stubLibrary(["new", "variant", "full"], ["shelf"]);
 		stubTransaction();
-		stubExistingTagNames(["cine 🚬🗿", "cine"]);
+		stubExistingTagNames(["cine 🚬🗿"]);
 		stub(UserGameTag, "findAll", async () => [
 			{ gameId: "variant", code: "cine" },
 			...numberedTags(10).map(code => ({ gameId: "full", code }))
@@ -337,37 +337,34 @@ void describe("moodTagsService.createTag", () => {
 		);
 	});
 
-	void it("returns the existing tag without creating it nor checking the limit", async () => {
+	void it("updates the existing tag with what was written, even over the free limit", async () => {
+		const update = spy();
 		stub(MoodTagMeta, "findOne", async () =>
-			asModel({ description: "kept", icon: "star", color: "rose" })
+			asModel({
+				description: "kept",
+				icon: "star",
+				color: "rose",
+				update
+			})
 		);
-		const query = stubExistingTagNames(numberedTags(99));
+		stubExistingTagNames(["cozy", ...numberedTags(99)]);
 		const create = stub(MoodTagMeta, "create", async () => ({}));
 		stubTransaction();
 
 		const result = await moodTagsService.createTag(FREE_USER, "Cozy", {
-			description: "new text",
-			icon: "bolt",
-			color: "sky"
+			description: " ",
+			icon: "bolt"
 		});
 
 		assert.deepEqual(result, {
 			tag: "cozy",
+			code: "cozy",
 			description: "kept",
-			icon: "star",
+			icon: "bolt",
 			color: "rose",
 			created: false
 		});
-		assert.ok(
-			query.mock.calls.some(call =>
-				/pg_advisory_xact_lock/.test(String(call.arguments[0]))
-			)
-		);
-		assert.ok(
-			!query.mock.calls.some(call =>
-				/UNION/.test(String(call.arguments[0]))
-			)
-		);
+		assert.equal(update.mock.callCount(), 1);
 		assert.equal(create.mock.callCount(), 0);
 	});
 
@@ -385,6 +382,7 @@ void describe("moodTagsService.createTag", () => {
 		assert.deepEqual(create.mock.calls[0]?.arguments[0], {
 			userId: "user-1",
 			tag: "cozy",
+			code: "cozy",
 			description: "x".repeat(255),
 			icon: null,
 			color: null
@@ -423,21 +421,26 @@ void describe("moodTagsService.createTag", () => {
 void describe("moodTagsService.renameTag", () => {
 	beforeEach(() => {
 		stub(ActivityTag, "findAll", async () => []);
+		stub(UserGameTag, "update", async () => [0]);
+		stub(MoodTagMeta, "update", async () => [0]);
+		stubTransaction();
 	});
 
 	afterEach(() => {
 		mock.restoreAll();
 	});
 
-	void it("does nothing when old and new names normalize to the same tag", async () => {
-		const count = stub(UserGameTag, "count", async () => 1);
+	void it("writes nothing when old and new names normalize to the same tag", async () => {
+		stubExistingTagNames(["cozy"]);
+		const update = stub(UserGameTag, "update", async () => [0]);
 
 		await moodTagsService.renameTag("user-1", "Cozy", " cozy ");
 
-		assert.equal(count.mock.callCount(), 0);
+		assert.equal(update.mock.callCount(), 0);
 	});
 
 	void it("rejects a blank old or new name and a new name over 15 characters", async () => {
+		stubExistingTagNames(["cozy"]);
 		const blankNew = await captureRejection(
 			moodTagsService.renameTag("u", "cozy", " ")
 		);
@@ -456,8 +459,7 @@ void describe("moodTagsService.renameTag", () => {
 	});
 
 	void it("fails with MOOD_TAGS_TAG_NOT_FOUND when the user has no such tag", async () => {
-		stub(UserGameTag, "count", async () => 0);
-		stub(MoodTagMeta, "count", async () => 0);
+		stubExistingTagNames(["cozy"]);
 
 		const error = await captureRejection(
 			moodTagsService.renameTag("u", "ghost", "spirit")
@@ -470,38 +472,36 @@ void describe("moodTagsService.renameTag", () => {
 	});
 
 	void it("renames a tag that only exists as metadata", async () => {
-		stub(UserGameTag, "count", async () => 0);
-		stub(MoodTagMeta, "count", async () => 1);
-		stubTransaction();
-		stub(sequelize, "query", async () => []);
+		stubExistingTagNames(["old", "new"]);
 		stub(UserGameTag, "destroy", async () => 0);
 		const update = spy();
 		stub(
 			MoodTagMeta,
 			"findOne",
-			async (options: { where: { tag: string } }) =>
-				options.where.tag === "old"
+			async (options: { where: { code: string } }) =>
+				options.where.code === "old"
 					? asModel({ description: null, update })
 					: null
 		);
 
 		await moodTagsService.renameTag("u", "old", "new");
 
-		assert.deepEqual(update.mock.calls[0]?.arguments[0], { tag: "new" });
+		assert.deepEqual(update.mock.calls[0]?.arguments[0], {
+			tag: "new",
+			code: "new"
+		});
 	});
 
 	void it("merges metadata into an existing target tag keeping the target description, icon and color", async () => {
-		stub(UserGameTag, "count", async () => 2);
-		stubTransaction();
-		stub(sequelize, "query", async () => []);
+		stubExistingTagNames(["old", "new"]);
 		stub(UserGameTag, "destroy", async () => 0);
 		const targetUpdate = spy();
 		const sourceDestroy = spy();
 		stub(
 			MoodTagMeta,
 			"findOne",
-			async (options: { where: { tag: string } }) =>
-				options.where.tag === "old"
+			async (options: { where: { code: string } }) =>
+				options.where.code === "old"
 					? asModel({
 							description: "from old",
 							icon: "bolt",
@@ -530,16 +530,14 @@ void describe("moodTagsService.renameTag", () => {
 	});
 
 	void it("moves the old description, icon and color to the target tag when the target has none", async () => {
-		stub(UserGameTag, "count", async () => 2);
-		stubTransaction();
-		stub(sequelize, "query", async () => []);
+		stubExistingTagNames(["old", "new"]);
 		stub(UserGameTag, "destroy", async () => 0);
 		const targetUpdate = spy();
 		stub(
 			MoodTagMeta,
 			"findOne",
-			async (options: { where: { tag: string } }) =>
-				options.where.tag === "old"
+			async (options: { where: { code: string } }) =>
+				options.where.code === "old"
 					? asModel({
 							description: "from old",
 							icon: "bolt",
@@ -577,6 +575,8 @@ void describe("moodTagsService.deleteTag", () => {
 	});
 
 	void it("rejects a blank tag", async () => {
+		stubTransaction();
+		stubExistingTagNames([]);
 		const error = await captureRejection(
 			moodTagsService.deleteTag("u", "  ")
 		);
@@ -585,8 +585,8 @@ void describe("moodTagsService.deleteTag", () => {
 	});
 
 	void it("fails with MOOD_TAGS_TAG_NOT_FOUND when neither assignments nor metadata exist", async () => {
-		stub(UserGameTag, "count", async () => 0);
-		stub(MoodTagMeta, "count", async () => 0);
+		stubTransaction();
+		stubExistingTagNames([]);
 
 		const error = await captureRejection(
 			moodTagsService.deleteTag("u", "ghost")
@@ -599,17 +599,15 @@ void describe("moodTagsService.deleteTag", () => {
 	});
 
 	void it("removes assignments and metadata of the normalized tag", async () => {
-		stub(UserGameTag, "count", async () => 1);
-		stub(MoodTagMeta, "count", async () => 0);
 		const { transaction } = stubTransaction();
-		stub(sequelize, "query", async () => []);
+		stubExistingTagNames(["cozy"]);
 		const destroyAssignments = stub(UserGameTag, "destroy", async () => 1);
 		const destroyMeta = stub(MoodTagMeta, "destroy", async () => 0);
 
 		await moodTagsService.deleteTag("user-1", " Cozy ");
 
 		const expected = [
-			{ where: { userId: "user-1", tag: "cozy" }, transaction }
+			{ where: { userId: "user-1", code: "cozy" }, transaction }
 		];
 		assert.deepEqual(destroyAssignments.mock.calls[0]?.arguments, expected);
 		assert.deepEqual(destroyMeta.mock.calls[0]?.arguments, expected);
@@ -644,8 +642,8 @@ void describe("moodTagsService.findGameIdsByTags", () => {
 		const options = query.mock.calls[0]?.arguments[1] as {
 			replacements: Record<string, unknown>;
 		};
-		assert.deepEqual(options.replacements.tags, ["cozy", "rpg"]);
-		assert.equal(options.replacements.tagCount, 2);
+		assert.deepEqual(options.replacements.codes, ["cozy", "rpg"]);
+		assert.equal(options.replacements.codeCount, 2);
 	});
 });
 
@@ -664,18 +662,18 @@ void describe("moodTagsService.taggedGameIdsFilter", () => {
 		);
 
 		assert.match(sql, /"userId" = 'user-1'/);
-		assert.match(sql, /"tag" IN \('cozy', 'rpg'\)/);
-		assert.match(sql, /HAVING COUNT\(DISTINCT "tag"\) = 2/);
+		assert.match(sql, /"code" IN \('cozy', 'rpg'\)/);
+		assert.match(sql, /HAVING COUNT\(\*\) = 2/);
 	});
 
-	void it("escapes quotes so a tag cannot break out of the subquery", () => {
+	void it("turns quotes into a code so a tag cannot break out of the subquery", () => {
 		const sql = subquerySql(
 			moodTagsService.taggedGameIdsFilter("user-1", [
 				'x\'); DROP TABLE "Users"; --'
 			]) as Record<symbol, unknown>
 		);
 
-		assert.match(sql, /"tag" IN \('x''\); drop table "users"; --'\)/);
+		assert.match(sql, /"code" IN \('[a-z-]+'\)/);
 	});
 
 	void it("matches no game when every tag is blank", () => {

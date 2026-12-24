@@ -182,8 +182,8 @@ void describe("buildBacklogWhere", () => {
 
 		const [sql] = sqlOfAll(andConditions);
 		assert.match(sql!, /"userId" = 'user-1'/);
-		assert.match(sql!, /"tag" IN \('cozy', 'rpg'\)/);
-		assert.match(sql!, /HAVING COUNT\(DISTINCT "tag"\) = 2/);
+		assert.match(sql!, /"code" IN \('cozy', 'rpg'\)/);
+		assert.match(sql!, /HAVING COUNT\(\*\) = 2/);
 	});
 
 	void it("ignores mood tags when the base has no owner", () => {

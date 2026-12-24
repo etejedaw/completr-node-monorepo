@@ -70,18 +70,19 @@ void describe("POST /users/me/mood-tags/:tag/games", () => {
 		});
 	});
 
-	void it("is idempotent and treats another version with the same code as already tagged", async () => {
+	void it("is idempotent and finds the tag by any spelling with the same code", async () => {
 		const owner = await createUserWithSession();
 		const [tagged, variant] = await createLibraryGames(owner, 2);
-		await createTag(owner, "cine");
-		await createGameTags(owner.user.id, variant!, ["cine 🚬🗿"]);
+		await createTag(owner, "cine 🚬🗿");
+		await addGames(owner, "cine 🚬🗿", [variant]).expect(200);
 
 		await addGames(owner, "cine", [tagged]).expect(200);
 		const repeated = await addGames(owner, "cine", [tagged, variant]);
 
 		assert.deepEqual(repeated.body.data.added, []);
 		assert.deepEqual(repeated.body.data.alreadyTagged, [tagged, variant]);
-		assert.equal(await countTagged(owner, "cine"), 1);
+		assert.equal(repeated.body.data.tag, "cine 🚬🗿");
+		assert.equal(await countTagged(owner, "cine 🚬🗿"), 2);
 	});
 
 	void it("skips full games and games outside the library without failing the rest", async () => {

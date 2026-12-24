@@ -658,7 +658,7 @@ void describe("Community tags grouped by code", () => {
 		);
 	});
 
-	void it("counts a player with both versions once", async () => {
+	void it("keeps only the first version when a player sends both", async () => {
 		const game = await createGame();
 		const player = await createUserWithSession();
 		const plain = uniqueTag("cine");
@@ -671,7 +671,7 @@ void describe("Community tags grouped by code", () => {
 		assert.deepEqual(await getGameTags(game.id), []);
 		assert.equal((await getTagGames(plain)).total, 0);
 		assert.deepEqual(await getGameTags(game.id, player.authorization), [
-			{ ...ownTag(plain, 1), myTags: [plain, decorated] }
+			{ ...ownTag(decorated, 1), code: plain }
 		]);
 	});
 
@@ -790,6 +790,7 @@ void describe("Community tags and personal tag appearance", () => {
 			voters.map(voter => ({
 				userId: voter.id,
 				tag,
+				code: tag,
 				icon: "rocket_launch",
 				color: "emerald"
 			}))

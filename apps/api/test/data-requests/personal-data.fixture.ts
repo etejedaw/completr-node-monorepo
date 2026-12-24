@@ -193,6 +193,7 @@ export async function seedPersonalData(owner: User) {
 	await MoodTagMeta.create({
 		userId: owner.id,
 		tag: "cozy",
+		code: "cozy",
 		description: "Rainy days",
 		favoriteOrder: 0,
 		icon: "bolt",

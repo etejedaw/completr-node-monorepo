@@ -1,11 +1,13 @@
 import { DataTypes, Model, Sequelize } from "sequelize";
 
 import { sequelize } from "../database/sequelize.database";
+import { MAX_TAG_CODE_LENGTH } from "./mood-tags.constants";
 
 class MoodTagMeta extends Model {
 	declare id: string;
 	declare userId: string;
 	declare tag: string;
+	declare code: string;
 	declare description: string | null;
 	declare favoriteOrder: number | null;
 	declare icon: string | null;
@@ -30,6 +32,10 @@ MoodTagMeta.init(
 			type: DataTypes.STRING(40),
 			allowNull: false
 		},
+		code: {
+			type: DataTypes.STRING(MAX_TAG_CODE_LENGTH),
+			allowNull: false
+		},
 		description: {
 			type: DataTypes.STRING(255),
 			allowNull: true
@@ -52,7 +58,7 @@ MoodTagMeta.init(
 	{
 		sequelize,
 		tableName: "MoodTagMetas",
-		indexes: [{ unique: true, fields: ["userId", "tag"] }]
+		indexes: [{ unique: true, fields: ["userId", "code"] }]
 	}
 );
 

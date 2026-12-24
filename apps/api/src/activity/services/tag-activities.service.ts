@@ -50,23 +50,23 @@ export function recordGameTagChanges(
 
 export function removeGamesTagged(
 	userId: string,
-	tag: string,
+	code: string,
 	gameIds: readonly string[]
 ) {
 	if (gameIds.length === 0) return;
-	persistGamesUntagged(userId, tag, gameIds).catch(error =>
+	persistGamesUntagged(userId, code, gameIds).catch(error =>
 		logFailure("removeGamesTagged", error)
 	);
 }
 
 export async function renameTagActivities(
 	userId: string,
-	oldTag: string,
+	oldCode: string,
 	reference: ActivityTagReference,
 	transaction: Transaction
 ) {
 	await lockTagActivities(userId, transaction);
-	const activityTags = await findActivityTags(userId, oldTag, transaction);
+	const activityTags = await findActivityTags(userId, oldCode, transaction);
 	if (activityTags.length === 0) return;
 	await ActivityTag.update(
 		{ tag: reference.tag, code: reference.code },
@@ -76,11 +76,11 @@ export async function renameTagActivities(
 
 export async function deleteTagActivities(
 	userId: string,
-	tag: string,
+	code: string,
 	transaction: Transaction
 ) {
 	await lockTagActivities(userId, transaction);
-	const activityTags = await findActivityTags(userId, tag, transaction);
+	const activityTags = await findActivityTags(userId, code, transaction);
 	await destroyActivitiesOf(activityTags, transaction);
 }
 
@@ -107,19 +107,22 @@ async function persistGamesTagged(
 		await lockTagActivities(userId, transaction);
 		const newGameIds = await findUnrecordedGameIds(
 			userId,
-			reference.tag,
+			reference.code,
 			gameIds,
 			transaction
 		);
 		if (newGameIds.length === 0) return;
 
 		const activityTag =
-			(await findRecentActivityTag(userId, reference.tag, transaction)) ??
-			(await createActivityTag(userId, reference, transaction));
+			(await findRecentActivityTag(
+				userId,
+				reference.code,
+				transaction
+			)) ?? (await createActivityTag(userId, reference, transaction));
 		await addGames(activityTag, newGameIds, transaction);
 		await dropGamesWithoutTag(
 			userId,
-			reference.tag,
+			reference.code,
 			[activityTag],
 			newGameIds,
 			transaction
@@ -132,23 +135,23 @@ async function persistGameTagChanges(
 	gameId: string,
 	{ added, removed }: GameTagChanges
 ) {
-	for (const { tag } of removed)
-		await persistGamesUntagged(userId, tag, [gameId]);
+	for (const { code } of removed)
+		await persistGamesUntagged(userId, code, [gameId]);
 	for (const reference of added)
 		await persistGamesTagged(userId, reference, [gameId]);
 }
 
 async function persistGamesUntagged(
 	userId: string,
-	tag: string,
+	code: string,
 	gameIds: readonly string[]
 ) {
 	await sequelize.transaction(async transaction => {
 		await lockTagActivities(userId, transaction);
-		const activityTags = await findActivityTags(userId, tag, transaction);
+		const activityTags = await findActivityTags(userId, code, transaction);
 		await dropGamesWithoutTag(
 			userId,
-			tag,
+			code,
 			activityTags,
 			gameIds,
 			transaction
@@ -158,11 +161,11 @@ async function persistGamesUntagged(
 
 async function findActivityTags(
 	userId: string,
-	tag: string,
+	code: string,
 	transaction: Transaction
 ) {
 	return ActivityTag.findAll({
-		where: { tag },
+		where: { code },
 		include: [
 			{
 				model: Activity,
@@ -177,14 +180,14 @@ async function findActivityTags(
 
 async function findRecentActivityTag(
 	userId: string,
-	tag: string,
+	code: string,
 	transaction: Transaction
 ) {
 	const groupingStart = new Date(
 		Date.now() - TAG_ACTIVITY_GROUPING_MINUTES * MINUTE_MS
 	);
 	return ActivityTag.findOne({
-		where: { tag },
+		where: { code },
 		include: [
 			{
 				model: Activity,
@@ -219,11 +222,11 @@ async function createActivityTag(
 
 async function findUnrecordedGameIds(
 	userId: string,
-	tag: string,
+	code: string,
 	gameIds: readonly string[],
 	transaction: Transaction
 ) {
-	const activityTags = await findActivityTags(userId, tag, transaction);
+	const activityTags = await findActivityTags(userId, code, transaction);
 	const recorded = await ActivityTagGame.findAll({
 		where: { activityTagId: idsOf(activityTags), gameId: [...gameIds] },
 		attributes: ["gameId"],
@@ -251,7 +254,7 @@ async function addGames(
 
 async function dropGamesWithoutTag(
 	userId: string,
-	tag: string,
+	code: string,
 	activityTags: ActivityTag[],
 	gameIds: readonly string[],
 	transaction: Transaction
@@ -262,7 +265,7 @@ async function dropGamesWithoutTag(
 			activityTagId: idsOf(activityTags),
 			gameId: [...gameIds],
 			[Op.not]: [
-				{ gameId: moodTagsService.taggedGameIdsFilter(userId, [tag]) }
+				{ gameId: moodTagsService.taggedGameIdsFilter(userId, [code]) }
 			]
 		},
 		transaction

@@ -8,12 +8,11 @@ import {
 	type TaggedGamesPage,
 	type UserTagRow
 } from "./mood-tags.interface";
-import { toTagCode } from "./utils/to-tag-code.util";
 
 export function userTagSerializer(row: UserTagRow) {
 	return {
 		tag: row.tag,
-		code: toTagCode(row.tag),
+		code: row.code,
 		usageCount: row.usageCount,
 		description: row.description,
 		favoriteOrder: row.favoriteOrder,
@@ -72,7 +71,7 @@ export function ownTaggedGamesPageSerializer(page: OwnTaggedGamesPage) {
 export function favoriteTagSerializer(meta: MoodTagMeta) {
 	return {
 		tag: meta.tag,
-		code: toTagCode(meta.tag),
+		code: meta.code,
 		icon: meta.icon,
 		color: meta.color
 	};

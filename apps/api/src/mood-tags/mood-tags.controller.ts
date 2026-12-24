@@ -75,7 +75,7 @@ export async function postTag(request: Request, response: Response) {
 	return response.status(result.created ? 201 : 200).json({
 		data: {
 			tag: result.tag,
-			code: toTagCode(result.tag),
+			code: result.code,
 			description: result.description,
 			icon: result.icon,
 			color: result.color
@@ -88,10 +88,11 @@ export async function patchTag(request: Request, response: Response) {
 	const params = request.locals.params as TagNameParams;
 	const body = request.locals.body as UpdateTagDto;
 
-	if (body.newTag !== undefined) {
-		await moodTagsService.renameTag(user.id, params.tag, body.newTag);
-	}
-	const finalTag = body.newTag ?? params.tag;
+	const renamed =
+		body.newTag === undefined
+			? null
+			: await moodTagsService.renameTag(user.id, params.tag, body.newTag);
+	const finalTag = renamed?.tag ?? params.tag;
 	const details = {
 		description: body.description,
 		icon: body.icon,

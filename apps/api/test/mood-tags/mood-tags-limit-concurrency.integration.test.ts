@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import { useTestDatabase } from "../helpers/database.helper";
@@ -78,7 +79,8 @@ void describe("mood tag free limit under parallel requests", () => {
 		await MoodTagMeta.bulkCreate(
 			distinctTags(FREE_TAG_LIMIT - SEATS_LEFT).map(tag => ({
 				userId: owner.user.id,
-				tag: `seeded ${tag}`
+				tag: `seeded ${tag}`,
+				code: toTagCode(`seeded ${tag}`)
 			}))
 		);
 		const tags = distinctTags(SEATS_LEFT + 2);

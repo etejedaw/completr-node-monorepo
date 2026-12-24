@@ -123,7 +123,12 @@ void describe("GET /users/:username/tags", () => {
 
 	void it("answers an empty list when the user has no favorites", async () => {
 		const owner = await createUser();
-		await MoodTagMeta.create({ userId: owner.id, tag: uniqueTag("nofav") });
+		const tag = uniqueTag("nofav");
+		await MoodTagMeta.create({
+			userId: owner.id,
+			tag,
+			code: toTagCode(tag)
+		});
 
 		const response = await api().get(tagsPath(owner.username));
 

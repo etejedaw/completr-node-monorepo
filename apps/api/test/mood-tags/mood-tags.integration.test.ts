@@ -51,7 +51,8 @@ function seedTagNames(userId: string, count: number) {
 	return MoodTagMeta.bulkCreate(
 		Array.from({ length: count }, (_, index) => ({
 			userId,
-			tag: `seeded ${index}`
+			tag: `seeded ${index}`,
+			code: `seeded-${index}`
 		}))
 	);
 }
@@ -242,7 +243,7 @@ void describe("POST /users/me/mood-tags", () => {
 		);
 	});
 
-	void it("answers 200 with the existing tag when it already exists", async () => {
+	void it("answers 200 and keeps the description unless a new one is written", async () => {
 		const owner = await createUserWithSession();
 		await api()
 			.post(MY_TAGS_PATH)
@@ -253,10 +254,15 @@ void describe("POST /users/me/mood-tags", () => {
 		const response = await api()
 			.post(MY_TAGS_PATH)
 			.set("Authorization", owner.authorization)
-			.send({ tag: "Cozy", description: "Ignored" });
+			.send({ tag: "Cozy" });
+		const rewritten = await api()
+			.post(MY_TAGS_PATH)
+			.set("Authorization", owner.authorization)
+			.send({ tag: "Cozy", description: "Rewritten" });
 
 		assert.equal(response.status, 200);
 		assert.equal(response.body.data.description, "Original");
+		assert.equal(rewritten.body.data.description, "Rewritten");
 	});
 
 	void it("rejects a blank tag with 422 MOOD_TAGS_INVALID_TAG", async () => {
@@ -412,7 +418,62 @@ void describe("PATCH and DELETE /users/me/mood-tags/:tag", () => {
 });
 
 void describe("Tag codes and punctuation tags", () => {
-	void it("keeps two versions with the same code as two tags of their owner", async () => {
+	void it("shows one tag per code, named as it was last written", async () => {
+		const owner = await createUserWithSession();
+		const [first, second] = await Promise.all([createGame(), createGame()]);
+		const post = (body: object) =>
+			api()
+				.post(MY_TAGS_PATH)
+				.set("Authorization", owner.authorization)
+				.send(body);
+		await post({ tag: "cine", description: "Movies", icon: "star" }).expect(
+			201
+		);
+		await replaceGameTags(owner.authorization, first.id, ["cine"]).expect(
+			200
+		);
+
+		const renamed = await post({ tag: "cine 🚬" }).expect(200);
+		await replaceGameTags(owner.authorization, second.id, ["cine"]).expect(
+			200
+		);
+
+		assert.equal(renamed.body.data.description, "Movies");
+		const tags = await getMyTags(owner.authorization);
+		assert.deepEqual(
+			tags.map(entry => [entry.tag, entry.code, entry.usageCount]),
+			[["cine 🚬", "cine", 2]]
+		);
+	});
+
+	void it("unites two tags when one is renamed to a spelling of the other", async () => {
+		const owner = await createUserWithSession();
+		const [shared, onlyFilm] = await Promise.all([
+			createGame(),
+			createGame()
+		]);
+		await replaceGameTags(owner.authorization, shared.id, [
+			"cine",
+			"film"
+		]).expect(200);
+		await replaceGameTags(owner.authorization, onlyFilm.id, [
+			"film"
+		]).expect(200);
+
+		await api()
+			.patch(`${MY_TAGS_PATH}/film`)
+			.set("Authorization", owner.authorization)
+			.send({ newTag: "cine 🗿" })
+			.expect(200);
+
+		const tags = await getMyTags(owner.authorization);
+		assert.deepEqual(
+			tags.map(entry => [entry.tag, entry.code, entry.usageCount]),
+			[["cine 🗿", "cine", 2]]
+		);
+	});
+
+	void it("saves one tag when a game gets two spellings of it", async () => {
 		const owner = await createUserWithSession();
 		const game = await createGame();
 
@@ -422,11 +483,10 @@ void describe("Tag codes and punctuation tags", () => {
 		]).expect(200);
 
 		const tags = await getMyTags(owner.authorization);
-		assert.deepEqual(tags.map(entry => entry.tag).sort(), [
-			"cine",
-			"cine 🚬🗿"
-		]);
-		assert.ok(tags.every(entry => entry.code === "cine"));
+		assert.deepEqual(
+			tags.map(entry => [entry.tag, entry.code]),
+			[["cine", "cine"]]
+		);
 	});
 
 	void it("keeps the date of the tags that stay and only touches the rest", async () => {
@@ -724,7 +784,7 @@ void describe("Tag icon and color", () => {
 		assert.equal(response.body.data.color, null);
 	});
 
-	void it("keeps the stored icon and color when the tag already exists", async () => {
+	void it("replaces only the icon or color that is picked again", async () => {
 		const owner = await createUserWithSession();
 		const tag = uniqueTag("existing");
 		await postTag(owner.authorization, {
@@ -741,13 +801,13 @@ void describe("Tag icon and color", () => {
 
 		assert.equal(response.status, 200);
 		assert.deepEqual(appearanceOf(response.body.data), {
-			icon: "star",
+			icon: "flag",
 			color: "sky"
 		});
 		assert.deepEqual(
 			appearanceOf(await getOwnTag(owner.authorization, tag)),
 			{
-				icon: "star",
+				icon: "flag",
 				color: "sky"
 			}
 		);

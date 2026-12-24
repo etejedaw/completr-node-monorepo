@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import { useTestDatabase } from "../helpers/database.helper";
@@ -73,9 +74,7 @@ async function createTaggedGames(
 	tag: string,
 	titles: string[]
 ) {
-	const games = await Promise.all(
-		titles.map(title => createGame({ title }))
-	);
+	const games = await Promise.all(titles.map(title => createGame({ title })));
 	await Promise.all(
 		games.map(game => createGameTags(userId, game.id, [tag]))
 	);
@@ -166,11 +165,7 @@ void describe("GET /users/me/mood-tags/:tag/games", () => {
 		);
 
 		const first = await getOwnTagGames(owner.authorization, tag);
-		const all = await getOwnTagGames(
-			owner.authorization,
-			tag,
-			"?limit=48"
-		);
+		const all = await getOwnTagGames(owner.authorization, tag, "?limit=48");
 
 		assert.equal(first.games.length, 24);
 		assert.equal(all.games.length, 25);
@@ -211,7 +206,11 @@ void describe("GET /users/me/mood-tags/:tag/games", () => {
 	void it("answers an empty list for a tag without games", async () => {
 		const owner = await createUserWithSession();
 		const tag = uniqueTag("empty");
-		await MoodTagMeta.create({ userId: owner.user.id, tag });
+		await MoodTagMeta.create({
+			userId: owner.user.id,
+			tag,
+			code: toTagCode(tag)
+		});
 
 		const page = await getOwnTagGames(owner.authorization, tag);
 
@@ -238,12 +237,7 @@ void describe("GET /users/me/mood-tags/:tag/games", () => {
 
 	void it("finds a tag with emojis, spaces, accents or URL symbols", async () => {
 		const owner = await createUserWithSession();
-		const names = [
-			"cine 🚬🗿",
-			"dia de lluvia",
-			"co-op / 2p",
-			"100% #?&"
-		];
+		const names = ["cine 🚬🗿", "dia de lluvia", "co-op / 2p", "100% #?&"];
 		await Promise.all(
 			names.map(name => createTaggedGames(owner.user.id, name, [name]))
 		);
@@ -263,28 +257,21 @@ void describe("GET /users/me/mood-tags/:tag/games", () => {
 		assert.equal(typed.tag, "dia de lluvia");
 	});
 
-	void it("keeps two own tags with the same code apart", async () => {
+	void it("opens the same tag by its code and by any spelling of it", async () => {
 		const owner = await createUserWithSession();
-		await createTaggedGames(owner.user.id, "cine", ["Plain"]);
 		await createTaggedGames(owner.user.id, "cine 🚬", ["Smoking"]);
 
-		const [plain, smoking] = await Promise.all(
-			["cine", "cine 🚬"].map(name =>
+		const pages = await Promise.all(
+			["cine", "cine 🚬", "CINE!"].map(name =>
 				getOwnTagGames(owner.authorization, name)
 			)
 		);
 
-		assert.equal(plain!.code, smoking!.code);
-		assert.deepEqual(
-			[plain!, smoking!].map(page => [
-				page.total,
-				page.games.map(game => game.title)
-			]),
-			[
-				[1, ["Plain"]],
-				[1, ["Smoking"]]
-			]
-		);
+		for (const page of pages)
+			assert.deepEqual(
+				[page.tag, page.code, page.games.map(game => game.title)],
+				["cine 🚬", "cine", ["Smoking"]]
+			);
 	});
 
 	void it("stops answering the old name once the tag is renamed or deleted", async () => {

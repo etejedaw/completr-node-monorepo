@@ -40,8 +40,8 @@ UserGameTag.init(
 	{
 		sequelize,
 		indexes: [
-			{ unique: true, fields: ["userId", "gameId", "tag"] },
-			{ fields: ["userId", "tag"] },
+			{ unique: true, fields: ["userId", "gameId", "code"] },
+			{ fields: ["userId", "code"] },
 			{ fields: ["gameId", "tag"] },
 			{ fields: ["tag", "gameId"] },
 			{ fields: ["code", "gameId"] }

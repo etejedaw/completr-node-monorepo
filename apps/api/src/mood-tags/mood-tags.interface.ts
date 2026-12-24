@@ -49,8 +49,7 @@ export interface PublicTaggedGameRow extends TaggedGameIdRow {
 	players: number;
 }
 
-export interface UserTagRow {
-	tag: string;
+export interface UserTagRow extends TagIdentity {
 	usageCount: number;
 	description: string | null;
 	favoriteOrder: number | null;
