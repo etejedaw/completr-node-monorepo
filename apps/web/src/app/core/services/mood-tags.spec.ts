@@ -211,6 +211,31 @@ describe("MoodTagsService", () => {
 		req.flush({ data: { tags: [] } });
 	});
 
+	it("pages my games of a tag by its exact name", () => {
+		let result: unknown;
+
+		service
+			.getMyTagGames("co op/fun 🎲", { limit: 24, offset: 24 })
+			.subscribe(r => (result = r));
+
+		const req = httpTesting.expectOne(
+			r =>
+				r.url ===
+				`${api}/users/me/mood-tags/${encodeURIComponent("co op/fun 🎲")}/games`
+		);
+		expect(req.request.method).toBe("GET");
+		expect(req.request.params.get("limit")).toBe("24");
+		expect(req.request.params.get("offset")).toBe("24");
+		const page = {
+			tag: "co op/fun 🎲",
+			code: "co-op-fun",
+			total: 25,
+			games: []
+		};
+		req.flush({ data: page });
+		expect(result).toEqual(page);
+	});
+
 	it("pages the games of a tag encoding the tag in the url", () => {
 		let result: unknown;
 

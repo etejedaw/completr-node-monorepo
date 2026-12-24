@@ -11,6 +11,7 @@ import {
 	type FavoriteTagsResponse,
 	type GameTagsResponse,
 	type MyTagsResponse,
+	type OwnTagGamesResponse,
 	type PopularTagsResponse,
 	type TagGamesQuery,
 	type TagGamesResponse,
@@ -20,6 +21,12 @@ import {
 
 const POPULAR_TAGS_DEFAULT_LIMIT = 20;
 const TAG_SEARCH_DEFAULT_LIMIT = 10;
+
+function pageParams(query: TagGamesQuery) {
+	return new HttpParams()
+		.set("limit", query.limit)
+		.set("offset", query.offset);
+}
 
 @Injectable({ providedIn: "root" })
 export class MoodTagsService {
@@ -78,6 +85,15 @@ export class MoodTagsService {
 			.pipe(map(res => res.data));
 	}
 
+	getMyTagGames(tag: string, query: TagGamesQuery) {
+		return this.http
+			.get<OwnTagGamesResponse>(
+				`${this.baseUrl}/mood-tags/${encodeURIComponent(tag)}/games`,
+				{ params: pageParams(query) }
+			)
+			.pipe(map(res => res.data));
+	}
+
 	replaceFavoriteTags(tags: readonly string[]) {
 		return this.http
 			.put<FavoriteTagsResponse>(`${this.baseUrl}/mood-tags/favorites`, {
@@ -114,11 +130,7 @@ export class MoodTagsService {
 		return this.http
 			.get<TagGamesResponse>(
 				`${this.apiUrl}/tags/${encodeURIComponent(code)}/games`,
-				{
-					params: new HttpParams()
-						.set("limit", query.limit)
-						.set("offset", query.offset)
-				}
+				{ params: pageParams(query) }
 			)
 			.pipe(map(res => res.data));
 	}

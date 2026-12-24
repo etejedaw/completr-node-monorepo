@@ -87,13 +87,27 @@ export interface PopularTagsResponse {
 	data: { tags: PopularTag[] };
 }
 
-export interface TagGame {
+export interface OwnTagGame {
 	id: string;
 	code: string;
 	title: string;
 	coverUrl?: string;
 	backgroundUrl?: string;
 	ratio: number | null;
+}
+
+export interface OwnTagGamesPage {
+	tag: string;
+	code: string;
+	total: number;
+	games: OwnTagGame[];
+}
+
+export interface OwnTagGamesResponse {
+	data: OwnTagGamesPage;
+}
+
+export interface TagGame extends OwnTagGame {
 	players: number;
 }
 
