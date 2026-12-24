@@ -38,7 +38,7 @@ const COLLECTION_GUIDE: readonly { route: string; text: string }[] = [
 	},
 	{
 		route: "/tags",
-		text: "Your own labels, like cozy or co-op. Add games from your library to a tag all at once. When at least 2 players use the same tag on a game it shows up there for everyone, without saying who added it. Tags that only differ in symbols or emojis count as the same one, and you always see yours the way you wrote it. Filter My Games by your tags or the community's, find games by tag from the search, and pick up to 5 favorites for your profile."
+		text: "Your own labels, like cozy or co-op. Pick one to see its games, or let Surprise me choose one you haven't started. Add games from your library to a tag all at once. When at least 2 players use the same tag on a game it shows up there for everyone, without saying who added it. Tags that only differ in symbols or emojis count as the same one, and you always see yours the way you wrote it. Filter My Games by your tags or the community's, find games by tag from the search, and pick up to 5 favorites for your profile."
 	}
 ];
 
