@@ -24,9 +24,10 @@ Los documentos del proyecto viven en AFFiNE, workspace `b48542ca-7422-4505-a933-
 | Fase 2.5        | `tLKKDQTK8jROxM25JuChI` | Pulido y UX: bugs de Fase 2, base de componentes UI                  |
 | Fase 3          | `lJy0Fo_sbImOrriFjU2At` | Beta cerrada — **cerrada** (2026-07-04), queda como registro         |
 | Fase 4          | `g18aJrTWDtGJWAnJfQabH` | Herramienta personal — **cerrada** (2026-11-03), queda como registro |
-| Fase 5          | `4NWWL6zfUKvqbu7KDhqQs` | Comunidad y apertura: notificaciones, social, registro abierto       |
-| Fase 5.5        | `48WMZc27S0w-kygxFr1Kx` | Cumplimiento legal de fuentes externas, pre-Premium                  |
-| Fase 6          | `VmxX4pwLZzGscQmMTzix3` | Premium: construcción y lanzamiento (última fase)                    |
+| Fase 5          | `4NWWL6zfUKvqbu7KDhqQs` | Mejoras y refinamiento: tags, Steam, catálogo, prompts de IA         |
+| Fase 6          | `eiCJzACXGv`            | Comunidad y apertura: notificaciones, social, registro abierto       |
+| Fase 6.5        | `48WMZc27S0w-kygxFr1Kx` | Cumplimiento legal de fuentes externas, pre-Premium                  |
+| Fase 7          | `VmxX4pwLZzGscQmMTzix3` | Premium: construcción y lanzamiento (última fase)                    |
 | Ideas a evaluar | `WBjSETLZ8-`            | Ideas sin fase asignada: postergadas o por decidir                   |
 
 ### Feedback (carpeta `Completr/Feedback`)
