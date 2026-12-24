@@ -41,8 +41,11 @@ export interface CommunityTagStats extends CommunityTagStatsRow {
 	tag: string;
 }
 
-export interface PublicTaggedGameRow {
+export interface TaggedGameIdRow {
 	gameId: string;
+}
+
+export interface PublicTaggedGameRow extends TaggedGameIdRow {
 	players: number;
 }
 
@@ -68,6 +71,11 @@ export interface TotalRow {
 export interface TaggedGame {
 	game: Game;
 	players: number;
+}
+
+export interface OwnTaggedGamesPage extends TagIdentity {
+	total: number;
+	games: Game[];
 }
 
 export interface TaggedGamesPage extends TagIdentity {

@@ -94,6 +94,17 @@ router.delete(
 	moodTagsController.deleteTag
 );
 
+router.get(
+	"/users/me/mood-tags/:tag/games",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(TagNameParamsSchema, "params"),
+		validateSchemaMiddleware(TagGamesQuerySchema, "query")
+	],
+	moodTagsController.getOwnTagGames
+);
+
 router.post(
 	"/users/me/mood-tags/:tag/games",
 	[

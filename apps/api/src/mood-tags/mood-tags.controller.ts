@@ -15,6 +15,7 @@ import {
 	communityTagSerializer,
 	favoriteTagSerializer,
 	gameCommunityTagSerializer,
+	ownTaggedGamesPageSerializer,
 	taggedGamesPageSerializer,
 	userTagSerializer
 } from "./mood-tags.serializer";
@@ -103,6 +104,22 @@ export async function patchTag(request: Request, response: Response) {
 	return response
 		.status(200)
 		.json({ data: { tag: finalTag, code: toTagCode(finalTag) } });
+}
+
+export async function getOwnTagGames(request: Request, response: Response) {
+	const user = request.locals.user as RequestUser;
+	const params = request.locals.params as TagNameParams;
+	const query = request.locals.query as TagGamesQuery;
+
+	const page = await moodTagsService.findGamesByOwnTag(
+		user.id,
+		params.tag,
+		query
+	);
+
+	return response
+		.status(200)
+		.json({ data: ownTaggedGamesPageSerializer(page) });
 }
 
 export async function postTagGames(request: Request, response: Response) {

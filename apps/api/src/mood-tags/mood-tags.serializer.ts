@@ -3,6 +3,7 @@ import { type MoodTagMeta } from "./mood-tag-meta.model";
 import {
 	type CommunityTagStats,
 	type GameCommunityTag,
+	type OwnTaggedGamesPage,
 	type TaggedGame,
 	type TaggedGamesPage,
 	type UserTagRow
@@ -54,6 +55,17 @@ export function taggedGamesPageSerializer(page: TaggedGamesPage) {
 		code: page.code,
 		total: page.total,
 		games: page.games.map(taggedGameSerializer)
+	};
+}
+
+export function ownTaggedGamesPageSerializer(page: OwnTaggedGamesPage) {
+	return {
+		tag: page.tag,
+		code: page.code,
+		total: page.total,
+		games: page.games.map(game =>
+			gameRatioSummarySerializer(game.get({ plain: true }))
+		)
 	};
 }
 

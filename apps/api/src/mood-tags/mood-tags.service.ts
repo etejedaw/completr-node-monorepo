@@ -38,9 +38,11 @@ import {
 	type CommunityTagStatsRow,
 	type GameCommunityTag,
 	type GameCommunityTagRow,
+	type OwnTaggedGamesPage,
 	type PublicTaggedGameRow,
 	type ReplacedGameTags,
 	type TagDetails,
+	type TaggedGameIdRow,
 	type TaggedGamesPage,
 	type TagIdentity,
 	type TotalRow,
@@ -289,6 +291,48 @@ export async function findTagsByUser(userId: string) {
 			type: QueryTypes.SELECT
 		}
 	);
+}
+
+export async function findGamesByOwnTag(
+	userId: string,
+	rawTag: string,
+	page: TagGamesQuery
+): Promise<OwnTaggedGamesPage> {
+	const tag = normalizeValidTag(rawTag);
+	const owned = await findTagNamesByUser(userId);
+	if (!owned.has(tag)) throw moodTagsServiceError.tagNotFoundError();
+
+	const [total, rows] = await Promise.all([
+		UserGameTag.count({ where: { userId, tag } }),
+		sequelize.query<TaggedGameIdRow>(
+			`SELECT "vote"."gameId"
+			FROM "UserGameTags" AS "vote"
+			JOIN "Games" AS "game" ON "game"."id" = "vote"."gameId"
+			WHERE "vote"."userId" = :userId AND "vote"."tag" = :tag
+			ORDER BY "game"."title" ASC, "game"."id" ASC
+			LIMIT :limit OFFSET :offset`,
+			{
+				replacements: {
+					userId,
+					tag,
+					limit: page.limit,
+					offset: page.offset
+				},
+				type: QueryTypes.SELECT
+			}
+		)
+	]);
+
+	const games = await gamesService.findGamesWithRatioByIds(
+		rows.map(row => row.gameId)
+	);
+	const gameById = new Map(games.map(game => [game.id, game]));
+	return {
+		tag,
+		code: toTagCode(tag),
+		total,
+		games: rows.flatMap(row => gameById.get(row.gameId) ?? [])
+	};
 }
 
 async function resolveUnlimitedTags(user: RequestUser) {
