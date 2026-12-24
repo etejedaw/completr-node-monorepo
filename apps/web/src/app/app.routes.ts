@@ -369,7 +369,7 @@ export const routes: Routes = [
 					import("./features/tags/tags-page/tags-page")
 			},
 			{
-				path: "tags/:tag",
+				path: "tags/:code",
 				loadComponent: () =>
 					import("./features/tags/tag-games/tag-games").then(
 						m => m.TagGames

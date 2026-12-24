@@ -17,6 +17,7 @@ export interface ListResult {
 
 export interface TagResult {
 	tag: string;
+	code: string;
 	games: number;
 	players: number;
 }

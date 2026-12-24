@@ -33,10 +33,14 @@ function tagGame(index: number, players: number): TagGame {
 	};
 }
 
+const nameByCode: Record<string, string> = {
+	"with-friends": "with friends 🎲"
+};
+
 describe("Tag page interaction", () => {
 	let httpTesting: HttpTestingController;
-	let gamesByTag: Record<string, TagGame[]>;
-	let pageRequests: { tag: string; offset: number }[];
+	let gamesByCode: Record<string, TagGame[]>;
+	let pageRequests: { code: string; offset: number }[];
 	let heldPages: TestRequest[];
 	let holdPages: boolean;
 	let failNextPage: boolean;
@@ -45,20 +49,20 @@ describe("Tag page interaction", () => {
 		const { url, params } = req.request;
 		const match = url.match(/\/tags\/([^/]+)\/games$/);
 		if (!match) throw new Error(`Unexpected request: ${url}`);
-		const tag = decodeURIComponent(match[1]);
+		const code = decodeURIComponent(match[1]);
 		const offset = Number(params.get("offset"));
 		const limit = Number(params.get("limit"));
-		pageRequests.push({ tag, offset });
+		pageRequests.push({ code, offset });
 		if (holdPages) {
 			heldPages.push(req);
 			return;
 		}
-		flushPage(req, tag, offset, limit);
+		flushPage(req, code, offset, limit);
 	}
 
 	function flushPage(
 		req: TestRequest,
-		tag: string,
+		code: string,
 		offset: number,
 		limit: number
 	) {
@@ -66,10 +70,11 @@ describe("Tag page interaction", () => {
 			failNextPage = false;
 			return req.flush(null, { status: 500, statusText: "Error" });
 		}
-		const games = gamesByTag[tag] ?? [];
+		const games = gamesByCode[code] ?? [];
 		req.flush({
 			data: {
-				tag,
+				tag: nameByCode[code] ?? code,
+				code,
 				total: games.length,
 				games: games.slice(offset, offset + limit)
 			}
@@ -97,7 +102,7 @@ describe("Tag page interaction", () => {
 		const view = await render(TagGamesHost, {
 			providers: [provideHttpClient(), provideHttpClientTesting()],
 			routes: [
-				{ path: "tags/:tag", component: TagGames },
+				{ path: "tags/:code", component: TagGames },
 				{ path: "tags", children: [] },
 				{ path: "games/:code", children: [] }
 			],
@@ -119,11 +124,11 @@ describe("Tag page interaction", () => {
 			.filter(Boolean);
 
 	beforeEach(() => {
-		gamesByTag = {
+		gamesByCode = {
 			relaxing: Array.from({ length: 30 }, (_, i) =>
 				tagGame(i + 1, 30 - i)
 			),
-			"with friends": [tagGame(1, 2)],
+			"with-friends": [tagGame(1, 2)],
 			empty: []
 		};
 		pageRequests = [];
@@ -172,8 +177,8 @@ describe("Tag page interaction", () => {
 		answerPending();
 
 		expect(pageRequests).toEqual([
-			{ tag: "relaxing", offset: 0 },
-			{ tag: "relaxing", offset: 24 }
+			{ code: "relaxing", offset: 0 },
+			{ code: "relaxing", offset: 24 }
 		]);
 		expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
 		holdPages = false;
@@ -212,7 +217,7 @@ describe("Tag page interaction", () => {
 		const user = userEvent.setup();
 		await renderPage();
 		await untilVisible(() => expect(gameLinks()).toHaveLength(24));
-		gamesByTag["relaxing"] = [tagGame(99, 40), ...gamesByTag["relaxing"]];
+		gamesByCode["relaxing"] = [tagGame(99, 40), ...gamesByCode["relaxing"]];
 
 		await user.click(screen.getByRole("button", { name: "Load more" }));
 
@@ -261,12 +266,12 @@ describe("Tag page interaction", () => {
 		answerPending();
 		const slowPage = heldPages.shift()!;
 		holdPages = false;
-		await router.navigateByUrl("/tags/with%20friends");
+		await router.navigateByUrl("/tags/with-friends");
 
 		await untilVisible(() => expect(gameLinks()).toEqual(["Game 01"]));
 		expect(slowPage.cancelled).toBe(true);
 		expect(
-			screen.getByRole("heading", { level: 1, name: "with friends" })
+			screen.getByRole("heading", { level: 1, name: "with friends 🎲" })
 		).toBeInTheDocument();
 		expect(
 			within(screen.getByRole("status")).getByText("Showing 1 of 1")

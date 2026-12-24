@@ -4,12 +4,14 @@ import { screen, within } from "@testing-library/angular";
 import { type UserEvent } from "@testing-library/user-event";
 
 import { type UserTag } from "../../../core/services/mood-tags.model";
+import { tagCode } from "../../utils/tag-code";
 
 const TAGS_LISTBOX_NAME = "Filter by your tags";
 
 export function userTag(tag: string, usageCount: number): UserTag {
 	return {
 		tag,
+		code: tagCode(tag),
 		usageCount,
 		description: null,
 		favoriteOrder: null,

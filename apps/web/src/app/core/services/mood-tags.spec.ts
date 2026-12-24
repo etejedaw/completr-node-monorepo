@@ -140,6 +140,30 @@ describe("MoodTagsService", () => {
 		expect(result).toEqual({ tag: "cozy", description: "Relaxing" });
 	});
 
+	it("adds games to a tag encoding its name and returns what happened to each one", () => {
+		let result: unknown;
+		const outcome = {
+			tag: "co op/fun",
+			code: "co-op-fun",
+			usageCount: 3,
+			added: ["g1"],
+			alreadyTagged: ["g2"],
+			skipped: []
+		};
+
+		service
+			.addGamesToTag("co op/fun", ["g1", "g2"])
+			.subscribe(r => (result = r));
+
+		const req = httpTesting.expectOne(
+			`${me}/mood-tags/co%20op%2Ffun/games`
+		);
+		expect(req.request.method).toBe("POST");
+		expect(req.request.body).toEqual({ gameIds: ["g1", "g2"] });
+		req.flush({ data: outcome });
+		expect(result).toEqual(outcome);
+	});
+
 	it("replaces my favorite tags keeping their order", () => {
 		let result: unknown;
 

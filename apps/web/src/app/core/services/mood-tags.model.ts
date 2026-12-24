@@ -5,6 +5,7 @@ export interface TagAppearance {
 
 export interface UserTag extends TagAppearance {
 	tag: string;
+	code: string;
 	usageCount: number;
 	description: string | null;
 	favoriteOrder: number | null;
@@ -15,7 +16,7 @@ export interface MyTagsResponse {
 }
 
 export interface UpdateTagResponse {
-	data: { tag: string };
+	data: { tag: string; code: string };
 }
 
 export interface UpdateTagDto {
@@ -32,8 +33,30 @@ export interface CreateTagDto {
 	color?: string | null;
 }
 
+export interface CreatedTag extends TagAppearance {
+	tag: string;
+	code: string;
+	description: string | null;
+}
+
 export interface CreateTagResponse {
-	data: TagAppearance & { tag: string; description: string | null };
+	data: CreatedTag;
+}
+
+export type TagGameSkipReason =
+	"MOOD_TAGS_TOO_MANY" | "MOOD_TAGS_GAME_NOT_IN_LIBRARY";
+
+export interface AddTagGamesResult {
+	tag: string;
+	code: string;
+	usageCount: number;
+	added: string[];
+	alreadyTagged: string[];
+	skipped: { id: string; code: TagGameSkipReason }[];
+}
+
+export interface AddTagGamesResponse {
+	data: AddTagGamesResult;
 }
 
 export interface GameTagsResponse {
@@ -42,8 +65,11 @@ export interface GameTagsResponse {
 
 export interface CommunityTag {
 	tag: string;
+	code: string;
 	players: number;
 	mine: boolean;
+	myTags: string[];
+	myVersion: string | null;
 }
 
 export interface CommunityTagsResponse {
@@ -52,6 +78,7 @@ export interface CommunityTagsResponse {
 
 export interface PopularTag {
 	tag: string;
+	code: string;
 	games: number;
 	players: number;
 }
@@ -72,6 +99,7 @@ export interface TagGame {
 
 export interface TagGamesPage {
 	tag: string;
+	code: string;
 	total: number;
 	games: TagGame[];
 }

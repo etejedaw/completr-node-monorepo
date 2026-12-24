@@ -46,7 +46,7 @@ const CASTLE_RESULTS: SearchResults = {
 	games: [{ id: "g9", title: "Castlevania: Rondo of Blood", code: "rondo" }],
 	users: [player("u1", "castlemaster")],
 	lists: [{ id: "l1", name: "Every Castlevania ranked" }],
-	tags: [{ tag: "castle crawl", games: 3, players: 7 }]
+	tags: [{ tag: "castle crawl", code: "castle-crawl", games: 3, players: 7 }]
 };
 
 const EMPTY_RESULTS: SearchResults = {
@@ -284,14 +284,24 @@ describe("SearchPalette", () => {
 		).toBeInTheDocument();
 	});
 
-	it("links each tag to its page, even when the tag has spaces or slashes", async () => {
+	it("links each tag to the page of its code", async () => {
 		const user = userEvent.setup();
 		const { navigate, closed } = await renderPalette(() =>
 			of({
 				...EMPTY_RESULTS,
 				tags: [
-					{ tag: "with friends", games: 12, players: 30 },
-					{ tag: "co-op/local", games: 1, players: 2 }
+					{
+						tag: "with friends",
+						code: "with-friends",
+						games: 12,
+						players: 30
+					},
+					{
+						tag: "co-op/local",
+						code: "co-op-local",
+						games: 1,
+						players: 2
+					}
 				]
 			})
 		);
@@ -301,16 +311,16 @@ describe("SearchPalette", () => {
 		const tags = await screen.findByRole("group", { name: "Tags" });
 		expect(
 			within(tags).getByRole("option", { name: /friends/ })
-		).toHaveAttribute("href", "/tags/with%20friends");
+		).toHaveAttribute("href", "/tags/with-friends");
 		expect(within(tags).getByText("12 games")).toBeInTheDocument();
 		expect(within(tags).getByText("1 game")).toBeInTheDocument();
 		expect(
 			within(tags).getByRole("option", { name: /local/ })
-		).toHaveAttribute("href", "/tags/co-op%2Flocal");
+		).toHaveAttribute("href", "/tags/co-op-local");
 
 		await user.keyboard("{ArrowDown}{Enter}{Enter}");
 
-		expect(navigate).toHaveBeenCalledWith(["/tags", "co-op/local"], {
+		expect(navigate).toHaveBeenCalledWith(["/tags", "co-op-local"], {
 			queryParams: undefined
 		});
 		expect(closed).toHaveBeenCalledTimes(1);

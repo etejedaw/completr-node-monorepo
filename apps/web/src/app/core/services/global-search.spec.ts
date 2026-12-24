@@ -68,14 +68,25 @@ describe("GlobalSearchService", () => {
 		games.flush({ data: { games: [{ id: "g1" }] } });
 		lists.flush({ data: { lists: [{ id: "l1" }] } });
 		tags.flush({
-			data: { tags: [{ tag: "half life", games: 3, players: 8 }] }
+			data: {
+				tags: [
+					{
+						tag: "half life",
+						code: "half-life",
+						games: 3,
+						players: 8
+					}
+				]
+			}
 		});
 		expect(result).toEqual({
 			library: { entries: [{ id: "b1" }], total: 7 },
 			users: [{ id: "u1" }],
 			games: [{ id: "g1" }],
 			lists: [{ id: "l1" }],
-			tags: [{ tag: "half life", games: 3, players: 8 }]
+			tags: [
+				{ tag: "half life", code: "half-life", games: 3, players: 8 }
+			]
 		});
 	});
 

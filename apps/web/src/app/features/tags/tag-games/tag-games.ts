@@ -54,7 +54,7 @@ export class TagGames {
 	private readonly moodTagsService = inject(MoodTagsService);
 	private readonly firstPage = injectLatestLoader();
 	private readonly nextPage = injectLatestLoader();
-	private requestedTag = "";
+	private requestedCode = "";
 
 	protected readonly backLink = BACK_TO_TAGS;
 	protected readonly tag = signal("");
@@ -79,11 +79,11 @@ export class TagGames {
 	constructor() {
 		this.route.paramMap
 			.pipe(takeUntilDestroyed())
-			.subscribe(params => this.load(params.get("tag") ?? ""));
+			.subscribe(params => this.load(params.get("code") ?? ""));
 	}
 
 	protected reload() {
-		this.load(this.requestedTag);
+		this.load(this.requestedCode);
 	}
 
 	protected playersLabel(game: TagGame) {
@@ -96,7 +96,7 @@ export class TagGames {
 		this.loadingMore.set(true);
 		this.loadMoreFailed.set(false);
 		this.nextPage.load(
-			this.moodTagsService.getTagGames(this.requestedTag, {
+			this.moodTagsService.getTagGames(this.requestedCode, {
 				limit: PAGE_SIZE,
 				offset: this.games().length
 			}),
@@ -117,17 +117,17 @@ export class TagGames {
 		);
 	}
 
-	private load(tag: string) {
-		this.requestedTag = tag;
+	private load(code: string) {
+		this.requestedCode = code;
 		this.nextPage.cancel();
-		this.tag.set(tag);
+		this.tag.set(code);
 		this.status.set("loading");
 		this.games.set([]);
 		this.total.set(0);
 		this.loadingMore.set(false);
 		this.loadMoreFailed.set(false);
 		this.firstPage.load(
-			this.moodTagsService.getTagGames(tag, {
+			this.moodTagsService.getTagGames(code, {
 				limit: PAGE_SIZE,
 				offset: 0
 			}),

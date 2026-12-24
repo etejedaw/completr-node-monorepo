@@ -4,6 +4,7 @@ import { map } from "rxjs";
 
 import { environment } from "../../../environments/environment";
 import {
+	type AddTagGamesResponse,
 	type CommunityTagsResponse,
 	type CreateTagDto,
 	type CreateTagResponse,
@@ -68,6 +69,15 @@ export class MoodTagsService {
 			.pipe(map(res => res.data));
 	}
 
+	addGamesToTag(tag: string, gameIds: readonly string[]) {
+		return this.http
+			.post<AddTagGamesResponse>(
+				`${this.baseUrl}/mood-tags/${encodeURIComponent(tag)}/games`,
+				{ gameIds }
+			)
+			.pipe(map(res => res.data));
+	}
+
 	replaceFavoriteTags(tags: readonly string[]) {
 		return this.http
 			.put<FavoriteTagsResponse>(`${this.baseUrl}/mood-tags/favorites`, {
@@ -100,10 +110,10 @@ export class MoodTagsService {
 			.pipe(map(res => res.data.tags));
 	}
 
-	getTagGames(tag: string, query: TagGamesQuery) {
+	getTagGames(code: string, query: TagGamesQuery) {
 		return this.http
 			.get<TagGamesResponse>(
-				`${this.apiUrl}/tags/${encodeURIComponent(tag)}/games`,
+				`${this.apiUrl}/tags/${encodeURIComponent(code)}/games`,
 				{
 					params: new HttpParams()
 						.set("limit", query.limit)

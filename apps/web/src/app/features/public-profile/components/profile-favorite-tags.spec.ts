@@ -11,11 +11,12 @@ describe("ProfileFavoriteTags", () => {
 			inputs: {
 				tags: [
 					{
-						tag: "co-op",
+						tag: "co-op 🎮",
+						code: "co-op",
 						icon: "sports_esports",
 						color: "purple"
 					},
-					{ tag: "cozy", icon: null, color: null }
+					{ tag: "cozy", code: "cozy", icon: null, color: null }
 				]
 			},
 			providers: [provideRouter([])]

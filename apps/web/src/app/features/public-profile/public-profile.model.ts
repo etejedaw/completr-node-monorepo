@@ -91,6 +91,7 @@ export interface PublicProfile {
 
 export interface PublicFavoriteTag {
 	tag: string;
+	code: string;
 	icon: string | null;
 	color: string | null;
 }

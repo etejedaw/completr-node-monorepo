@@ -81,8 +81,8 @@ function resultItems(
 		case "tags":
 			return results.tags.slice(0, limit).map(tag => ({
 				kind: "tag",
-				id: `tag-${encodeURIComponent(tag.tag)}`,
-				path: ["/tags", tag.tag],
+				id: `tag-${encodeURIComponent(tag.code)}`,
+				path: ["/tags", tag.code],
 				tag
 			}));
 	}

@@ -636,8 +636,8 @@ describe("PublicProfileComponent", () => {
 
 		describe("favorite tags", () => {
 			const favoriteTags = [
-				{ tag: "relaxing", icon: null, color: null },
-				{ tag: "co-op", icon: null, color: null }
+				{ tag: "relaxing", code: "relaxing", icon: null, color: null },
+				{ tag: "co-op", code: "co-op", icon: null, color: null }
 			];
 
 			it("shows the favorite tags in order, each linking to its tag page", async () => {
