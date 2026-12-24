@@ -46,6 +46,7 @@ const STABLE_ORDER = { sort_by: "createdAt", sort_order: "asc" } as const;
 })
 export class SurpriseMe implements OnInit {
 	filters = input.required<BacklogFilters>();
+	source = input("your current filters");
 	queuedBacklogIds = input<ReadonlySet<string>>(new Set());
 	closed = output<void>();
 	queued = output<void>();

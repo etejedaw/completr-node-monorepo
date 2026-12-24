@@ -224,6 +224,7 @@
 } @if (surpriseFilters(); as filters) {
 <app-surprise-me
 	[filters]="filters"
+	[source]="'“' + filters.mood_tags + '”'"
 	[queuedBacklogIds]="queuedBacklogIds()"
 	(closed)="surpriseFilters.set(null)"
 	(queued)="loadQueuedBacklogIds()"

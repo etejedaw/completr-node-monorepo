@@ -2,7 +2,7 @@
 	eyebrow="My Games"
 	icon="casino"
 	heading="Surprise me"
-	subheading="A random pick from your current filters"
+	[subheading]="'A random pick from ' + source()"
 	size="sm"
 	(closed)="close()"
 >
@@ -16,8 +16,8 @@
 			title="Nothing to pick"
 			[message]="
 				onlyUnplayed()
-					? 'You have no Not started games matching your filters.'
-					: 'No games match your current filters.'
+					? 'There are no Not started games in ' + source() + '.'
+					: 'There are no games in ' + source() + '.'
 			"
 		/>
 		} @case ('error') {
@@ -127,8 +127,7 @@
 		} } } @if (candidateCount(); as count) {
 		<p class="m-0 text-xs text-fg-muted">
 			Picked from {{ count }} {{ count === 1 ? 'game' : 'games' }}. @if
-			(onlyUnplayed()) { Only Not started games, since no status filter is
-			active. }
+			(onlyUnplayed()) { Only Not started games count. }
 		</p>
 		} @if (queueError()) {
 		<p class="m-0 text-xs text-danger" role="alert">{{ queueError() }}</p>
