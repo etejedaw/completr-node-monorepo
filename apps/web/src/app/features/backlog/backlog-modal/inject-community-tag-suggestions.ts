@@ -2,12 +2,34 @@ import { computed, DestroyRef, inject, signal } from "@angular/core";
 import { catchError, of, type Subscription } from "rxjs";
 
 import { MoodTagsService } from "../../../core/services/mood-tags";
+import { type CommunityTag } from "../../../core/services/mood-tags.model";
+import { hasTagCode, tagCode } from "../../../shared/utils/tag-code";
 import {
 	type CommunityTagSuggestionsOptions,
 	type LoadedCommunityTags
 } from "./inject-community-tag-suggestions.model";
 
 const SUGGESTIONS_SHOWN = 8;
+
+function isVersionOf(suggestion: CommunityTag, tag: string) {
+	return hasTagCode(suggestion, tagCode(tag));
+}
+
+export function hasSuggestedTag(
+	tags: readonly string[],
+	suggestion: CommunityTag
+) {
+	return tags.some(tag => isVersionOf(suggestion, tag));
+}
+
+export function toggleSuggestedTag(
+	tags: readonly string[],
+	suggestion: CommunityTag
+) {
+	return hasSuggestedTag(tags, suggestion)
+		? tags.filter(tag => !isVersionOf(suggestion, tag))
+		: [...tags, suggestion.myVersion ?? suggestion.tag];
+}
 
 export function injectCommunityTagSuggestions(
 	options: CommunityTagSuggestionsOptions

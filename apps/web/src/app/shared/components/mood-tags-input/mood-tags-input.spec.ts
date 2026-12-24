@@ -91,6 +91,28 @@ describe("MoodTagsInput", () => {
 		expect(emitted).toEqual([]);
 	});
 
+	it("uses my existing version instead of creating a variant with the same code", () => {
+		const { fixture, emitted } = render({
+			suggestions: ["cine 🚬🗿", "short"]
+		});
+
+		type(fixture, "Cine!!");
+		press(fixture, "Enter");
+
+		expect(emitted).toEqual([["cine 🚬🗿"]]);
+	});
+
+	it("ignores punctuation and a variant of a tag already on the game", () => {
+		const { fixture, emitted } = render({ tags: ["pixel art"] });
+
+		for (const draft of ["...", "pixel-art"]) {
+			type(fixture, draft);
+			press(fixture, "Enter");
+		}
+
+		expect(emitted).toEqual([]);
+	});
+
 	it("accepts a tag of exactly 40 characters", () => {
 		const { fixture, emitted } = render();
 

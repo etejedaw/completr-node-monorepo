@@ -9,6 +9,7 @@ import {
 
 import { UiIconButton } from "../../ui";
 import { normalizeTag } from "../../utils/normalize-tag";
+import { isReadableTag, tagCode } from "../../utils/tag-code";
 
 @Component({
 	selector: "app-mood-tags-input",
@@ -32,10 +33,12 @@ export class MoodTagsInput {
 
 	protected readonly filteredSuggestions = computed(() => {
 		const draft = normalizeTag(this.draft());
-		const current = new Set(this.tags());
-		const all = this.suggestions().filter(s => !current.has(s));
+		const all = this.suggestions().filter(s => !this.hasVersionOf(s));
 		if (!draft) return all.slice(0, 8);
-		return all.filter(s => s.includes(draft)).slice(0, 8);
+		const code = tagCode(draft);
+		return all
+			.filter(s => s.includes(draft) || tagCode(s).includes(code))
+			.slice(0, 8);
 	});
 
 	protected onInput(value: string) {
@@ -67,20 +70,31 @@ export class MoodTagsInput {
 	protected commit() {
 		const tag = normalizeTag(this.draft());
 		this.draft.set("");
-		if (!tag) return;
+		if (!isReadableTag(tag)) return;
 		if (tag.length > 40) return;
-		if (!this.canAdd()) return;
-		const current = this.tags();
-		if (current.includes(tag)) return;
-		this.tagsChange.emit([...current, tag]);
+		this.add(this.existingVersionOf(tag));
 	}
 
 	protected pickSuggestion(tag: string) {
 		this.draft.set("");
-		if (!this.canAdd()) return;
-		const current = this.tags();
-		if (current.includes(tag)) return;
-		this.tagsChange.emit([...current, tag]);
+		this.add(tag);
+	}
+
+	private add(tag: string) {
+		if (!this.canAdd() || this.hasVersionOf(tag)) return;
+		this.tagsChange.emit([...this.tags(), tag]);
+	}
+
+	private hasVersionOf(tag: string) {
+		const code = tagCode(tag);
+		return this.tags().some(item => tagCode(item) === code);
+	}
+
+	private existingVersionOf(tag: string) {
+		const suggestions = this.suggestions();
+		if (suggestions.includes(tag)) return tag;
+		const code = tagCode(tag);
+		return suggestions.find(item => tagCode(item) === code) ?? tag;
 	}
 
 	protected removeAt(index: number) {

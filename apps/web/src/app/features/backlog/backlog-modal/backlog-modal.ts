@@ -22,6 +22,7 @@ import { type Game } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { GamesService } from "../../../core/services/games";
 import { MoodTagsService } from "../../../core/services/mood-tags";
+import { type CommunityTag } from "../../../core/services/mood-tags.model";
 import { PlatinumService } from "../../../core/services/platinum";
 import { QueueService } from "../../../core/services/queue";
 import { ReviewsService } from "../../../core/services/reviews";
@@ -85,7 +86,11 @@ import {
 	type MissingReferenceCategory
 } from "./components/backlog-reference-fields";
 import { scrollIntoViewAndFocus } from "./focus-field";
-import { injectCommunityTagSuggestions } from "./inject-community-tag-suggestions";
+import {
+	hasSuggestedTag,
+	injectCommunityTagSuggestions,
+	toggleSuggestedTag
+} from "./inject-community-tag-suggestions";
 import { injectCoopRun } from "./inject-coop-run";
 import { injectProgressNotes } from "./inject-progress-notes";
 import {
@@ -401,15 +406,14 @@ export class BacklogModal implements OnInit {
 		this.moodTags.set(tags);
 	}
 
-	protected toggleCommunityTag(tag: string, event: MouseEvent) {
+	protected isSuggestionAdded(suggestion: CommunityTag) {
+		return hasSuggestedTag(this.moodTags(), suggestion);
+	}
+
+	protected toggleCommunityTag(suggestion: CommunityTag, event: MouseEvent) {
 		if (event.detail > 1) return;
-		const current = this.moodTags();
-		if (current.includes(tag)) {
-			this.moodTags.set(current.filter(item => item !== tag));
-			return;
-		}
-		if (this.moodTagsFull()) return;
-		this.moodTags.set([...current, tag]);
+		if (this.moodTagsFull() && !this.isSuggestionAdded(suggestion)) return;
+		this.moodTags.update(tags => toggleSuggestedTag(tags, suggestion));
 	}
 
 	protected readonly hasExistingReview = computed(

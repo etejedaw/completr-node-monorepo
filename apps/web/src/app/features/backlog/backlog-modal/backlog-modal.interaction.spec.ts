@@ -14,6 +14,7 @@ import { NgpDialogRef } from "ng-primitives/dialog";
 import { environment } from "../../../../environments/environment";
 import { type Game } from "../../../core/models";
 import { type CommunityTag } from "../../../core/services/mood-tags.model";
+import { tagCode } from "../../../shared/utils/tag-code";
 import { BacklogModal } from "./backlog-modal";
 import { type BacklogModalData } from "./backlog-modal.model";
 
@@ -33,6 +34,21 @@ const preselectedGame = {
 	parentGame: null,
 	externalLinks: []
 } as Game;
+
+function communityTag(
+	tag: string,
+	players: number,
+	mine = false
+): CommunityTag {
+	return {
+		tag,
+		code: tagCode(tag),
+		players,
+		mine,
+		myTags: mine ? [tag] : [],
+		myVersion: mine ? tag : null
+	};
+}
 
 describe("BacklogModal interaction", () => {
 	let httpTesting: HttpTestingController;
@@ -269,9 +285,9 @@ describe("BacklogModal interaction", () => {
 	it("suggests the game's community tags as chips that add or drop a tag with one tap", async () => {
 		const user = userEvent.setup();
 		communityTags = [
-			{ tag: "relaxing", players: 4, mine: false },
-			{ tag: "short", players: 3, mine: false },
-			{ tag: "cozy", players: 2, mine: true }
+			communityTag("relaxing", 4),
+			communityTag("short", 3),
+			communityTag("cozy", 2, true)
 		];
 		await renderModal();
 		await user.click(screen.getByRole("tab", { name: /Notes/ }));
@@ -315,12 +331,40 @@ describe("BacklogModal interaction", () => {
 		);
 	});
 
+	it("saves the version of a community tag I already use and drops every version of it at once", async () => {
+		const user = userEvent.setup();
+		gameTags = ["pixel art", "pixel-art", "short"];
+		communityTags = [
+			{ ...communityTag("cine", 4), myVersion: "cine 🚬🗿" },
+			communityTag("pixel art", 3, true)
+		];
+		await renderModal();
+		await user.click(screen.getByRole("tab", { name: /Notes/ }));
+		const suggestions = screen.getByRole("group", {
+			name: "Players tag it"
+		});
+
+		await user.click(
+			within(suggestions).getByRole("button", { name: "cine, 4 players" })
+		);
+		await user.click(
+			within(suggestions).getByRole("button", {
+				name: "pixel art, 3 players"
+			})
+		);
+
+		await submit();
+		expect(writes[0].body).toEqual(
+			expect.objectContaining({ moodTags: ["short", "cine 🚬🗿"] })
+		);
+	});
+
 	it("disables the suggestions that would go over 10 tags on the game", async () => {
 		const user = userEvent.setup();
 		gameTags = Array.from({ length: 10 }, (_, i) => `tag ${i}`);
 		communityTags = [
-			{ tag: "relaxing", players: 4, mine: false },
-			{ tag: "tag 0", players: 2, mine: true }
+			communityTag("relaxing", 4),
+			communityTag("tag 0", 2, true)
 		];
 		await renderModal();
 		await user.click(screen.getByRole("tab", { name: /Notes/ }));
