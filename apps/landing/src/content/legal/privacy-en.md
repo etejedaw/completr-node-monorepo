@@ -1,7 +1,7 @@
 ---
 lang: en
-version: "2.7"
-updated: 2026-11-18
+version: "2.8"
+updated: 2026-12-24
 title: Privacy Policy
 summary: "The idea is simple: I collect the minimum needed for the app to work, I never sell your data or share it for commercial purposes, and you can ask for a copy or for everything to be deleted whenever you want."
 highlights:
@@ -94,7 +94,7 @@ There are a few exceptions, and they go in opposite directions:
 
 - **Lists start private.** Every list you create starts out as yours alone; you publish it separately when you decide to.
 - **A Rewind stays hidden until you generate it.** Even with its section set to Everyone, nobody sees a year's Rewind until you create it from your profile. Whoever can see it also sees its AI summary, which may paraphrase your reviews and tags, and your notes if you included them, but never quotes them. Its challenge for next year may name a game from your Up Next list.
-- **Your tags count anonymously.** When at least two people put the same tag on a game, that tag shows up on the game's page, on the tag's own page and in search, with the number of players who use it, never their names. A tag that only you use is seen by no one else, whatever level your sections have. The favorite tags you choose to show on your profile do follow the level of the Tags section.
+- **Your tags count anonymously.** When at least two people put the same tag on a game, that tag shows up on the game's page, on the tag's own page and in search, with the number of players who use it, never their names. A tag that only you use never appears in those places. What does carry your name follows the level of the Tags section: the favorite tags you choose to show on your profile, the entry in your activity when you tag games, and the most used tags of the year in your Rewind. Whoever can see that section sees those tags even if only you use them. Games you only have in private don't appear in that activity.
 - **Reviews have no visibility control.** If you write a review or rate a game, anyone with a Completr account can see it on that game's page, even if the rest of your profile is private. If you don't want something to be seen, don't post it as a review.
 
 ## Where your data goes
