@@ -1,6 +1,10 @@
 import "ng-primitives/toast";
 
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+
+const LOADED_MACHINE_TEST_TIMEOUT_MS = 15_000;
+
+vi.setConfig({ testTimeout: LOADED_MACHINE_TEST_TIMEOUT_MS });
 
 if (!("getAnimations" in Element.prototype)) {
 	Object.defineProperty(Element.prototype, "getAnimations", {

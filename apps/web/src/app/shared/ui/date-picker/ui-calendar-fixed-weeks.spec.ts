@@ -42,7 +42,11 @@ import { UiCalendarFixedWeeks } from "./ui-calendar-fixed-weeks";
 			<tbody>
 				<tr *uiCalendarFixedWeeks>
 					<td *ngpDatePickerCellRender="let date" ngpDatePickerCell>
-						<button ngpDatePickerDateButton type="button" [attr.data-iso]="iso(date)">
+						<button
+							ngpDatePickerDateButton
+							type="button"
+							[attr.data-iso]="iso(date)"
+						>
 							{{ date.getDate() }}
 						</button>
 					</td>
@@ -64,10 +68,7 @@ class Host {
 const MS_PER_DAY = 86_400_000;
 
 describe("UiCalendarFixedWeeks", () => {
-	async function renderGrid(
-		month: Date,
-		firstDayOfWeek: 1 | 7 = 1
-	) {
+	async function renderGrid(month: Date, firstDayOfWeek: 1 | 7 = 1) {
 		const result = await render(Host);
 		const host = result.fixture.componentInstance;
 		host.focused.set(month);
@@ -78,12 +79,14 @@ describe("UiCalendarFixedWeeks", () => {
 	}
 
 	function rows() {
-		return within(screen.getByRole("grid")).getAllByRole("row");
+		return within(screen.getByRole("grid")).getAllByRole("row", {
+			hidden: true
+		});
 	}
 
 	function dayIsos() {
 		return within(screen.getByRole("grid"))
-			.getAllByRole("button")
+			.getAllByRole("button", { hidden: true })
 			.map(button => button.getAttribute("data-iso") as string);
 	}
 
@@ -100,7 +103,8 @@ describe("UiCalendarFixedWeeks", () => {
 		const dates = isos.map(toDate);
 		for (let index = 1; index < dates.length; index++) {
 			const gap = Math.round(
-				(dates[index].getTime() - dates[index - 1].getTime()) / MS_PER_DAY
+				(dates[index].getTime() - dates[index - 1].getTime()) /
+					MS_PER_DAY
 			);
 			expect(gap).toBe(1);
 		}
@@ -152,7 +156,11 @@ describe("UiCalendarFixedWeeks", () => {
 
 		const dates = expectFixedGrid();
 		expect(dates[0]).toEqual(new Date(2028, 0, 31));
-		expect(dates.some(date => date.getTime() === new Date(2028, 1, 29).getTime())).toBe(true);
+		expect(
+			dates.some(
+				date => date.getTime() === new Date(2028, 1, 29).getTime()
+			)
+		).toBe(true);
 	});
 
 	it("crosses from December into January", async () => {
@@ -168,7 +176,9 @@ describe("UiCalendarFixedWeeks", () => {
 
 		for (const row of rows()) {
 			const first = within(row).getAllByRole("button")[0];
-			expect(toDate(first.getAttribute("data-iso") as string).getDay()).toBe(1);
+			expect(
+				toDate(first.getAttribute("data-iso") as string).getDay()
+			).toBe(1);
 		}
 	});
 
@@ -178,7 +188,9 @@ describe("UiCalendarFixedWeeks", () => {
 		expectFixedGrid();
 		for (const row of rows()) {
 			const first = within(row).getAllByRole("button")[0];
-			expect(toDate(first.getAttribute("data-iso") as string).getDay()).toBe(0);
+			expect(
+				toDate(first.getAttribute("data-iso") as string).getDay()
+			).toBe(0);
 		}
 	});
 
@@ -215,7 +227,9 @@ describe("UiCalendarFixedWeeks", () => {
 		const { host, fixture, user } = await renderGrid(new Date(2026, 1, 28));
 		const lastFebruaryDay = screen
 			.getAllByRole("button")
-			.find(button => button.getAttribute("data-iso") === "2026-2-28") as HTMLElement;
+			.find(
+				button => button.getAttribute("data-iso") === "2026-2-28"
+			) as HTMLElement;
 
 		lastFebruaryDay.focus();
 		await user.keyboard("{ArrowRight}");
@@ -231,7 +245,9 @@ describe("UiCalendarFixedWeeks", () => {
 		const { host, fixture, user } = await renderGrid(new Date(2026, 1, 25));
 		const day = screen
 			.getAllByRole("button")
-			.find(button => button.getAttribute("data-iso") === "2026-2-25") as HTMLElement;
+			.find(
+				button => button.getAttribute("data-iso") === "2026-2-25"
+			) as HTMLElement;
 
 		day.focus();
 		await user.keyboard("{ArrowDown}");
@@ -247,7 +263,9 @@ describe("UiCalendarFixedWeeks", () => {
 		const { host, fixture, user } = await renderGrid(new Date(2026, 1, 10));
 		const march = screen
 			.getAllByRole("button")
-			.find(button => button.getAttribute("data-iso") === "2026-3-3") as HTMLElement;
+			.find(
+				button => button.getAttribute("data-iso") === "2026-3-3"
+			) as HTMLElement;
 
 		await user.click(march);
 		fixture.detectChanges();
@@ -262,12 +280,18 @@ describe("UiCalendarFixedWeeks", () => {
 		const { host, fixture, user } = await renderGrid(new Date(2026, 1, 10));
 		const march = screen
 			.getAllByRole("button")
-			.find(button => button.getAttribute("data-iso") === "2026-3-3") as HTMLElement;
+			.find(
+				button => button.getAttribute("data-iso") === "2026-3-3"
+			) as HTMLElement;
 
 		await user.dblClick(march);
 		fixture.detectChanges();
 
-		expect(host.picked.every(date => date.getTime() === new Date(2026, 2, 3).getTime())).toBe(true);
+		expect(
+			host.picked.every(
+				date => date.getTime() === new Date(2026, 2, 3).getTime()
+			)
+		).toBe(true);
 		expectFixedGrid();
 	});
 });
