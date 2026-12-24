@@ -1,0 +1,75 @@
+@let item = tag();
+<header class="mb-5 flex flex-wrap items-start gap-x-3 gap-y-4">
+	<div class="min-w-0 flex-1">
+		<h2
+			class="m-0 flex items-center gap-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-fg"
+			[id]="headingId()"
+		>
+			<app-tag-icon
+				class="shrink-0 text-3xl"
+				[icon]="item.icon"
+				[color]="item.color"
+			/>
+			<span class="min-w-0 break-words">{{ item.tag }}</span>
+		</h2>
+		<p class="m-0 mt-1 text-sm text-fg-secondary tabular-nums text-pretty">
+			{{ summary() }}
+		</p>
+	</div>
+	<div
+		class="flex gap-2 max-sm:order-last max-sm:basis-full max-sm:[&>*]:flex-1"
+	>
+		@if (item.usageCount > 0) {
+		<button
+			uiButton
+			type="button"
+			variant="secondary"
+			(click)="surpriseRequested.emit()"
+		>
+			<span aria-hidden="true" class="material-icons text-base"
+				>casino</span
+			>
+			Surprise me
+		</button>
+		}
+		<button
+			uiButton
+			type="button"
+			variant="secondary"
+			[disabled]="busy()"
+			(click)="addGamesRequested.emit()"
+		>
+			<span aria-hidden="true" class="material-icons text-base"
+				>playlist_add</span
+			>
+			Add games
+		</button>
+	</div>
+	<div class="flex shrink-0 items-center gap-1">
+		<button
+			uiIconButton
+			type="button"
+			class="tap:min-h-[44px] tap:min-w-[44px]"
+			[class.text-brand]="favorite()"
+			[attr.aria-label]="'Show ' + item.tag + ' on your profile'"
+			[attr.aria-pressed]="favorite()"
+			[disabled]="starLocked() ? 'soft' : false"
+			[title]="starTitle()"
+			(click)="toggleFavorite()"
+		>
+			<span aria-hidden="true" class="material-icons text-xl"
+				>{{ favorite() ? 'star' : 'star_border' }}</span
+			>
+		</button>
+		<ui-action-menu
+			icon="more_vert"
+			variant="ghost"
+			size="lg"
+			[iconOnly]="true"
+			[label]="'More actions for ' + item.tag"
+			[heading]="item.tag"
+			[items]="menuItems()"
+			(selected)="runMenuAction($event)"
+		/>
+	</div>
+</header>

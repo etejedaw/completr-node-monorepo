@@ -13,272 +13,149 @@
 			label="Premium perk: unlimited tags"
 			message="Your tags have no limit. Create as many labels as you like."
 		/>
-		·
-		<span class="font-semibold text-fg tabular-nums"
-			>{{ totalUsage() }}</span
-		>
-		times used. Personal labels to filter what to play — renaming or
-		deleting one updates every game that uses it.
+		· Label your games by mood, then pick one when you don't know what to
+		play.
 	</p>
-	<button heroActions uiButton variant="primary" (click)="creating.set(true)">
+	<button
+		heroActions
+		uiButton
+		type="button"
+		variant="primary"
+		(click)="creating.set(true)"
+	>
 		<span aria-hidden="true" class="material-icons text-base">add</span>
 		New tag
 	</button>
 </app-library-hero>
 
-@if (!loading() && !tagsLoader.failed() && tags().length > 0) {
-<section
-	class="mb-8 rounded-card border border-line bg-surface/60 p-4"
-	aria-labelledby="favorite-tags-heading"
->
-	<header
-		class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-	>
-		<h2
-			id="favorite-tags-heading"
-			class="m-0 flex items-center gap-2 font-display text-lg font-semibold text-fg"
-		>
-			<span aria-hidden="true" class="material-icons text-xl text-brand"
-				>star</span
-			>
-			Favorite tags
-		</h2>
-		<span class="text-caption text-fg-muted tabular-nums"
-			>{{ favorites.desired().length }}/{{ maxFavorites }} · shown on your
-			profile in this order</span
-		>
-	</header>
-	@if (favorites.desired().length === 0) {
-	<p class="m-0 mt-2 text-sm text-fg-muted text-pretty">
-		Star up to {{ maxFavorites }} of your tags below to show them on your
-		profile. Who sees them depends on
-		<a routerLink="/settings/privacy">your privacy settings</a>.
-	</p>
-	} @else {
-	<ol class="list-none m-0 mt-2 p-0 divide-y divide-line">
-		@for (tag of favorites.desired(); track tag; let i = $index, first =
-		$first, last = $last) {
-		<li class="flex items-center gap-2 py-1">
-			<span
-				aria-hidden="true"
-				class="w-5 shrink-0 text-center text-xs font-semibold text-fg-muted tabular-nums"
-				>{{ i + 1 }}</span
-			>
-			<span
-				class="min-w-0 flex-1 inline-flex items-center gap-1 text-sm font-medium text-fg"
-			>
-				@let favorite = tagsByName().get(tag);
-				<app-tag-icon
-					class="text-sm"
-					[icon]="favorite?.icon"
-					[color]="favorite?.color"
-				/>
-				<span class="truncate">{{ tag }}</span>
-			</span>
-			<button
-				uiIconButton
-				type="button"
-				class="tap:min-h-[44px] tap:min-w-[44px]"
-				[attr.aria-label]="'Move ' + tag + ' up'"
-				[attr.aria-disabled]="first"
-				title="Move up"
-				(click)="moveFavorite(i, -1)"
-			>
-				<span aria-hidden="true" class="material-icons text-lg"
-					>keyboard_arrow_up</span
-				>
-			</button>
-			<button
-				uiIconButton
-				type="button"
-				class="tap:min-h-[44px] tap:min-w-[44px]"
-				[attr.aria-label]="'Move ' + tag + ' down'"
-				[attr.aria-disabled]="last"
-				title="Move down"
-				(click)="moveFavorite(i, 1)"
-			>
-				<span aria-hidden="true" class="material-icons text-lg"
-					>keyboard_arrow_down</span
-				>
-			</button>
-			<button
-				uiIconButton
-				type="button"
-				class="tap:min-h-[44px] tap:min-w-[44px] text-brand"
-				[attr.aria-label]="'Remove ' + tag + ' from favorites'"
-				title="Remove from favorites"
-				(click)="toggleFavorite(tag)"
-			>
-				<span aria-hidden="true" class="material-icons text-lg"
-					>star</span
-				>
-			</button>
-		</li>
+@if (tagsLoader.failed()) {
+<ui-load-error title="Couldn't load your tags" (retried)="load()" />
+} @else if (loading() && tags().length === 0) {
+<div aria-busy="true" aria-label="Loading tags">
+	<ui-skeleton class="mb-4 h-7 w-72 max-w-full rounded-md" />
+	<div class="flex flex-wrap gap-[8px]">
+		@for (i of pillSkeletons; track i) {
+		<ui-skeleton class="h-[44px] w-32 rounded-full" />
 		}
-	</ol>
-	}
-	<p class="sr-only" role="status">{{ favoritesAnnouncement() }}</p>
-</section>
-}
-
-<h2
-	id="your-tags-heading"
-	class="m-0 mb-3 font-display text-xl font-semibold text-fg"
->
-	Your tags
-</h2>
-
-@if (loading() || (tags().length > 0 && !tagsLoader.failed())) {
-<app-library-toolbar>
-	<app-page-search
-		size="sm"
-		noun="tag"
-		filterBy="name or description"
-		[count]="visibleTags().length"
-		[loading]="loading()"
-		class="flex-1 min-w-[12rem] max-w-2xl"
-		[value]="searchQuery()"
-		(valueChange)="searchQuery.set($event)"
-	/>
-	<ui-option-picker
-		class="max-md:hidden shrink-0"
-		variant="compact"
-		size="md"
-		label="Sort"
-		heading="Sort tags by"
-		placeholderIcon="sort"
-		[options]="sortPickerOptions"
-		[value]="sortBy()"
-		(valueChange)="sortBy.set($any($event))"
-	/>
-	<ui-option-picker
-		class="md:hidden basis-full"
-		label="Sort"
-		heading="Sort tags by"
-		placeholderIcon="sort"
-		[options]="sortPickerOptions"
-		[value]="sortBy()"
-		(valueChange)="sortBy.set($any($event))"
-	/>
-</app-library-toolbar>
-} @if (loading()) {
-<div
-	class="rounded-card border border-line bg-surface/60 divide-y divide-line"
-	aria-busy="true"
-	aria-label="Loading tags"
->
-	@for (i of skeletonRange; track i) {
-	<div class="flex items-center gap-4 px-4 py-3.5">
-		<ui-skeleton variant="rect" class="block w-24 h-7 rounded-full" />
-		<ui-skeleton variant="text" class="block flex-1 max-w-sm" />
-		<ui-skeleton variant="text" class="block w-24" />
 	</div>
-	}
+	<div class="mt-6 border-t border-line pt-6">
+		<ui-skeleton class="mb-2 h-9 w-48 rounded-md" />
+		<ui-skeleton variant="text" class="mb-5 w-64 max-w-full" />
+		<app-cover-grid [loading]="true" loadingLabel="Loading games" />
+	</div>
 </div>
-} @else if (tagsLoader.failed()) {
-<ui-load-error (retried)="load()" />
 } @else if (tags().length === 0) {
 <ui-empty-state
 	icon="label"
 	title="No tags yet"
-	hint="Tags are personal labels like “relaxing” or “with friends”. Create one here or add it while editing a game, then use it to filter My Games."
+	hint="Tags are personal labels like “relaxing” or “with friends”. Create your first one, add games to it and pick it when you're in that mood."
 >
-	<button uiButton variant="primary" (click)="creating.set(true)">
+	<button
+		uiButton
+		type="button"
+		variant="secondary"
+		(click)="creating.set(true)"
+	>
 		<span aria-hidden="true" class="material-icons text-base">add</span>
-		New tag
+		Create your first tag
 	</button>
 </ui-empty-state>
-} @else if (visibleTags().length === 0) {
-<ui-no-matches
-	hint="No tags match your search."
-	(cleared)="searchQuery.set('')"
-/>
 } @else {
-<ul
-	class="list-none m-0 p-0 rounded-card border border-line bg-surface/60 divide-y divide-line overflow-hidden"
->
-	@for (tag of visibleTags(); track tag.tag) {
-	<li>
-		<app-tag-row
-			[tag]="tag"
-			[maxUsage]="maxUsage()"
-			[editing]="editingTag() === tag.tag"
-			[saving]="saving() === tag.tag"
-			[favorite]="favoriteSet().has(tag.tag)"
-			[favoriteLocked]="favoritesFull()"
-			(favoriteToggled)="toggleFavorite(tag.tag)"
-			(editRequested)="startEdit(tag)"
-			(deleteRequested)="requestDelete(tag)"
-			(showGamesRequested)="showInMyGames(tag)"
-			(addGamesRequested)="startAddingGames(tag)"
-			(saved)="commitEdit(tag, $event)"
-			(cancelled)="cancelEdit()"
-		/>
-	</li>
-	}
-</ul>
-}
-
-<section class="mt-12" aria-labelledby="popular-tags-heading">
-	<header class="mb-4">
-		<h2
-			id="popular-tags-heading"
-			class="m-0 font-display text-xl font-semibold text-fg"
-		>
-			Popular tags
-		</h2>
-		<p class="m-0 mt-1 text-sm text-fg-muted text-pretty">
-			How players label their games. A tag counts on a game once 2 players
-			use it.
-		</p>
-	</header>
-	@if (popularLoading()) {
-	<ul
-		class="list-none m-0 p-0 flex flex-wrap gap-2"
-		aria-busy="true"
-		aria-label="Loading popular tags"
+<section aria-labelledby="mood-heading">
+	<header
+		class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3"
 	>
-		@for (i of skeletonRange; track i) {
-		<li><ui-skeleton class="block h-9 w-28 rounded-full" /></li>
-		}
-	</ul>
-	} @else if (popularLoader.failed()) {
-	<p
-		role="alert"
-		class="m-0 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted"
-	>
-		Couldn't load popular tags.
-		<button uiButton variant="link" type="button" (click)="loadPopular()">
-			Try again
-		</button>
-	</p>
-	} @else if (popularTags().length === 0) {
-	<p class="m-0 text-sm text-fg-muted text-pretty">
-		No popular tags yet. They show up once 2 players tag the same game the
-		same way.
-	</p>
-	} @else {
-	<ul class="list-none m-0 p-0 flex flex-wrap gap-2">
-		@for (popular of popularTags(); track popular.code) {
-		<li>
-			<a
-				class="inline-flex max-w-full items-center gap-1.5 h-9 tap:min-h-[44px] px-3 rounded-full border border-line bg-input-bg text-sm font-medium text-fg-secondary no-underline transition hover:border-brand hover:text-brand"
-				[routerLink]="['/tags', popular.code]"
-				[attr.aria-label]="popular.tag + ', ' + popular.games + (popular.games === 1 ? ' game' : ' games')"
+		<div class="min-w-0">
+			<h2
+				id="mood-heading"
+				class="m-0 font-display text-2xl font-semibold text-fg text-balance"
 			>
-				<span aria-hidden="true" class="material-icons text-sm"
-					>label</span
-				>
-				<span class="truncate">{{ popular.tag }}</span>
-				<span class="text-xs text-fg-muted tabular-nums"
-					>{{ popular.games }}</span
-				>
-			</a>
-		</li>
+				What are you in the mood for?
+			</h2>
+			<p class="m-0 mt-1 text-sm text-fg-muted text-pretty">
+				Star up to {{ maxFavorites }} tags to show them on your profile.
+				Who sees them depends on{{ " " }}
+				<a routerLink="/settings/privacy">your privacy settings</a>.
+			</p>
+		</div>
+		@if (favoriteTags().length > 1) {
+		<button
+			uiButton
+			type="button"
+			variant="secondary"
+			class="max-sm:w-full"
+			[disabled]="loading() || saving()"
+			(click)="ordering.set(true)"
+		>
+			<span aria-hidden="true" class="material-icons text-base"
+				>swap_vert</span
+			>
+			Order profile tags
+		</button>
 		}
-	</ul>
-	}
+	</header>
+	<app-tag-picker
+		label="Your tags"
+		[tags]="orderedTags()"
+		[selected]="selection.selected()"
+		[favorites]="favoriteSet()"
+		(picked)="selection.select($event)"
+	/>
+	<p class="sr-only" role="status">{{ favoritesAnnouncement() }}</p>
 </section>
+
+@if (selection.selected(); as tag) {
+<section
+	class="mt-6 border-t border-line pt-6"
+	aria-labelledby="selected-tag-heading"
+>
+	<app-tag-header
+		headingId="selected-tag-heading"
+		[tag]="tag"
+		[favorite]="favoriteSet().has(tag.tag)"
+		[favoritesFull]="favoritesFull()"
+		[busy]="loading() || saving()"
+		(surpriseRequested)="openSurprise(tag)"
+		(addGamesRequested)="addingGamesTo.set(tag)"
+		(favoriteToggled)="toggleFavorite(tag.tag)"
+		(editRequested)="editingTag.set(tag)"
+		(deleteRequested)="pendingDelete.set(tag)"
+	/>
+	@switch (games.status()) { @case ("loading") {
+	<app-cover-grid [loading]="true" loadingLabel="Loading games" />
+	} @case ("error") {
+	<ui-load-error
+		title="Couldn't load these games"
+		(retried)="games.reload()"
+	/>
+	} @default { @if (games.games().length === 0) {
+	<ui-empty-state
+		icon="playlist_add"
+		title="No games here yet"
+		hint="Add some from your library and they will be waiting when you're in this mood."
+	>
+		<button
+			uiButton
+			type="button"
+			variant="secondary"
+			(click)="addingGamesTo.set(tag)"
+		>
+			Choose games
+		</button>
+	</ui-empty-state>
+	} @else {
+	<app-tag-games-grid
+		[games]="games.games()"
+		[total]="games.total()"
+		[loadingMore]="games.loadingMore()"
+		[loadMoreFailed]="games.loadMoreFailed()"
+		(moreRequested)="games.loadMore()"
+	/>
+	} } }
+</section>
+} }
+
+<app-popular-tags />
 
 @if (pendingDelete(); as tag) {
 <ui-dialog
@@ -287,8 +164,8 @@
 	tone="danger"
 	heading="Delete tag?"
 	size="sm"
-	[dismissible]="saving() !== tag.tag"
-	(closed)="cancelDelete()"
+	[dismissible]="!saving()"
+	(closed)="closeDelete()"
 >
 	<p class="text-sm text-fg-secondary m-0">
 		The tag
@@ -304,21 +181,34 @@
 		<button
 			uiButton
 			variant="ghost"
-			[disabled]="saving() === tag.tag"
-			(click)="cancelDelete()"
+			[disabled]="saving()"
+			(click)="closeDelete()"
 		>
 			Cancel
 		</button>
 		<button
 			uiButton
 			variant="danger"
-			[disabled]="saving() === tag.tag"
+			[disabled]="saving()"
 			(click)="confirmDelete()"
 		>
-			{{ saving() === tag.tag ? "Deleting…" : "Delete" }}
+			{{ saving() ? "Deleting…" : "Delete" }}
 		</button>
 	</ng-container>
 </ui-dialog>
+} @if (editingTag(); as tag) {
+<app-tag-edit-dialog
+	[tag]="tag"
+	[saving]="saving()"
+	(saved)="commitEdit(tag, $event)"
+	(closed)="closeEdit()"
+/>
+} @if (ordering()) {
+<app-tag-order-dialog
+	[tags]="favoriteTags()"
+	(reordered)="favorites.set($event)"
+	(closed)="ordering.set(false)"
+/>
 } @if (creating()) {
 <app-tag-create-dialog
 	(created)="onTagCreated($event)"
@@ -329,6 +219,13 @@
 	[tag]="tag"
 	(added)="onGamesAdded($event)"
 	(tagMissing)="onTagMissing()"
-	(closed)="stopAddingGames()"
+	(closed)="addingGamesTo.set(null)"
+/>
+} @if (surpriseFilters(); as filters) {
+<app-surprise-me
+	[filters]="filters"
+	[queuedBacklogIds]="queuedBacklogIds()"
+	(closed)="surpriseFilters.set(null)"
+	(queued)="loadQueuedBacklogIds()"
 />
 }

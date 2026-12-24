@@ -1,0 +1,62 @@
+<section aria-labelledby="popular-tags-heading">
+	<header class="mb-4">
+		<h2
+			id="popular-tags-heading"
+			class="m-0 font-display text-xl font-semibold text-fg"
+		>
+			Popular with other players
+		</h2>
+		<p class="m-0 mt-1 text-sm text-fg-muted text-pretty">
+			Open one to see the games they tagged. A tag counts on a game once 2
+			players use it.
+		</p>
+	</header>
+	@if (loading()) {
+	<ul
+		class="list-none m-0 p-0 flex flex-wrap gap-[8px]"
+		aria-busy="true"
+		aria-label="Loading popular tags"
+	>
+		@for (i of skeletonRange; track i) {
+		<li><ui-skeleton class="block h-[44px] w-28 rounded-full" /></li>
+		}
+	</ul>
+	} @else if (loader.failed()) {
+	<p
+		role="alert"
+		class="m-0 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted"
+	>
+		Couldn't load popular tags.
+		<button uiButton variant="link" type="button" (click)="load()">
+			Try again
+		</button>
+	</p>
+	} @else if (tags().length === 0) {
+	<p class="m-0 text-sm text-fg-muted text-pretty">
+		No popular tags yet. They show up once 2 players tag the same game the
+		same way.
+	</p>
+	} @else {
+	<ul class="list-none m-0 p-0 flex flex-wrap gap-[8px]">
+		@for (popular of tags(); track popular.code) {
+		<li class="max-w-full">
+			<a
+				class="inline-flex max-w-full h-[44px] items-center gap-2 px-4 rounded-full border border-line-hover text-sm font-medium text-fg-secondary no-underline transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+				[routerLink]="['/tags', popular.code]"
+				[attr.aria-label]="linkLabel(popular)"
+			>
+				<span
+					aria-hidden="true"
+					class="material-icons shrink-0 text-base text-fg-muted"
+					>sell</span
+				>
+				<span class="truncate">{{ popular.tag }}</span>
+				<span class="text-xs text-fg-muted tabular-nums"
+					>{{ popular.games }}</span
+				>
+			</a>
+		</li>
+		}
+	</ul>
+	}
+</section>
