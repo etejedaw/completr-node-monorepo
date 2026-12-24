@@ -28,7 +28,12 @@ import * as reviewsService from "../reviews/reviews.service";
 import { USER_PUBLIC_ATTRS } from "../users/constants/user-attrs.constants";
 import { sectionVisibleToViewerSql } from "../users/helpers/visibility.helper";
 import * as usersService from "../users/services/users.service";
-import { BACKLOG_GAME_ATTRS, BACKLOG_PLATFORM_ATTRS, DEFAULT_BACKLOG_PAGE_SIZE, RANDOM_PLAYERS_DEFAULT_LIMIT } from "./backlog.constants";
+import {
+	BACKLOG_GAME_ATTRS,
+	BACKLOG_PLATFORM_ATTRS,
+	DEFAULT_BACKLOG_PAGE_SIZE,
+	RANDOM_PLAYERS_DEFAULT_LIMIT
+} from "./backlog.constants";
 import { type BacklogSummary, type CreatedBacklog } from "./backlog.interface";
 import { Backlog } from "./backlog.model";
 import { type BacklogFields, type BacklogReview } from "./backlog.types";
@@ -68,7 +73,10 @@ async function insertBacklog(
 			{ ...backlogFields, userId },
 			{ transaction }
 		);
-		await backlogEntry.reload({ include: buildBacklogInclude(), transaction });
+		await backlogEntry.reload({
+			include: buildBacklogInclude(),
+			transaction
+		});
 		return backlogEntry;
 	} catch (error) {
 		rethrowSequelizeError(error, {
@@ -332,7 +340,10 @@ export function buildQueueBacklogInclude(
 						attributes: BACKLOG_GAME_ATTRS,
 						where: titleWhere
 					},
-					{ ...platformsService.platformInclude(), attributes: QUEUE_PLATFORM_ATTRS }
+					{
+						...platformsService.platformInclude(),
+						attributes: QUEUE_PLATFORM_ATTRS
+					}
 				]
 			}
 		];
@@ -343,8 +354,14 @@ export function buildQueueBacklogInclude(
 			model: Backlog,
 			...(publicOnly && { required: true, where: { isPublic: true } }),
 			include: [
-				{ ...gamesService.gameInclude(), attributes: BACKLOG_GAME_ATTRS },
-				{ ...platformsService.platformInclude(), attributes: QUEUE_PLATFORM_ATTRS }
+				{
+					...gamesService.gameInclude(),
+					attributes: BACKLOG_GAME_ATTRS
+				},
+				{
+					...platformsService.platformInclude(),
+					attributes: QUEUE_PLATFORM_ATTRS
+				}
 			]
 		}
 	];
@@ -367,7 +384,10 @@ export function buildQueueExportBacklogInclude(
 					attributes: ["id", "title"],
 					...(titleWhere && { required: true, where: titleWhere })
 				},
-				{ ...platformsService.platformInclude(), attributes: ["id", "name"] }
+				{
+					...platformsService.platformInclude(),
+					attributes: ["id", "name"]
+				}
 			]
 		}
 	];
@@ -384,7 +404,10 @@ function buildIncludes(filters: BacklogQuery) {
 	if (titleWhere) gameInclude.where = titleWhere;
 	return [
 		gameInclude,
-		{ ...platformsService.platformInclude(), attributes: BACKLOG_PLATFORM_ATTRS },
+		{
+			...platformsService.platformInclude(),
+			attributes: BACKLOG_PLATFORM_ATTRS
+		},
 		{
 			...gamesService.gameInclude(),
 			as: "CompilationGame",
@@ -496,13 +519,8 @@ export async function updateBacklog(
 		await backlogEntry.update(updateBacklog, { transaction });
 
 		const queueRemoved = leavesQueue(updateBacklog.status)
-			? (
-					await queueService.removeByBacklogIds(
-						[id],
-						userId,
-						transaction
-					)
-				).length > 0
+			? (await queueService.removeByBacklogIds([id], userId, transaction))
+					.length > 0
 			: false;
 
 		return { backlog: backlogEntry, queueRemoved, previousStatus };
@@ -629,12 +647,24 @@ export async function existsByCompilationGameId(
 	);
 }
 
+export function gameInBacklogSql(
+	userIdSql: string,
+	gameIdSql: string,
+	publicOnly: boolean
+) {
+	const onlyPublic = publicOnly ? ` AND "owned"."isPublic" = true` : "";
+	return `EXISTS (SELECT 1 FROM "Backlogs" AS "owned" WHERE "owned"."userId" = ${userIdSql} AND "owned"."gameId" = ${gameIdSql}${onlyPublic})`;
+}
+
 export async function findBacklogForDataExport(userId: string) {
 	return Backlog.findAll({
 		where: { userId },
 		include: [
 			{ ...gamesService.gameInclude(), attributes: GAME_REFERENCE_ATTRS },
-			{ ...platformsService.platformInclude(), attributes: ["id", "name"] },
+			{
+				...platformsService.platformInclude(),
+				attributes: ["id", "name"]
+			},
 			{
 				...gamesService.gameInclude(),
 				as: "CompilationGame",
@@ -725,7 +755,9 @@ export async function findRandomPlayersForGame(
 
 	return Backlog.findAll({
 		where: { id: picked.map(row => row.id) },
-		include: [{ ...usersService.userInclude(), attributes: USER_PUBLIC_ATTRS }]
+		include: [
+			{ ...usersService.userInclude(), attributes: USER_PUBLIC_ATTRS }
+		]
 	});
 }
 
@@ -734,9 +766,10 @@ export async function findLatestCompletedDurations(
 	options: { visibleTo?: string } = {}
 ): Promise<Map<string, number>> {
 	if (pairs.length === 0) return new Map();
-	const visibilityFilter = "visibleTo" in options
-		? `AND ${sectionVisibleToViewerSql("backlog", options.visibleTo, '"Backlogs"."userId"')}`
-		: "";
+	const visibilityFilter =
+		"visibleTo" in options
+			? `AND ${sectionVisibleToViewerSql("backlog", options.visibleTo, '"Backlogs"."userId"')}`
+			: "";
 
 	const userIds = Array.from(new Set(pairs.map(p => p.userId)));
 	const gameIds = Array.from(new Set(pairs.map(p => p.gameId)));

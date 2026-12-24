@@ -118,7 +118,11 @@ export function fullProfileSerializer(profile: FullUserProfile) {
 		backlogStats: profile.backlogStats,
 		listsTotal: profile.listsTotal,
 		recentActivity: profile.recentActivity.map(activity =>
-			activitySerializer(activity, profile.activityPremiumUserIds)
+			activitySerializer(
+				activity,
+				profile.activityPremiumUserIds,
+				profile.activityTaggedGames
+			)
 		),
 		access: profile.access
 	};

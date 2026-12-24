@@ -1,4 +1,5 @@
 import * as activityService from "../../activity/activity.service";
+import { findTaggedGamesByActivity } from "../../activity/services/tag-activities.service";
 import * as backlogService from "../../backlog/backlog.service";
 import * as backlogProfileService from "../../backlog/services/backlog-profile.service";
 import * as backlogStatsService from "../../backlog/services/backlog-stats.service";
@@ -143,13 +144,16 @@ async function buildFullProfile(
 			? userFollowersService.isFollowing(viewerId, userId)
 			: Promise.resolve(false)
 	]);
-	const activityPremiumUserIds = await findFullPremiumUserIds([
-		user,
-		...recentActivity.flatMap(activity =>
-			[activity.User, activity.ActivityUser?.TargetUser].filter(
-				activityUser => activityUser !== undefined
+	const [activityPremiumUserIds, activityTaggedGames] = await Promise.all([
+		findFullPremiumUserIds([
+			user,
+			...recentActivity.flatMap(activity =>
+				[activity.User, activity.ActivityUser?.TargetUser].filter(
+					activityUser => activityUser !== undefined
+				)
 			)
-		)
+		]),
+		findTaggedGamesByActivity(recentActivity, viewerId)
 	]);
 
 	return {
@@ -163,6 +167,7 @@ async function buildFullProfile(
 		listsTotal,
 		recentActivity,
 		activityPremiumUserIds,
+		activityTaggedGames,
 		followerCount,
 		followingCount,
 		isFollowing,

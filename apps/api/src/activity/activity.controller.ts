@@ -10,6 +10,7 @@ import * as activityService from "./activity.service";
 import * as activityDomainError from "./errors/activity.domain-error";
 import { type ActivityIdParams } from "./schemas/activity-id-params.schema";
 import { type FeedQuery } from "./schemas/feed-query.schema";
+import { findTaggedGamesByActivity } from "./services/tag-activities.service";
 
 export async function getFeed(request: Request, response: Response) {
 	const user = request.locals.user as RequestUser;
@@ -32,16 +33,19 @@ export async function getFeed(request: Request, response: Response) {
 		{ category: query.category, types: query.types }
 	);
 
-	const premiumUserIds = await findFullPremiumUserIds(
-		rows.flatMap(activity =>
-			[activity.User, activity.ActivityUser?.TargetUser].filter(
-				user => user !== undefined
+	const [premiumUserIds, taggedGames] = await Promise.all([
+		findFullPremiumUserIds(
+			rows.flatMap(activity =>
+				[activity.User, activity.ActivityUser?.TargetUser].filter(
+					user => user !== undefined
+				)
 			)
-		)
-	);
+		),
+		findTaggedGamesByActivity(rows, user.id)
+	]);
 	const data = {
 		activities: rows.map(activity =>
-			activitySerializer(activity, premiumUserIds)
+			activitySerializer(activity, premiumUserIds, taggedGames)
 		),
 		total
 	};

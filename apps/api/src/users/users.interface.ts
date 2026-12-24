@@ -1,4 +1,5 @@
 import { type Activity } from "../activity/activity.model";
+import { type TaggedGamesByActivity } from "../activity/activity.types";
 import { type Backlog } from "../backlog/backlog.model";
 import { type TrackedFranchiseEntry } from "../franchises/franchises.interface";
 import { type List } from "../lists/list.model";
@@ -33,6 +34,7 @@ export interface FullUserProfile {
 	listsTotal: number;
 	recentActivity: Activity[];
 	activityPremiumUserIds?: ReadonlySet<string>;
+	activityTaggedGames?: TaggedGamesByActivity;
 	followerCount: number;
 	followingCount: number;
 	isFollowing: boolean;

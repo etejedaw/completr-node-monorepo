@@ -3,13 +3,18 @@ import { literal, Op, type Transaction, type WhereOptions } from "sequelize";
 import { CHRONOLOGICAL_ORDER } from "../common/constants/chronological-order.constants";
 import { PinoLogger } from "../common/logger/pino.logger";
 import { sequelize } from "../database/sequelize.database";
+import { GAME_REFERENCE_ATTRS } from "../games/games.constants";
 import * as userFollowersService from "../user-followers/user-followers.service";
 import { USER_PUBLIC_ATTRS } from "../users/constants/user-attrs.constants";
 import { sectionVisibleToViewerSql } from "../users/helpers/visibility.helper";
+import { GAMES_TAGGED_TYPE } from "./activity.constants";
 import { Activity, type ActivityType } from "./activity.model";
 import { type FeedCategory } from "./schemas/feed-query.schema";
+import { tagActivityVisibleCondition } from "./services/tag-activities.service";
 import { ActivityGame } from "./targets/activity-game.model";
 import { ActivityList } from "./targets/activity-list.model";
+import { ActivityTag } from "./targets/activity-tag.model";
+import { ActivityTagGame } from "./targets/activity-tag-game.model";
 import { ActivityUser } from "./targets/activity-user.model";
 
 const GAME_TYPES: string[] = [
@@ -134,7 +139,7 @@ async function persistManyForGames(
 	});
 }
 
-const TARGET_INCLUDES = [
+const SINGLE_TARGET_INCLUDES = [
 	{
 		model: ActivityGame,
 		include: [
@@ -159,6 +164,29 @@ const TARGET_INCLUDES = [
 	}
 ];
 
+const TARGET_INCLUDES = [
+	...SINGLE_TARGET_INCLUDES,
+	{ model: ActivityTag, attributes: ["id", "tag", "code"] }
+];
+
+const DATA_EXPORT_INCLUDES = [
+	...SINGLE_TARGET_INCLUDES,
+	{
+		model: ActivityTag,
+		attributes: ["id", "tag", "code"],
+		include: [
+			{
+				model: ActivityTagGame,
+				separate: true,
+				include: [
+					{ association: "Game", attributes: GAME_REFERENCE_ATTRS }
+				],
+				order: CHRONOLOGICAL_ORDER
+			}
+		]
+	}
+];
+
 export async function getUserActivity(
 	userId: string,
 	limit = DEFAULT_PROFILE_ACTIVITY_LIMIT,
@@ -170,7 +198,10 @@ export async function getUserActivity(
 ) {
 	const where: WhereOptions = {
 		userId,
-		[Op.and]: [hidesPrivateListsFrom(options.viewerId)]
+		[Op.and]: [
+			tagActivityVisibleCondition(options.viewerId),
+			hidesPrivateListsFrom(options.viewerId)
+		]
 	};
 	const hiddenTypes = [
 		...(options.includeSocial ? [] : SOCIAL_TYPES),
@@ -191,7 +222,7 @@ export async function getUserActivity(
 }
 
 const CATEGORY_TYPES: Record<FeedCategory, readonly string[]> = {
-	games: GAME_TYPES,
+	games: [...GAME_TYPES, GAMES_TAGGED_TYPE],
 	lists: LIST_TYPES,
 	social: USER_TYPES
 };
@@ -262,6 +293,7 @@ export async function getFeed(
 			type: typeCondition,
 			[Op.and]: [
 				platinumActivityVisibleCondition(userId),
+				tagActivityVisibleCondition(userId),
 				hidesPrivateListsFrom(userId)
 			]
 		},
@@ -312,19 +344,17 @@ export async function existsByGameId(
 	gameId: string,
 	transaction?: Transaction
 ) {
+	const query = { where: { gameId }, attributes: ["id"], transaction };
 	return (
-		(await ActivityGame.findOne({
-			where: { gameId: gameId },
-			attributes: ["id"],
-			transaction
-		})) !== null
+		(await ActivityGame.findOne(query)) !== null ||
+		(await ActivityTagGame.findOne(query)) !== null
 	);
 }
 
 export async function findActivitiesForDataExport(userId: string) {
 	return Activity.findAll({
 		where: { userId },
-		include: TARGET_INCLUDES,
+		include: DATA_EXPORT_INCLUDES,
 		order: CHRONOLOGICAL_ORDER
 	});
 }

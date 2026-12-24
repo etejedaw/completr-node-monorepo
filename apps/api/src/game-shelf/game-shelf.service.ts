@@ -303,6 +303,15 @@ export async function existsByGameId(
 	);
 }
 
+export function gameInShelfSql(
+	userIdSql: string,
+	gameIdSql: string,
+	publicOnly: boolean
+) {
+	const onlyPublic = publicOnly ? ` AND "owned"."isPublic" = true` : "";
+	return `EXISTS (SELECT 1 FROM "GameShelves" AS "owned" WHERE "owned"."userId" = ${userIdSql} AND "owned"."gameId" = ${gameIdSql}${onlyPublic})`;
+}
+
 export async function findGameShelfForDataExport(userId: string) {
 	return GameShelf.findAll({
 		where: { userId },

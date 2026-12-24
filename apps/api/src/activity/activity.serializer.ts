@@ -1,12 +1,14 @@
 import { type User } from "../users/user.model";
 import { type ActivityGameReference } from "./activity.interface";
 import { type Activity } from "./activity.model";
+import { type TaggedGamesByActivity } from "./activity.types";
 
 export function activitySerializer(
 	activity: Activity,
-	premiumUserIds?: ReadonlySet<string>
+	premiumUserIds?: ReadonlySet<string>,
+	taggedGames?: TaggedGamesByActivity
 ) {
-	const target = resolveTarget(activity, premiumUserIds);
+	const target = resolveTarget(activity, premiumUserIds, taggedGames);
 
 	return {
 		id: activity.id,
@@ -36,7 +38,8 @@ function serializeGameTarget(game: ActivityGameReference) {
 
 function resolveTarget(
 	activity: Activity,
-	premiumUserIds?: ReadonlySet<string>
+	premiumUserIds?: ReadonlySet<string>,
+	taggedGames?: TaggedGamesByActivity
 ) {
 	if (activity.ActivityGame?.Game) {
 		return serializeGameTarget(activity.ActivityGame.Game);
@@ -61,6 +64,21 @@ function resolveTarget(
 			avatarUrl: targetUser.avatarUrl,
 			role: targetUser.role,
 			hasPremium: premiumUserIds?.has(targetUser.id) ?? false
+		};
+	}
+
+	if (activity.ActivityTag) {
+		const { tag, code } = activity.ActivityTag;
+		const { gamesCount, games } = taggedGames?.get(activity.id) ?? {
+			gamesCount: 0,
+			games: []
+		};
+		return {
+			type: "tag",
+			name: tag,
+			code,
+			gamesCount,
+			games: games.map(serializeGameTarget)
 		};
 	}
 

@@ -128,6 +128,51 @@ void describe("activitySerializer", () => {
 		assert.equal(result.target?.type, "game");
 	});
 
+	void it("resolves a tag target with the games of its activity", () => {
+		const activity = buildActivity({
+			type: "games_tagged",
+			ActivityTag: { id: "at-1", tag: "cozy", code: "cozy" }
+		});
+		const game = {
+			id: "g-1",
+			title: "Celeste",
+			code: "celeste",
+			coverUrl: null,
+			backgroundUrl: null
+		};
+
+		assert.deepEqual(
+			activitySerializer(
+				activity,
+				undefined,
+				new Map([["a-1", { gamesCount: 9, games: [game] }]])
+			).target,
+			{
+				type: "tag",
+				name: "cozy",
+				code: "cozy",
+				gamesCount: 9,
+				games: [
+					{
+						type: "game",
+						id: "g-1",
+						name: "Celeste",
+						code: "celeste",
+						coverUrl: null,
+						backgroundUrl: null
+					}
+				]
+			}
+		);
+		assert.deepEqual(activitySerializer(activity).target, {
+			type: "tag",
+			name: "cozy",
+			code: "cozy",
+			gamesCount: 0,
+			games: []
+		});
+	});
+
 	void it("returns a null target when no relation was loaded", () => {
 		assert.equal(activitySerializer(buildActivity()).target, null);
 	});
