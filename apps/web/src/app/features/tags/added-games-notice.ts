@@ -4,10 +4,7 @@ import {
 } from "../../core/services/mood-tags.model";
 import { MAX_TAGS_PER_GAME } from "../../shared/constants/mood-tags";
 import { type AddedGamesNotice } from "./added-games-notice.model";
-
-function gamesLabel(count: number) {
-	return `${count} ${count === 1 ? "game" : "games"}`;
-}
+import { gamesLabel } from "./own-tags";
 
 export function addedGamesNotice(result: AddTagGamesResult): AddedGamesNotice {
 	const skippedFor = (reason: TagGameSkipReason) =>

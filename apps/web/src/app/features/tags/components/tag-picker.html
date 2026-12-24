@@ -1,0 +1,74 @@
+@if (filterable()) {
+<app-page-search
+	size="sm"
+	noun="tag"
+	filterBy="name or description"
+	class="mb-4 max-w-2xl"
+	[count]="matchingTags().length"
+	[value]="query()"
+	(valueChange)="query.set($event)"
+/>
+} @if (matchingTags().length === 0) {
+<ui-no-matches hint="No tags match your search." (cleared)="query.set('')" />
+} @else {
+<ul
+	#list
+	id="tag-picker-list"
+	class="list-none relative m-0 p-0 flex flex-wrap"
+	[style.gap.px]="pillGap"
+	[attr.aria-label]="label()"
+>
+	@for (tag of matchingTags(); track tag.tag; let i = $index) { @let chosen =
+	tag.tag === selected()?.tag; @let hidden = isHidden(i);
+	<li
+		#pill
+		class="max-w-full"
+		[class.invisible]="hidden"
+		[class.absolute]="hidden"
+		[class.left-0]="hidden"
+		[class.top-0]="hidden"
+		[attr.aria-hidden]="hidden || null"
+	>
+		<button
+			type="button"
+			class="inline-flex max-w-full h-[44px] items-center gap-2 px-4 rounded-full border text-sm font-medium cursor-pointer transition-colors hover:border-(color:--tag-color) hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+			[class]="chosen ? 'border-(color:--tag-color) bg-(color:--tag-color)/20 text-fg' : 'border-line-hover bg-transparent text-fg-secondary'"
+			[style.--tag-color]="colorOf(tag.color)"
+			[attr.aria-pressed]="chosen"
+			[attr.aria-label]="pillLabel(tag)"
+			(click)="picked.emit(tag.tag)"
+		>
+			<app-tag-icon
+				class="text-base shrink-0"
+				[icon]="tag.icon"
+				[color]="tag.color"
+			/>
+			<span class="truncate">{{ tag.tag }}</span>
+			<span class="text-xs text-fg-muted tabular-nums"
+				>{{ tag.usageCount }}</span
+			>
+			@if (favorites().has(tag.tag)) {
+			<span
+				aria-hidden="true"
+				class="material-icons text-sm text-fg-muted"
+				title="On your profile"
+				>star</span
+			>
+			}
+		</button>
+	</li>
+	}
+</ul>
+@if (overflows()) {
+<button
+	uiButton
+	variant="link"
+	type="button"
+	class="mt-3"
+	aria-controls="tag-picker-list"
+	[attr.aria-expanded]="expanded()"
+	(click)="toggleExpanded()"
+>
+	{{ expanded() ? 'Show less' : 'Show all' }}
+</button>
+} }
