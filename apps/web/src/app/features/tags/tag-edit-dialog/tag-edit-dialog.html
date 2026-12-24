@@ -1,0 +1,79 @@
+@let name = form.name(); @let description = form.description();
+<ui-dialog
+	eyebrow="Tags"
+	icon="edit"
+	heading="Edit tag"
+	subheading="Changes apply to every game with this tag."
+	size="sm"
+	[dismissible]="!saving()"
+	(closed)="close()"
+>
+	<form id="tag-edit-form" novalidate (submit)="submit($event)">
+		<div uiFormField class="mb-4">
+			<label uiLabel uiFieldLabel for="tag-edit-name">Name</label>
+			<input
+				uiInput
+				id="tag-edit-name"
+				type="text"
+				autocomplete="off"
+				[formField]="form.name"
+				[attr.aria-invalid]="name.touched() && name.invalid()"
+			/>
+			@if (name.touched() && name.invalid()) {
+			<ui-field-error uiDescription
+				>{{ name.errors()[0]?.message }}</ui-field-error
+			>
+			}
+		</div>
+
+		<div uiFormField>
+			<label uiLabel uiFieldLabel for="tag-edit-description"
+				>Description <ui-field-optional
+			/></label>
+			<input
+				uiInput
+				id="tag-edit-description"
+				type="text"
+				autocomplete="off"
+				placeholder="When to reach for it"
+				[formField]="form.description"
+				[attr.aria-invalid]="description.touched() && description.invalid()"
+			/>
+			@if (description.touched() && description.invalid()) {
+			<ui-field-error uiDescription
+				>{{ description.errors()[0]?.message }}</ui-field-error
+			>
+			}
+		</div>
+
+		<app-appearance-picker
+			class="mt-4"
+			[defaultIcon]="defaultIcon"
+			[icon]="draft().icon"
+			[color]="draft().color"
+			(iconChange)="setIcon($event)"
+			(colorChange)="setColor($event)"
+		/>
+	</form>
+
+	<ng-container dialogFooter>
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			[disabled]="saving()"
+			(click)="close()"
+		>
+			Cancel
+		</button>
+		<button
+			uiButton
+			variant="primary"
+			type="submit"
+			form="tag-edit-form"
+			[disabled]="saving()"
+		>
+			{{ saving() ? "Saving…" : "Save" }}
+		</button>
+	</ng-container>
+</ui-dialog>
