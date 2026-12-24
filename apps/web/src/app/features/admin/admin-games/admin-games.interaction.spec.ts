@@ -120,7 +120,7 @@ describe("AdminGames interaction", () => {
 		(isPreview ? previewQueries : gamesQueries).push(
 			new URLSearchParams(params.toString())
 		);
-		if (nextGamesFailure) {
+		if (nextGamesFailure && !isPreview) {
 			const response = nextGamesFailure;
 			nextGamesFailure = null;
 			return response;
