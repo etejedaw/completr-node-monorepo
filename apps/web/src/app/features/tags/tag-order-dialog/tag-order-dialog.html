@@ -1,0 +1,72 @@
+<ui-dialog
+	eyebrow="Tags"
+	icon="swap_vert"
+	heading="Order profile tags"
+	subheading="This is the order they show in on your public profile. Changes apply as you move them."
+	size="sm"
+	(closed)="closed.emit()"
+>
+	@if (tags().length === 0) {
+	<p class="m-0 text-sm text-fg-muted">You have no favorite tags.</p>
+	}
+	<ol #list class="list-none m-0 p-0 divide-y divide-line">
+		@for (item of tags(); track item.tag; let i = $index, first = $first,
+		last = $last) {
+		<li class="flex items-center gap-[8px] py-1">
+			<span
+				aria-hidden="true"
+				class="w-5 shrink-0 text-center text-xs font-semibold text-fg-muted tabular-nums"
+				>{{ i + 1 }}</span
+			>
+			<span
+				class="min-w-0 flex-1 inline-flex items-center gap-1 text-sm font-medium text-fg"
+			>
+				<app-tag-icon
+					class="text-sm"
+					[icon]="item.icon"
+					[color]="item.color"
+				/>
+				<span class="truncate">{{ item.tag }}</span>
+			</span>
+			<button
+				uiIconButton
+				type="button"
+				class="shrink-0 tap:min-h-[44px] tap:min-w-[44px]"
+				[attr.aria-label]="'Move ' + item.tag + ' up'"
+				[disabled]="first ? 'soft' : false"
+				title="Move up"
+				(click)="move($event, i, -1)"
+			>
+				<span aria-hidden="true" class="material-icons text-lg"
+					>keyboard_arrow_up</span
+				>
+			</button>
+			<button
+				uiIconButton
+				type="button"
+				class="shrink-0 tap:min-h-[44px] tap:min-w-[44px]"
+				[attr.aria-label]="'Move ' + item.tag + ' down'"
+				[disabled]="last ? 'soft' : false"
+				title="Move down"
+				(click)="move($event, i, 1)"
+			>
+				<span aria-hidden="true" class="material-icons text-lg"
+					>keyboard_arrow_down</span
+				>
+			</button>
+		</li>
+		}
+	</ol>
+	<p class="sr-only" role="status">{{ announcement() }}</p>
+
+	<ng-container dialogFooter>
+		<button
+			uiButton
+			variant="primary"
+			type="button"
+			(click)="closed.emit()"
+		>
+			Done
+		</button>
+	</ng-container>
+</ui-dialog>
