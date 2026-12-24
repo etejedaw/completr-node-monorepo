@@ -18,17 +18,48 @@ import {
 import userEvent from "@testing-library/user-event";
 
 import { environment } from "../../../../../environments/environment";
-import { type CommunityTag } from "../../../../core/services/mood-tags.model";
+import {
+	type CommunityTag,
+	type UserTag
+} from "../../../../core/services/mood-tags.model";
 import { ToastService } from "../../../../core/services/toast";
+import { tagCode } from "../../../../shared/utils/tag-code";
 import { GameTags } from "./game-tags";
 
 const api = environment.apiUrl;
 
 const POPULAR = [
-	{ tag: "co-op", games: 12, players: 30 },
-	{ tag: "relaxing", games: 8, players: 20 },
-	{ tag: "chill", games: 3, players: 6 }
+	{ tag: "co-op", code: "co-op", games: 12, players: 30 },
+	{ tag: "relaxing", code: "relaxing", games: 8, players: 20 },
+	{ tag: "chill", code: "chill", games: 3, players: 6 }
 ];
+
+function communityTag(
+	tag: string,
+	players: number,
+	mine = false
+): CommunityTag {
+	return {
+		tag,
+		code: tagCode(tag),
+		players,
+		mine,
+		myTags: mine ? [tag] : [],
+		myVersion: mine ? tag : null
+	};
+}
+
+function ownTag(tag: string, usageCount: number): UserTag {
+	return {
+		tag,
+		code: tagCode(tag),
+		usageCount,
+		description: null,
+		favoriteOrder: null,
+		icon: "bolt",
+		color: "rose"
+	};
+}
 
 describe("GameTags interaction", () => {
 	let httpTesting: HttpTestingController;
@@ -40,6 +71,9 @@ describe("GameTags interaction", () => {
 	let holdPuts: boolean;
 	let failNextPut: number | null;
 	let searches: string[];
+	let myTags: UserTag[];
+	let failMyTags: boolean;
+	let failCommunity: boolean;
 	let toast: {
 		error: ReturnType<typeof vi.fn<(message: string) => void>>;
 		success: ReturnType<typeof vi.fn<(message: string) => void>>;
@@ -79,6 +113,13 @@ describe("GameTags interaction", () => {
 			}
 			return answerPut(req);
 		}
+		if (method === "GET" && url === `${api}/users/me/mood-tags`) {
+			if (failMyTags)
+				return req.flush(null, { status: 500, statusText: "Error" });
+			return req.flush({ data: { tags: myTags } });
+		}
+		if (failCommunity && url.startsWith(`${api}/tags/`))
+			return req.flush(null, { status: 500, statusText: "Error" });
 		if (url === `${api}/tags/popular`)
 			return req.flush({ data: { tags: POPULAR } });
 		if (url === `${api}/tags/search`) {
@@ -148,18 +189,26 @@ describe("GameTags interaction", () => {
 		within(
 			screen.getByRole("list", { name: "Tags on this game" })
 		).getByRole("button", { name });
+	const options = (group: string) =>
+		within(screen.getByRole("group", { name: group }))
+			.getAllByRole("option")
+			.map(option =>
+				Array.from(option.children)
+					.map(part => part.textContent?.trim())
+					.join(" ")
+			);
 	const field = () =>
 		screen.getByRole("combobox", { name: "Add a tag" }) as HTMLInputElement;
 
 	beforeEach(() => {
 		communityByGame = {
 			g1: [
-				{ tag: "relaxing", players: 4, mine: false },
-				{ tag: "short", players: 3, mine: false },
-				{ tag: "cozy", players: 2, mine: true },
-				{ tag: "podcast game", players: 1, mine: true }
+				communityTag("relaxing", 4),
+				communityTag("short", 3),
+				communityTag("cozy", 2, true),
+				communityTag("podcast game", 1, true)
 			],
-			g2: [{ tag: "brutal", players: 6, mine: false }]
+			g2: [communityTag("brutal", 6)]
 		};
 		mineByGame = { g1: ["cozy", "podcast game"], g2: [] };
 		putBodies = [];
@@ -167,6 +216,9 @@ describe("GameTags interaction", () => {
 		holdPuts = false;
 		failNextPut = null;
 		searches = [];
+		myTags = [];
+		failMyTags = false;
+		failCommunity = false;
 		toast = { error: vi.fn(), success: vi.fn() };
 	});
 
@@ -191,7 +243,7 @@ describe("GameTags interaction", () => {
 		);
 		expect(
 			screen.getByRole("link", { name: "Games tagged podcast game" })
-		).toHaveAttribute("href", "/tags/podcast%20game");
+		).toHaveAttribute("href", "/tags/podcast-game");
 		expect(screen.getByText("2/10")).toBeInTheDocument();
 	});
 
@@ -310,18 +362,14 @@ describe("GameTags interaction", () => {
 		await user.click(field());
 		await untilVisible(() =>
 			expect(
-				screen.getByRole("listbox", { name: "Popular tags" })
+				screen.getByRole("group", { name: "Popular tags" })
 			).toBeInTheDocument()
 		);
-		const listbox = screen.getByRole("listbox", { name: "Popular tags" });
-		expect(
-			within(listbox)
-				.getAllByRole("option")
-				.map(option => option.textContent?.replace(/\s+/g, " ").trim())
-		).toEqual([
-			expect.stringContaining("co-op 12 games"),
-			expect.stringContaining("relaxing 8 games"),
-			expect.stringContaining("chill 3 games")
+		const listbox = screen.getByRole("group", { name: "Popular tags" });
+		expect(options("Popular tags")).toEqual([
+			"group co-op 12 games",
+			"group relaxing 8 games",
+			"group chill 3 games"
 		]);
 
 		await user.click(
@@ -411,6 +459,125 @@ describe("GameTags interaction", () => {
 		]);
 	});
 
+	it("suggests my most used tags first, with their look, and then the popular ones I don't have", async () => {
+		const user = userEvent.setup();
+		myTags = [ownTag("co-op 🎮", 9), ownTag("cozy", 4), ownTag("solo", 0)];
+		await renderTags();
+
+		await user.click(field());
+		await untilVisible(() =>
+			expect(options("Popular tags")).toHaveLength(2)
+		);
+
+		expect(options("Your tags")).toEqual([
+			"bolt co-op 🎮 9 games",
+			"bolt solo 0 games"
+		]);
+		expect(options("Popular tags")).toEqual([
+			"group relaxing 8 games",
+			"group chill 3 games"
+		]);
+		const icon = screen
+			.getByRole("option", { name: /co-op/ })
+			.querySelector("app-tag-icon") as HTMLElement;
+		expect(icon.style.color).toBe("var(--color-view-rose)");
+
+		await user.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+		await respond();
+		expect(putBodies.at(-1)?.tags).toEqual([
+			"cozy",
+			"podcast game",
+			"co-op 🎮"
+		]);
+	});
+
+	it("offers my version instead of a new variant whatever the accents, case or symbols I type", async () => {
+		myTags = [ownTag("relajación 🌙", 1)];
+		await renderTags();
+		fireEvent.focus(field());
+
+		for (const value of ["RELAJACIÓN", "relajacion!!", "Relajación 🌙"]) {
+			fireEvent.input(field(), { target: { value } });
+			await untilVisible(() =>
+				expect(options("Your tags")).toEqual([
+					"bolt relajación 🌙 1 game"
+				])
+			);
+			expect(
+				screen.queryByRole("option", { name: /^Add/ })
+			).not.toBeInTheDocument();
+		}
+	});
+
+	it("keeps suggesting my tags when the community search fails, and the other way around", async () => {
+		myTags = [ownTag("comfy", 3)];
+		failCommunity = true;
+		await renderTags();
+		fireEvent.focus(field());
+		fireEvent.input(field(), { target: { value: "com" } });
+
+		await untilVisible(() =>
+			expect(options("Your tags")).toEqual(["bolt comfy 3 games"])
+		);
+
+		fireEvent.blur(field());
+		failCommunity = false;
+		failMyTags = true;
+		fireEvent.focus(field());
+		fireEvent.input(field(), { target: { value: "chil" } });
+		await untilVisible(() =>
+			expect(options("Community tags")).toEqual(["group chill 3 games"])
+		);
+	});
+
+	it("does not offer to add punctuation and explains why", async () => {
+		await renderTags();
+		fireEvent.focus(field());
+
+		fireEvent.input(field(), { target: { value: "..." } });
+		fireEvent.keyDown(field(), { key: "Enter" });
+		await respond();
+
+		expect(field()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("Use at least one letter, number or emoji.")
+		).toBeInTheDocument();
+		expect(putBodies).toEqual([]);
+	});
+
+	it("votes with the version I already use and removes every version of mine at once", async () => {
+		const user = userEvent.setup();
+		communityByGame["g1"] = [
+			{ ...communityTag("cine", 4), myVersion: "cine 🚬🗿" },
+			{
+				...communityTag("pixel art", 2, true),
+				myTags: ["pixel art", "pixel-art"]
+			}
+		];
+		await renderTags();
+		expect(screen.getByText("2/10")).toBeInTheDocument();
+
+		await user.click(chip("cine, 4 players"));
+		await respond();
+
+		expect(putBodies.at(-1)?.tags).toEqual([
+			"pixel art",
+			"pixel-art",
+			"cine 🚬🗿"
+		]);
+		expect(chip("cine 🚬🗿, 5 players")).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
+		expect(
+			screen.getByRole("link", { name: "Games tagged cine 🚬🗿" })
+		).toHaveAttribute("href", "/tags/cine");
+
+		await user.dblClick(chip("pixel art, 2 players"));
+		await respond();
+		expect(chip("pixel art, 1 player")).toBeInTheDocument();
+	});
+
 	it("does nothing on Enter with an empty field and the list closed", async () => {
 		await renderTags();
 		fireEvent.focus(field());
@@ -439,15 +606,10 @@ describe("GameTags interaction", () => {
 
 	it("stops adding at 10 tags on a game but still lets me remove one", async () => {
 		const user = userEvent.setup();
-		const mine = Array.from({ length: 10 }, (_, i) => ({
-			tag: `mine ${i}`,
-			players: 1,
-			mine: true
-		}));
-		communityByGame["g1"] = [
-			{ tag: "relaxing", players: 4, mine: false },
-			...mine
-		];
+		const mine = Array.from({ length: 10 }, (_, i) =>
+			communityTag(`mine ${i}`, 1, true)
+		);
+		communityByGame["g1"] = [communityTag("relaxing", 4), ...mine];
 		await renderTags();
 
 		expect(chip("relaxing, 4 players")).toBeDisabled();
@@ -466,7 +628,7 @@ describe("GameTags interaction", () => {
 	});
 
 	it("shows visitors the tags as links only, without voting or a field", async () => {
-		communityByGame["g1"] = [{ tag: "relaxing", players: 4, mine: false }];
+		communityByGame["g1"] = [communityTag("relaxing", 4)];
 		await renderTags({ readonly: true });
 
 		expect(

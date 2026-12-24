@@ -21,48 +21,65 @@ import {
 } from "rxjs";
 
 import { MoodTagsService } from "../../../../core/services/mood-tags";
-import { type PopularTag } from "../../../../core/services/mood-tags.model";
+import {
+	type PopularTag,
+	type UserTag
+} from "../../../../core/services/mood-tags.model";
+import { TagIcon } from "../../../../shared/components/tag-icon/tag-icon";
 import {
 	MAX_TAG_LENGTH,
-	TAG_SEARCH_MAX_LENGTH
+	TAG_SEARCH_MAX_LENGTH,
+	UNREADABLE_TAG_MESSAGE
 } from "../../../../shared/constants/mood-tags";
 import { UiEyebrow, UiFieldError, UiInput } from "../../../../shared/ui";
 import { normalizeTag } from "../../../../shared/utils/normalize-tag";
+import {
+	hasTagCode,
+	isReadableTag,
+	tagCode
+} from "../../../../shared/utils/tag-code";
+import { type CodedTag } from "../../../../shared/utils/tag-code.model";
+import {
+	buildGameTagSuggestions,
+	groupGameTagSuggestions
+} from "./game-tag-suggestions";
 import {
 	type GameTagSearchResult,
 	type GameTagSuggestion
 } from "./game-tags.model";
 
 const TAG_SEARCH_DEBOUNCE_MS = 250;
-const SUGGESTIONS_SHOWN = 8;
 const POPULAR_TAGS_REQUESTED = 20;
 
 let nextInputId = 0;
 
 @Component({
 	selector: "app-game-tag-input",
-	imports: [UiEyebrow, UiFieldError, UiInput],
+	imports: [TagIcon, UiEyebrow, UiFieldError, UiInput],
 	templateUrl: "./game-tag-input.html",
 	host: { class: "block" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameTagInput {
-	readonly taken = input<readonly string[]>([]);
+	readonly taken = input<readonly CodedTag[]>([]);
 	readonly disabled = input(false);
-	readonly tagPicked = output<string>();
+	readonly tagPicked = output<CodedTag>();
 
 	private readonly moodTagsService = inject(MoodTagsService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly searches = new Subject<string>();
 	private popularRequested = false;
+	private myTagsRequested = false;
 
 	protected readonly inputId = `game-tag-input-${nextInputId++}`;
 	protected readonly listboxId = `${this.inputId}-listbox`;
 	protected readonly errorId = `${this.inputId}-error`;
 	protected readonly maxLength = MAX_TAG_LENGTH;
+	protected readonly unreadableMessage = UNREADABLE_TAG_MESSAGE;
 	protected readonly query = signal("");
 	protected readonly open = signal(false);
 	private readonly popular = signal<PopularTag[]>([]);
+	private readonly myTags = signal<UserTag[]>([]);
 	private readonly searchResult = signal<GameTagSearchResult | null>(null);
 
 	protected readonly normalizedQuery = computed(() =>
@@ -71,35 +88,44 @@ export class GameTagInput {
 	protected readonly tooLong = computed(
 		() => this.normalizedQuery().length > MAX_TAG_LENGTH
 	);
-	protected readonly alreadyTagged = computed(() =>
-		this.taken().includes(this.normalizedQuery())
+	protected readonly unreadable = computed(
+		() =>
+			this.normalizedQuery().length > 0 &&
+			!isReadableTag(this.normalizedQuery())
 	);
-
-	protected readonly suggestions = computed<GameTagSuggestion[]>(() => {
+	protected readonly invalid = computed(
+		() => this.tooLong() || this.unreadable()
+	);
+	protected readonly alreadyTagged = computed(() => {
 		const query = this.normalizedQuery();
-		const taken = new Set(this.taken());
-		if (!query)
-			return this.popular()
-				.filter(item => !taken.has(item.tag))
-				.slice(0, SUGGESTIONS_SHOWN)
-				.map(item => ({
-					tag: item.tag,
-					games: item.games,
-					isNew: false
-				}));
-		if (this.tooLong()) return [];
-		const result = this.searchResult();
-		const found = result?.query === query ? result.tags : [];
-		const matches = found
-			.filter(item => !taken.has(item.tag))
-			.slice(0, SUGGESTIONS_SHOWN)
-			.map(item => ({ tag: item.tag, games: item.games, isNew: false }));
-		const exists =
-			taken.has(query) || found.some(item => item.tag === query);
-		return exists
-			? matches
-			: [{ tag: query, games: null, isNew: true }, ...matches];
+		if (!query) return null;
+		const code = tagCode(query);
+		return this.taken().find(item => hasTagCode(item, code)) ?? null;
 	});
+
+	private readonly communityTags = computed(() => {
+		const result = this.searchResult();
+		const found =
+			result?.query === this.normalizedQuery() ? result.tags : [];
+		return [...found, ...this.popular()];
+	});
+
+	protected readonly suggestions = computed(() =>
+		this.tooLong()
+			? []
+			: buildGameTagSuggestions(
+					this.normalizedQuery(),
+					this.taken(),
+					this.myTags(),
+					this.communityTags()
+				)
+	);
+	protected readonly suggestionGroups = computed(() =>
+		groupGameTagSuggestions(
+			this.suggestions(),
+			this.normalizedQuery() ? "Community tags" : "Popular tags"
+		)
+	);
 
 	protected readonly activeIndex = linkedSignal({
 		source: this.suggestions,
@@ -112,10 +138,6 @@ export class GameTagInput {
 
 	protected readonly activeOptionId = computed(() =>
 		this.listOpen() ? this.optionId(this.activeIndex()) : null
-	);
-
-	protected readonly listLabel = computed(() =>
-		this.normalizedQuery() ? "Tag suggestions" : "Popular tags"
 	);
 
 	constructor() {
@@ -147,6 +169,7 @@ export class GameTagInput {
 	protected onFocus() {
 		this.open.set(true);
 		this.loadPopular();
+		this.loadMyTags();
 	}
 
 	protected onBlur() {
@@ -176,7 +199,7 @@ export class GameTagInput {
 				event.preventDefault();
 				const suggestion = this.listOpen()
 					? this.suggestions()[this.activeIndex()]
-					: this.suggestions().find(item => item.isNew);
+					: this.suggestions().find(item => item.kind === "new");
 				if (suggestion) this.pick(suggestion);
 				break;
 			}
@@ -189,8 +212,10 @@ export class GameTagInput {
 	}
 
 	protected pick(suggestion: GameTagSuggestion) {
-		if (this.disabled() || this.taken().includes(suggestion.tag)) return;
-		this.tagPicked.emit(suggestion.tag);
+		const { tag, code } = suggestion;
+		if (this.disabled() || this.taken().some(item => item.code === code))
+			return;
+		this.tagPicked.emit({ tag, code });
 		this.query.set("");
 		this.searches.next("");
 		this.open.set(false);
@@ -215,5 +240,20 @@ export class GameTagInput {
 				takeUntilDestroyed(this.destroyRef)
 			)
 			.subscribe(tags => this.popular.set(tags));
+	}
+
+	private loadMyTags() {
+		if (this.myTagsRequested) return;
+		this.myTagsRequested = true;
+		this.moodTagsService
+			.getMyTags()
+			.pipe(
+				catchError(() => {
+					this.myTagsRequested = false;
+					return of([]);
+				}),
+				takeUntilDestroyed(this.destroyRef)
+			)
+			.subscribe(tags => this.myTags.set(tags));
 	}
 }
