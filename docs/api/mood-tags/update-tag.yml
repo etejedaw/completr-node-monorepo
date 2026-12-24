@@ -64,11 +64,11 @@ docs: |-
 
     ```json
     {
-      "data": { "tag": "cozy" }
+      "data": { "tag": "cozy", "code": "cozy" }
     }
     ```
 
-    Returns the final (normalized) tag name. Re-fetch `GET /users/me/mood-tags` to read the
+    Returns the final tag name and its `code`. Re-fetch `GET /users/me/mood-tags` to read the
     updated row.
 
     A renamed favorite keeps its position among the favorites. When it is merged into a tag that already exists, the merged tag keeps the earlier of the two positions and the remaining favorites close the gap.
@@ -77,6 +77,7 @@ docs: |-
 
     | Status | Type                       | Reason                                              |
     |--------|----------------------------|-----------------------------------------------------|
+    | 422    | `MOOD_TAGS_UNREADABLE_TAG` | A new tag has no letter, number or emoji (`...`, `/`, `!!!`) |
     | 404    | `MOOD_TAGS_TAG_NOT_FOUND`  | The original tag does not exist for the user        |
     | 422    | `COMMON_SCHEMA_INVALID`    | Body validation failed (no field sent, icon or color outside the allowed values)|
     | 422    | `MOOD_TAGS_INVALID_TAG`    | newTag is empty after normalization or too long     |

@@ -20,7 +20,7 @@ docs: |-
 
     Returns the community tags of a game. The tags every user assigns to their games count as anonymous votes: a tag is public on a game once at least 2 distinct players with an active account use it. Computed on every read.
 
-    Public tags come first, top 10 by `players` (descending) then `tag` (ascending). With a session, the requester's own tags on the game are flagged `mine: true`, and those that are not among the public ones (not public yet, or outside the top 10) are appended after them in the same order. The response never says who used a tag.
+    Public tags come first, top 10 by `players` (descending) then `code` (ascending). Players are counted once per `code`, whatever version of the tag they wrote. With a session, the requester's own tags on the game are flagged `mine: true`, and those that are not among the public ones (not public yet, or outside the top 10) are appended after them in the same order. The response never says who used a tag.
 
     **Authentication:** Optional (used to compute `mine`).
     **Rate Limit:** public limiter.
@@ -37,15 +37,17 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "players": 4, "mine": true },
-          { "tag": "co-op", "players": 2, "mine": false },
-          { "tag": "para la tarde", "players": 1, "mine": true }
+          { "tag": "relajante 🌙", "code": "relajante", "players": 4, "mine": true, "myTags": ["relajante 🌙"], "myVersion": "relajante 🌙" },
+          { "tag": "co-op", "code": "co-op", "players": 2, "mine": false, "myTags": [], "myVersion": "co op" },
+          { "tag": "para la tarde", "code": "para-la-tarde", "players": 1, "mine": true, "myTags": ["para la tarde"], "myVersion": "para la tarde" }
         ]
       }
     }
     ```
 
-    Anonymous requests always get `mine: false` and only public tags. To add a community tag to your own game, send your current tags plus the new one to `PUT /users/me/games/:gameId/mood-tags`.
+    `tag` is the version the requester put on the game or, without one, the version most active players use. `myTags` lists the exact versions the requester has on this game and `myVersion` the one they use the most in their account for that `code` (`null` without one): vote with it instead of creating another variant.
+
+    Anonymous requests always get `mine: false`, no versions and only public tags. To add a community tag to your own game, send your current tags plus the new one to `PUT /users/me/games/:gameId/mood-tags`.
 
     ### Errors
 

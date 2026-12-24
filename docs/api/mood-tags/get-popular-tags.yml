@@ -20,7 +20,9 @@ docs: |-
 
     Returns the community tags that are public on at least one active game (used by at least 2 distinct players with an active account on that game). Computed on every read.
 
-    `games` is the number of active games where the tag is public; `players` is the number of distinct active players across those public tag and game pairs. Order: `games` descending, `players` descending, `tag` ascending.
+    `games` is the number of active games where the tag is public; `players` is the number of distinct active players across those public tag and game pairs. Order: `games` descending, `players` descending, `code` ascending.
+
+    Tags are grouped by `code`, so `cine` and `cine 🚬🗿` are one tag and a player who uses both counts once. `tag` is the version most active players use; with a tie, the shortest and then the first alphabetically.
 
     **Authentication:** Optional.
     **Rate Limit:** public limiter.
@@ -37,8 +39,8 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "games": 12, "players": 30 },
-          { "tag": "co-op", "games": 8, "players": 19 }
+          { "tag": "relajante", "code": "relajante", "games": 12, "players": 30 },
+          { "tag": "co-op", "code": "co-op", "games": 8, "players": 19 }
         ]
       }
     }

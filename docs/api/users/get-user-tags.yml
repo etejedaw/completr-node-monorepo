@@ -36,8 +36,8 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "icon": "bolt", "color": "rose" },
-          { "tag": "co-op", "icon": null, "color": null }
+          { "tag": "relajante", "code": "relajante", "icon": "bolt", "color": "rose" },
+          { "tag": "co-op", "code": "co-op", "icon": null, "color": null }
         ]
       }
     }

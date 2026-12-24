@@ -32,7 +32,7 @@ docs: |-
     tags for the game.
 
     Tags are normalized server-side: lowercased, trimmed, whitespace collapsed, diacritics
-    stripped. Duplicates after normalization are silently deduped. Each tag is capped at 40 chars.
+    stripped. Duplicates after normalization are silently deduped. Tags that were already on the game keep their row and date. Each tag is capped at 40 chars.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 100 requests per minute.
@@ -68,4 +68,5 @@ docs: |-
     | 404    | `MOOD_TAGS_GAME_NOT_FOUND` | Game id does not exist                 |
     | 422    | `COMMON_SCHEMA_INVALID`    | Body shape invalid (>10 tags, etc.)    |
     | 422    | `MOOD_TAGS_TOO_MANY`       | More than 10 distinct tags after normalization |
+    | 422    | `MOOD_TAGS_UNREADABLE_TAG` | A new tag has no letter, number or emoji (`...`, `/`, `!!!`) |
     | 402    | `MOOD_TAGS_LIMIT_REACHED`  | Free plan limit (25 distinct tags) reached by a new tag name; premium roles have no limit |

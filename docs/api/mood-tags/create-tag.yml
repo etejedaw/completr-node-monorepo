@@ -52,6 +52,7 @@ docs: |-
     {
       "data": {
         "tag": "podcast game",
+        "code": "podcast-game",
         "description": "Para jugar mientras escucho un podcast",
         "icon": "schedule",
         "color": "teal"
@@ -69,4 +70,5 @@ docs: |-
     |--------|--------------------------|-------------------------------------------|
     | 422    | `COMMON_SCHEMA_INVALID`  | Body validation failed (empty, too long, icon or color outside the allowed values) |
     | 422    | `MOOD_TAGS_INVALID_TAG`  | Tag empty after normalization or > 40 chars |
+    | 422    | `MOOD_TAGS_UNREADABLE_TAG` | A new tag has no letter, number or emoji (`...`, `/`, `!!!`) |
     | 402    | `MOOD_TAGS_LIMIT_REACHED`  | Free plan limit (25 distinct tags) reached by a new tag name; premium roles have no limit |

@@ -21,7 +21,7 @@ settings:
 docs: |-
     ## Search Community Tags
 
-    Same items and order as `GET /tags/popular`, restricted to tags whose text matches `search`. The match follows the shared text search of the API: case, accents and punctuation are ignored and every word of the search must appear in the tag (`co op` finds `co-op`). A search without letters or digits returns an empty list.
+    Same items and order as `GET /tags/popular`, restricted to tags whose `code` matches `search`; the tag with exactly the code of the search comes first. The match follows the shared text search of the API: case, accents and punctuation are ignored and every word of the search must appear in the tag (`co op` finds `co-op`). A search in another alphabet or with emojis only finds the tag with that exact code.
 
     **Authentication:** Optional.
     **Rate Limit:** public limiter.
@@ -39,7 +39,7 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "games": 12, "players": 30 }
+          { "tag": "relajante", "code": "relajante", "games": 12, "players": 30 }
         ]
       }
     }

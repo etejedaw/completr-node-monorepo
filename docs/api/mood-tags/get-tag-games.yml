@@ -5,9 +5,9 @@ info:
 
 http:
     method: GET
-    url: "{{BASE_URL}}/tags/:tag/games?limit=24&offset=0"
+    url: "{{BASE_URL}}/tags/:code/games?limit=24&offset=0"
     params:
-        - name: tag
+        - name: code
           value: relajante
           type: path
         - name: limit
@@ -24,7 +24,7 @@ settings:
 docs: |-
     ## Get Community Tag Games
 
-    Returns the active games where the tag is public (used by at least 2 distinct players with an active account), paginated. `:tag` is normalized like any mood tag (case, accents, spaces). Order: `players` descending, `title` ascending, `id` ascending.
+    Returns the active games where the tag is public (used by at least 2 distinct players with an active account), paginated. `:code` is the slug of the tag. Anything else is turned into its slug first, so a tag name or an old link (`pixel%20art`) opens the same page as `pixel-art`. `tag` is the version of the name most active players use; with a tie, the shortest and then the first alphabetically. Order: `players` descending, `title` ascending, `id` ascending.
 
     `ratio` is the same value the game detail shows (`null` without the Completr score or duration). `coverUrl` and `backgroundUrl` may be `null`. An unknown tag answers `total: 0` and `games: []`, not 404.
 
@@ -35,7 +35,7 @@ docs: |-
 
     | Param | Type   | Required | Description    |
     |-------|--------|----------|----------------|
-    | tag   | string | Yes      | 1 to 40 chars  |
+    | code  | string | Yes      | 1 to 680 chars |
 
     ### Query Parameters
 
@@ -50,6 +50,7 @@ docs: |-
     {
       "data": {
         "tag": "relajante",
+        "code": "relajante",
         "total": 12,
         "games": [
           {
@@ -70,4 +71,4 @@ docs: |-
 
     | Status | Type                    | Reason                                              |
     |--------|-------------------------|-----------------------------------------------------|
-    | 422    | `COMMON_SCHEMA_INVALID` | `tag` longer than 40 chars, or `limit`/`offset` out of range |
+    | 422    | `COMMON_SCHEMA_INVALID` | `code` longer than 680 chars, or `limit`/`offset` out of range |

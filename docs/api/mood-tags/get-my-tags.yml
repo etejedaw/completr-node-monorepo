@@ -27,9 +27,9 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "usageCount": 12, "description": "Para una sesión chill", "favoriteOrder": 0, "icon": "bolt", "color": "rose" },
-          { "tag": "corto", "usageCount": 7, "description": null, "favoriteOrder": null, "icon": null, "color": null },
-          { "tag": "podcast game", "usageCount": 3, "description": null, "favoriteOrder": 1, "icon": "schedule", "color": null }
+          { "tag": "relajante", "code": "relajante", "usageCount": 12, "description": "Para una sesión chill", "favoriteOrder": 0, "icon": "bolt", "color": "rose" },
+          { "tag": "corto", "code": "corto", "usageCount": 7, "description": null, "favoriteOrder": null, "icon": null, "color": null },
+          { "tag": "podcast game", "code": "podcast-game", "usageCount": 3, "description": null, "favoriteOrder": 1, "icon": "schedule", "color": null }
         ]
       }
     }
