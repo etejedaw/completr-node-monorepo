@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it, mock } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
 import { Op } from "sequelize";
 
+import { ActivityTag } from "../../src/activity/targets/activity-tag.model";
 import { Backlog } from "../../src/backlog/backlog.model";
 import { sequelize } from "../../src/database/sequelize.database";
 import { GameShelf } from "../../src/game-shelf/game-shelf.model";
@@ -420,6 +421,10 @@ void describe("moodTagsService.createTag", () => {
 });
 
 void describe("moodTagsService.renameTag", () => {
+	beforeEach(() => {
+		stub(ActivityTag, "findAll", async () => []);
+	});
+
 	afterEach(() => {
 		mock.restoreAll();
 	});
@@ -432,12 +437,12 @@ void describe("moodTagsService.renameTag", () => {
 		assert.equal(count.mock.callCount(), 0);
 	});
 
-	void it("rejects a blank old or new name and a new name over 40 characters", async () => {
+	void it("rejects a blank old or new name and a new name over 15 characters", async () => {
 		const blankNew = await captureRejection(
 			moodTagsService.renameTag("u", "cozy", " ")
 		);
 		const tooLong = await captureRejection(
-			moodTagsService.renameTag("u", "cozy", "a".repeat(41))
+			moodTagsService.renameTag("u", "cozy", "a".repeat(16))
 		);
 
 		assert.equal(
@@ -563,6 +568,10 @@ void describe("moodTagsService.renameTag", () => {
 });
 
 void describe("moodTagsService.deleteTag", () => {
+	beforeEach(() => {
+		stub(ActivityTag, "findAll", async () => []);
+	});
+
 	afterEach(() => {
 		mock.restoreAll();
 	});

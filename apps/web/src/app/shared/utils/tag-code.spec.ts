@@ -13,6 +13,7 @@ describe("tagCode", () => {
 		["100%", "100percent"],
 		["日本 東京", "日本-東京"],
 		["🎮/📺", "🎮-📺"],
+		["+++++++++++++++", "plus-plus-plus-plus-plus-plus-plus-plus"],
 		["...", "..."],
 		["   ", ""]
 	])("turns %j into %j like the API does", (tag, code) => {

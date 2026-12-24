@@ -32,7 +32,7 @@ docs: |-
     tags for the game.
 
     Tags are normalized server-side: lowercased, trimmed, whitespace collapsed, diacritics
-    stripped. Duplicates after normalization are silently deduped. Tags that were already on the game keep their row and date. Each tag is capped at 40 chars.
+    stripped. Duplicates after normalization are silently deduped. Tags that were already on the game keep their row and date. A new tag is capped at 15 chars; a longer one the user already had (up to 40) is still accepted.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 100 requests per minute.
@@ -47,7 +47,7 @@ docs: |-
 
     | Field | Type     | Required | Description                                          |
     |-------|----------|----------|------------------------------------------------------|
-    | tags  | string[] | Yes      | Up to 10 tags. Each 1–40 chars. Send `[]` to clear. |
+    | tags  | string[] | Yes      | Up to 10 tags. Each 1–15 chars (up to 40 if the user already had it). Send `[]` to clear. |
 
     ### Response (200)
 

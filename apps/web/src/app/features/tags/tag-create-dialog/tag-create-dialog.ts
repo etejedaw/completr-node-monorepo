@@ -15,6 +15,7 @@ import { isToastedByErrorInterceptor } from "../../../core/utils/toasted-error-s
 import { AppearancePicker } from "../../../shared/components/appearance-picker/appearance-picker";
 import {
 	DEFAULT_TAG_ICON,
+	MAX_NEW_TAG_LENGTH,
 	UNREADABLE_TAG_MESSAGE
 } from "../../../shared/constants/mood-tags";
 import {
@@ -31,7 +32,6 @@ import {
 } from "../../../shared/ui";
 import { isReadableTag } from "../../../shared/utils/tag-code";
 
-const TAG_NAME_MAX_LENGTH = 40;
 const TAG_DESCRIPTION_MAX_LENGTH = 255;
 
 @Component({
@@ -78,8 +78,8 @@ export class TagCreateDialog {
 				? null
 				: { kind: "unreadable", message: UNREADABLE_TAG_MESSAGE }
 		);
-		maxLength(path.name, TAG_NAME_MAX_LENGTH, {
-			message: `Use ${TAG_NAME_MAX_LENGTH} characters or fewer.`
+		maxLength(path.name, MAX_NEW_TAG_LENGTH, {
+			message: `Use ${MAX_NEW_TAG_LENGTH} characters or fewer.`
 		});
 		maxLength(path.description, TAG_DESCRIPTION_MAX_LENGTH, {
 			message: `Use ${TAG_DESCRIPTION_MAX_LENGTH} characters or fewer.`

@@ -19,6 +19,7 @@ import { TagIcon } from "../../../shared/components/tag-icon/tag-icon";
 import {
 	DEFAULT_TAG_ICON,
 	MAX_FAVORITE_TAGS,
+	MAX_NEW_TAG_LENGTH,
 	UNREADABLE_TAG_MESSAGE
 } from "../../../shared/constants/mood-tags";
 import {
@@ -46,7 +47,6 @@ const MOBILE_ACTIONS: readonly UiActionMenuItem[] = [
 	{ id: "delete", icon: "delete", label: "Delete", iconClass: "text-danger" }
 ];
 
-const TAG_NAME_MAX_LENGTH = 40;
 const TAG_DESCRIPTION_MAX_LENGTH = 255;
 
 let nextRowId = 0;
@@ -115,8 +115,8 @@ export class TagRow {
 				? null
 				: { kind: "unreadable", message: UNREADABLE_TAG_MESSAGE };
 		});
-		maxLength(path.name, TAG_NAME_MAX_LENGTH, {
-			message: `Use ${TAG_NAME_MAX_LENGTH} characters or fewer.`
+		maxLength(path.name, ({ value }) => this.nameLimit(value()), {
+			message: `Use ${MAX_NEW_TAG_LENGTH} characters or fewer.`
 		});
 		maxLength(path.description, TAG_DESCRIPTION_MAX_LENGTH, {
 			message: `Use ${TAG_DESCRIPTION_MAX_LENGTH} characters or fewer.`
@@ -188,5 +188,12 @@ export class TagRow {
 		this.draftIcon.set(this.tag().icon);
 		this.draftColor.set(supportedAppearanceColor(this.tag().color));
 		this.cancelled.emit();
+	}
+
+	private nameLimit(name: string) {
+		const savedName = this.tag().tag;
+		return name.trim() === savedName
+			? Math.max(MAX_NEW_TAG_LENGTH, name.length)
+			: MAX_NEW_TAG_LENGTH;
 	}
 }

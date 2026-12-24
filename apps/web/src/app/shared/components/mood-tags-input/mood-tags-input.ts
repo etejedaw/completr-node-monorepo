@@ -7,6 +7,7 @@ import {
 	signal
 } from "@angular/core";
 
+import { MAX_NEW_TAG_LENGTH } from "../../constants/mood-tags";
 import { UiIconButton } from "../../ui";
 import { normalizeTag } from "../../utils/normalize-tag";
 import { isReadableTag, tagCode } from "../../utils/tag-code";
@@ -30,6 +31,8 @@ export class MoodTagsInput {
 	protected readonly focused = signal(false);
 
 	protected readonly canAdd = computed(() => this.tags().length < this.max());
+
+	protected readonly maxLength = MAX_NEW_TAG_LENGTH;
 
 	protected readonly filteredSuggestions = computed(() => {
 		const draft = normalizeTag(this.draft());
@@ -71,8 +74,10 @@ export class MoodTagsInput {
 		const tag = normalizeTag(this.draft());
 		this.draft.set("");
 		if (!isReadableTag(tag)) return;
-		if (tag.length > 40) return;
-		this.add(this.existingVersionOf(tag));
+		const version = this.existingVersionOf(tag);
+		const isNew = !this.suggestions().includes(version);
+		if (isNew && version.length > MAX_NEW_TAG_LENGTH) return;
+		this.add(version);
 	}
 
 	protected pickSuggestion(tag: string) {

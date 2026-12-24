@@ -60,7 +60,7 @@ docs: |-
     | compilationGameId | uuid | No     | Compilation the game is played from              |
     | addToQueue   | boolean | No      | Append the new entry to Up Next. Requires status `not_started` |
     | addToShelf   | boolean | No      | Add the game on `platformId` to the shelf. Skipped (no error) if that game is already on the shelf on that platform |
-    | moodTags     | string[] | No     | Replaces the user's mood tags for the game (max 10, 1-40 chars each, normalized). `[]` clears them |
+    | moodTags     | string[] | No     | Replaces the user's mood tags for the game (max 10, 1-15 chars each, up to 40 if the user already had it, normalized). `[]` clears them |
     | review       | object | No       | `{ content?, rating? }`, at least one of them. Only with status `completed`, `abandoned` or `endless`. Skipped (no error) if the user already reviewed the game |
     | progressNote | string | No       | First progress note of the entry (1-500 chars, trimmed) |
 

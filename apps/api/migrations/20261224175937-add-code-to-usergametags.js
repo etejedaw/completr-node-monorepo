@@ -3,6 +3,8 @@
 const { QueryTypes } = require("sequelize");
 const slugify = require("slugify");
 
+const MAX_CODE_LENGTH = 40;
+
 function normalizeTag(input) {
 	return input
 		.normalize("NFD")
@@ -23,7 +25,11 @@ function toTagCode(rawTag) {
 		lower: true,
 		strict: true
 	});
-	return slug || words.trim().replace(/\s+/g, "-") || tag;
+	const code =
+		slug.length > MAX_CODE_LENGTH
+			? slug.slice(0, MAX_CODE_LENGTH).replace(/-$/, "")
+			: slug;
+	return code || words.trim().replace(/\s+/g, "-") || tag;
 }
 
 module.exports = {
@@ -31,7 +37,7 @@ module.exports = {
 		const { sequelize } = queryInterface;
 		await sequelize.transaction(async transaction => {
 			await sequelize.query(
-				`ALTER TABLE "UserGameTags" ADD COLUMN IF NOT EXISTS "code" VARCHAR(680);`,
+				`ALTER TABLE "UserGameTags" ADD COLUMN IF NOT EXISTS "code" VARCHAR(40);`,
 				{ transaction }
 			);
 

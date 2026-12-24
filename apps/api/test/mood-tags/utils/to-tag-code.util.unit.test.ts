@@ -6,6 +6,7 @@ import {
 	MAX_TAG_CODE_LENGTH,
 	MAX_TAG_LENGTH
 } from "../../../src/mood-tags/mood-tags.constants";
+import { normalizeTags } from "../../../src/mood-tags/utils/normalize-tag.util";
 import { toTagCode } from "../../../src/mood-tags/utils/to-tag-code.util";
 
 interface AddCodeMigration {
@@ -38,6 +39,12 @@ const CODE_BY_TAG = {
 	"...": "...",
 	"/": "/",
 	"!!!": "!!!"
+};
+
+const CODE_BY_LONG_TAG = {
+	"+++++++++++++++": "plus-plus-plus-plus-plus-plus-plus-plus",
+	"₸₸₸": "kazakhstani-tengekazakhstani-tengekazakh",
+	"##############": "sharp-sharp-sharp-sharp-sharp-sharp-shar"
 };
 
 function bmpAndEmojiCharacters() {
@@ -86,19 +93,25 @@ void describe("toTagCode", () => {
 		assert.equal(toTagCode("   "), "");
 	});
 
-	void it("fits in the column even when every character is spelled out", () => {
-		const longest = Math.max(
-			...bmpAndEmojiCharacters().map(
-				character =>
-					toTagCode(
-						character.repeat(
-							Math.floor(MAX_TAG_LENGTH / character.length)
-						)
-					).length
-			)
-		);
+	void it("cuts a long code at 40 characters without a trailing dash", () => {
+		for (const [tag, code] of Object.entries(CODE_BY_LONG_TAG)) {
+			assert.equal(toTagCode(tag), code, tag);
+			assert.ok(code.length <= MAX_TAG_CODE_LENGTH, tag);
+			assert.equal(toTagCode(code), code, code);
+		}
+	});
 
-		assert.ok(longest <= MAX_TAG_CODE_LENGTH, String(longest));
+	void it("fits in the column whatever character fills the tag", () => {
+		for (const character of bmpAndEmojiCharacters()) {
+			const [storedTag] = normalizeTags([
+				character.repeat(Math.floor(MAX_TAG_LENGTH / character.length))
+			]);
+			if (!storedTag) continue;
+			assert.ok(
+				toTagCode(storedTag).length <= MAX_TAG_CODE_LENGTH,
+				character
+			);
+		}
 	});
 });
 
@@ -106,6 +119,7 @@ void describe("add-code-to-usergametags migration", () => {
 	void it("fills existing rows with the same code the app writes", async () => {
 		const tags = [
 			...Object.keys(CODE_BY_TAG),
+			...Object.keys(CODE_BY_LONG_TAG),
 			...bmpAndEmojiCharacters().map(character => `a${character}b`)
 		];
 

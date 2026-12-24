@@ -101,10 +101,10 @@ describe("TagCreateDialog", () => {
 		await typist.click(screen.getByLabelText("Name"));
 		await typist.paste("x".repeat(60));
 
-		expect(screen.getByLabelText("Name")).toHaveValue("x".repeat(40));
+		expect(screen.getByLabelText("Name")).toHaveValue("x".repeat(15));
 		await typist.click(screen.getByRole("button", { name: "Create" }));
 		expect(createTag).toHaveBeenCalledWith({
-			tag: "x".repeat(40),
+			tag: "x".repeat(15),
 			description: null,
 			icon: null,
 			color: null

@@ -68,7 +68,7 @@ function ownTag(tag: string, players: number): GameTagBody {
 }
 
 function uniqueTag(label: string) {
-	return `${label}${randomUUID().replaceAll("-", "").slice(0, 8)}`;
+	return `${label.slice(0, 9)}${randomUUID().slice(0, 6)}`;
 }
 
 async function createVoters(count: number) {
@@ -194,7 +194,7 @@ void describe("GET /games/:gameId/tags", () => {
 		const game = await createGame();
 		const first = await createUserWithSession();
 		const second = await createUserWithSession();
-		const suffix = randomUUID().slice(0, 6);
+		const suffix = randomUUID().slice(0, 4);
 
 		await replaceGameTags(first.authorization, game.id, [
 			`Relajación ${suffix}`
@@ -239,14 +239,14 @@ void describe("GET /games/:gameId/tags", () => {
 		const voters = await createVoters(3);
 		const ids = voters.map(voter => voter.id);
 		const prefix = uniqueTag("mine");
-		const sharedByViewer = `${prefix} b-shared`;
-		const popular = `${prefix} a-popular`;
-		const privateOnly = `${prefix} c-solo`;
+		const sharedByViewer = `${prefix} b`;
+		const popular = `${prefix} a`;
+		const privateOnly = `${prefix} c`;
 		const crowded = Array.from(
 			{ length: 10 },
-			(_, index) => `${prefix} d-${index}`
+			(_, index) => `${prefix} d${index}`
 		);
-		const outsideTopTen = `${prefix} z-outside`;
+		const outsideTopTen = `${prefix} z`;
 
 		await vote(ids, game.id, [popular, ...crowded]);
 		await vote(ids.slice(0, 2), game.id, [sharedByViewer, outsideTopTen]);

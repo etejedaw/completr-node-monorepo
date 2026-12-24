@@ -14,7 +14,7 @@ import { createUser } from "../helpers/factories.helper";
 useTestDatabase();
 
 function uniqueTag(label: string) {
-	return `${label} ${randomUUID().replaceAll("-", "").slice(0, 8)}`;
+	return `${label.slice(0, 8).trim()} ${randomUUID().slice(0, 6)}`;
 }
 
 function tagsPath(username: string) {

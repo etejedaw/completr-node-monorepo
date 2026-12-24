@@ -589,15 +589,15 @@ describe("GameTags interaction", () => {
 		expect(putBodies).toEqual([]);
 	});
 
-	it("rejects a tag longer than 40 characters without offering to add it", async () => {
+	it("rejects a tag longer than 15 characters without offering to add it", async () => {
 		await renderTags();
 		fireEvent.focus(field());
 
-		fireEvent.input(field(), { target: { value: "x".repeat(41) } });
+		fireEvent.input(field(), { target: { value: "x".repeat(16) } });
 
 		expect(field()).toHaveAttribute("aria-invalid", "true");
 		expect(
-			screen.getByText("Use 40 characters or fewer.")
+			screen.getByText("Use 15 characters or fewer.")
 		).toBeInTheDocument();
 		fireEvent.keyDown(field(), { key: "Enter" });
 		await respond();

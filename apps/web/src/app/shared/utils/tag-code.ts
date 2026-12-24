@@ -1,3 +1,4 @@
+import { MAX_TAG_CODE_LENGTH } from "../constants/mood-tags";
 import { normalizeTag } from "./normalize-tag";
 import { type CodedTag } from "./tag-code.model";
 
@@ -20,6 +21,11 @@ const EDGE_DASHES = /^-|-$/g;
 const LETTER_NUMBER_EMOJI_OR_SPELLED_SYMBOL =
 	/[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{Sc}\u20E3+#%&<>|]/u;
 
+function fitInCode(slug: string) {
+	if (slug.length <= MAX_TAG_CODE_LENGTH) return slug;
+	return slug.slice(0, MAX_TAG_CODE_LENGTH).replace(/-$/, "");
+}
+
 export function tagCode(rawTag: string): string {
 	const tag = normalizeTag(rawTag);
 	const words = tag.replace(
@@ -31,7 +37,7 @@ export function tagCode(rawTag: string): string {
 		.replace(NOT_IN_SLUG, "")
 		.replace(SEPARATOR_RUNS, "-")
 		.replace(EDGE_DASHES, "");
-	return slug || words.trim().replace(/\s+/g, "-") || tag;
+	return fitInCode(slug) || words.trim().replace(/\s+/g, "-") || tag;
 }
 
 export function isReadableTag(rawTag: string): boolean {

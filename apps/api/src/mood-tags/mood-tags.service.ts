@@ -6,6 +6,10 @@ import {
 	type WhereOperators
 } from "sequelize";
 
+import {
+	deleteTagActivities,
+	renameTagActivities
+} from "../activity/services/tag-activities.service";
 import * as backlogService from "../backlog/backlog.service";
 import { CHRONOLOGICAL_ORDER } from "../common/constants/chronological-order.constants";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
@@ -23,6 +27,7 @@ import {
 	FREE_TAG_LIMIT,
 	GAME_COMMUNITY_TAGS_LIMIT,
 	MAX_FAVORITE_TAGS,
+	MAX_NEW_TAG_LENGTH,
 	MAX_TAG_DESCRIPTION_LENGTH,
 	MAX_TAG_LENGTH,
 	MAX_TAGS_PER_GAME
@@ -102,17 +107,21 @@ async function assertWithinTagLimit(
 		throw moodTagsServiceError.limitReachedError(FREE_TAG_LIMIT);
 }
 
-async function assertNewTagsAreReadable(
+async function assertNewTagsAreValid(
 	userId: string,
 	tags: readonly string[],
 	transaction: Transaction
 ) {
-	const unreadable = tags.filter(tag => !isReadableTag(tag));
-	if (unreadable.length === 0) return;
+	const suspects = tags.filter(
+		tag => tag.length > MAX_NEW_TAG_LENGTH || !isReadableTag(tag)
+	);
+	if (suspects.length === 0) return;
 	const existing = await findTagNamesByUser(userId, transaction);
-	const newUnreadable = unreadable.filter(tag => !existing.has(tag));
-	if (newUnreadable.length > 0)
-		throw moodTagsServiceError.unreadableTagError(newUnreadable);
+	const rejected = suspects.filter(tag => !existing.has(tag));
+	if (rejected.some(tag => tag.length > MAX_NEW_TAG_LENGTH))
+		throw moodTagsServiceError.invalidTagError("too long");
+	if (rejected.length > 0)
+		throw moodTagsServiceError.unreadableTagError(rejected);
 }
 
 async function writeGameTags(
@@ -164,7 +173,7 @@ export async function replaceTags(
 	const unlimited = await resolveUnlimitedTags(user);
 	const replaceUnderLock = async (activeTransaction: Transaction) => {
 		await lockUserTags(userId, activeTransaction);
-		await assertNewTagsAreReadable(userId, tags, activeTransaction);
+		await assertNewTagsAreValid(userId, tags, activeTransaction);
 		await assertWithinTagLimit(userId, tags, unlimited, activeTransaction);
 		return writeGameTags(userId, gameId, tags, activeTransaction);
 	};
@@ -316,7 +325,7 @@ export async function createTag(
 				created: false
 			};
 
-		await assertNewTagsAreReadable(userId, [tag], transaction);
+		await assertNewTagsAreValid(userId, [tag], transaction);
 		await assertWithinTagLimit(userId, [tag], unlimited, transaction);
 
 		await MoodTagMeta.create(
@@ -339,7 +348,7 @@ export async function updateTagDetails(
 
 	return sequelize.transaction(async transaction => {
 		await lockUserTags(userId, transaction);
-		await assertNewTagsAreReadable(userId, [tag], transaction);
+		await assertNewTagsAreValid(userId, [tag], transaction);
 		await assertWithinTagLimit(userId, [tag], unlimited, transaction);
 
 		const [meta] = await MoodTagMeta.upsert(
@@ -358,11 +367,12 @@ export async function renameTag(
 	const oldTag = normalizeTag(rawOldTag);
 	const newTag = normalizeTag(rawNewTag);
 	if (!oldTag || !newTag) throw moodTagsServiceError.invalidTagError("empty");
-	if (newTag.length > MAX_TAG_LENGTH)
-		throw moodTagsServiceError.invalidTagError("too long");
 	if (oldTag === newTag) return;
+	if (newTag.length > MAX_NEW_TAG_LENGTH)
+		throw moodTagsServiceError.invalidTagError("too long");
 	if (!isReadableTag(newTag))
 		throw moodTagsServiceError.unreadableTagError([newTag]);
+	const newCode = toTagCode(newTag);
 
 	const exists =
 		(await UserGameTag.count({ where: { userId, tag: oldTag } })) > 0 ||
@@ -382,7 +392,7 @@ export async function renameTag(
 					userId,
 					oldTag,
 					newTag,
-					newCode: toTagCode(newTag)
+					newCode
 				},
 				transaction
 			}
@@ -391,6 +401,12 @@ export async function renameTag(
 			where: { userId, tag: oldTag },
 			transaction
 		});
+		await renameTagActivities(
+			userId,
+			oldTag,
+			{ tag: newTag, code: newCode },
+			transaction
+		);
 
 		const existingMeta = await MoodTagMeta.findOne({
 			where: { userId, tag: oldTag },
@@ -456,6 +472,7 @@ export async function deleteTag(userId: string, rawTag: string) {
 	await sequelize.transaction(async transaction => {
 		await lockUserTags(userId, transaction);
 		await UserGameTag.destroy({ where: { userId, tag }, transaction });
+		await deleteTagActivities(userId, tag, transaction);
 		await MoodTagMeta.destroy({ where: { userId, tag }, transaction });
 		await compactFavoriteOrder(userId, transaction);
 	});

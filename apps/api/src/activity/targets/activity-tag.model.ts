@@ -30,7 +30,7 @@ ActivityTag.init(
 			allowNull: false
 		},
 		code: {
-			type: DataTypes.STRING,
+			type: DataTypes.STRING(40),
 			allowNull: false
 		}
 	},

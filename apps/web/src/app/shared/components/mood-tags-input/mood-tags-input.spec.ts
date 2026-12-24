@@ -85,7 +85,7 @@ describe("MoodTagsInput", () => {
 		press(fixture, "Enter");
 		type(fixture, "COZY");
 		press(fixture, "Enter");
-		type(fixture, "x".repeat(41));
+		type(fixture, "x".repeat(16));
 		press(fixture, "Enter");
 
 		expect(emitted).toEqual([]);
@@ -113,13 +113,23 @@ describe("MoodTagsInput", () => {
 		expect(emitted).toEqual([]);
 	});
 
-	it("accepts a tag of exactly 40 characters", () => {
+	it("accepts a tag of exactly 15 characters", () => {
 		const { fixture, emitted } = render();
 
-		type(fixture, "x".repeat(40));
+		type(fixture, "x".repeat(15));
 		press(fixture, "Enter");
 
-		expect(emitted).toEqual([["x".repeat(40)]]);
+		expect(emitted).toEqual([["x".repeat(15)]]);
+	});
+
+	it("still offers an old tag of mine longer than the limit", () => {
+		const oldTag = "games to play with friends";
+		const { fixture, emitted } = render({ suggestions: [oldTag] });
+
+		type(fixture, oldTag);
+		press(fixture, "Enter");
+
+		expect(emitted).toEqual([[oldTag]]);
 	});
 
 	it("hides the input when the maximum is reached", () => {

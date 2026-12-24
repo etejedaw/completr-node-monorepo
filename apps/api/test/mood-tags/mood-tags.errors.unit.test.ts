@@ -34,7 +34,7 @@ describeModuleErrors({
 			serviceCode: "MOOD_TAGS_INVALID_TAG",
 			module: "MoodTags Module",
 			code: "MOOD_TAGS_INVALID_TAG",
-			message: "Invalid mood tag value"
+			message: "A tag needs a name of 1 to 15 characters"
 		},
 		{
 			serviceCode: "MOOD_TAGS_UNREADABLE_TAG",

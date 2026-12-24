@@ -1,4 +1,5 @@
 import { DomainError } from "../../common/errors/domain-error";
+import { MAX_NEW_TAG_LENGTH } from "../mood-tags.constants";
 
 const MODULE_NAME = "MoodTags Module";
 
@@ -33,7 +34,7 @@ export function invalidTag(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,
 		"MOOD_TAGS_INVALID_TAG",
-		"Invalid mood tag value",
+		`A tag needs a name of 1 to ${MAX_NEW_TAG_LENGTH} characters`,
 		context
 	);
 }

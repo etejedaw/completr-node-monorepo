@@ -21,7 +21,7 @@ interface MyTagBody {
 }
 
 function uniqueTag(label: string) {
-	return `${label} ${randomUUID().replaceAll("-", "").slice(0, 8)}`;
+	return `${label.slice(0, 8).trim()} ${randomUUID().slice(0, 6)}`;
 }
 
 function putFavorites(authorization: string, tags: unknown) {
@@ -111,7 +111,7 @@ void describe("PUT /users/me/mood-tags/favorites", () => {
 
 	void it("normalizes the sent tags before matching them", async () => {
 		const owner = await createUserWithSession();
-		const suffix = randomUUID().slice(0, 6);
+		const suffix = randomUUID().slice(0, 4);
 		await tagGame(owner, [`Relajación ${suffix}`]);
 
 		const response = await putFavorites(owner.authorization, [

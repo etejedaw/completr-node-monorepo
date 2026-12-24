@@ -41,7 +41,7 @@ docs: |-
 
     | Field       | Type           | Required | Description                              |
     |-------------|----------------|----------|------------------------------------------|
-    | tag         | string         | Yes      | 1–40 chars. Will be normalized.          |
+    | tag         | string         | Yes      | 1–15 chars. Will be normalized.          |
     | description | string \| null | No       | Optional description (max 255 chars).    |
     | icon        | string \| null | No       | Icon of the tag. `null` or omitted leaves it without one. Same values as saved views: `bookmark`, `star`, `favorite`, `sports_esports`, `smartphone`, `computer`, `tv`, `emoji_events`, `flag`, `check_circle`, `schedule`, `bolt`, `local_fire_department`, `filter_alt`, `list`, `calendar_month`, `military_tech`, `rocket_launch`, `visibility` |
     | color       | string \| null | No       | Color token of the tag. `null` or omitted leaves it without one. Same values as saved views: `brand`, `sky`, `emerald`, `rose`, `purple`, `teal`, `slate` |
@@ -69,6 +69,6 @@ docs: |-
     | Status | Type                     | Reason                                    |
     |--------|--------------------------|-------------------------------------------|
     | 422    | `COMMON_SCHEMA_INVALID`  | Body validation failed (empty, too long, icon or color outside the allowed values) |
-    | 422    | `MOOD_TAGS_INVALID_TAG`  | Tag empty after normalization or > 40 chars |
+    | 422    | `MOOD_TAGS_INVALID_TAG`  | Tag empty after normalization or > 15 chars |
     | 422    | `MOOD_TAGS_UNREADABLE_TAG` | A new tag has no letter, number or emoji (`...`, `/`, `!!!`) |
     | 402    | `MOOD_TAGS_LIMIT_REACHED`  | Free plan limit (25 distinct tags) reached by a new tag name; premium roles have no limit |

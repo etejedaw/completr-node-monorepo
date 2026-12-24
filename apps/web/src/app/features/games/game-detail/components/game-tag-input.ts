@@ -27,7 +27,7 @@ import {
 } from "../../../../core/services/mood-tags.model";
 import { TagIcon } from "../../../../shared/components/tag-icon/tag-icon";
 import {
-	MAX_TAG_LENGTH,
+	MAX_NEW_TAG_LENGTH,
 	TAG_SEARCH_MAX_LENGTH,
 	UNREADABLE_TAG_MESSAGE
 } from "../../../../shared/constants/mood-tags";
@@ -74,7 +74,7 @@ export class GameTagInput {
 	protected readonly inputId = `game-tag-input-${nextInputId++}`;
 	protected readonly listboxId = `${this.inputId}-listbox`;
 	protected readonly errorId = `${this.inputId}-error`;
-	protected readonly maxLength = MAX_TAG_LENGTH;
+	protected readonly maxLength = MAX_NEW_TAG_LENGTH;
 	protected readonly unreadableMessage = UNREADABLE_TAG_MESSAGE;
 	protected readonly query = signal("");
 	protected readonly open = signal(false);
@@ -86,7 +86,7 @@ export class GameTagInput {
 		normalizeTag(this.query())
 	);
 	protected readonly tooLong = computed(
-		() => this.normalizedQuery().length > MAX_TAG_LENGTH
+		() => this.normalizedQuery().length > MAX_NEW_TAG_LENGTH
 	);
 	protected readonly unreadable = computed(
 		() =>

@@ -57,7 +57,14 @@ function seedTagNames(userId: string, count: number) {
 }
 
 function uniqueTag(label: string) {
-	return `${label} ${randomUUID().slice(0, 8)}`;
+	return `${label.slice(0, 8).trim()} ${randomUUID().slice(0, 6)}`;
+}
+
+function createTag(authorization: string, tag: string) {
+	return api()
+		.post(MY_TAGS_PATH)
+		.set("Authorization", authorization)
+		.send({ tag });
 }
 
 async function getOwnTags(authorization: string, names: string[]) {
@@ -500,6 +507,63 @@ void describe("Tag codes and punctuation tags", () => {
 				[["cozy", 0]]
 			);
 		});
+
+	void it("accepts a new name of 15 characters and rejects one of 16 everywhere it can be written", async () => {
+		const owner = await createUserWithSession();
+		const game = await createGame();
+		const longest = "x".repeat(15);
+		const tooLong = "x".repeat(16);
+		await createTag(owner.authorization, longest).expect(201);
+
+		const responses = [
+			await createTag(owner.authorization, tooLong),
+			await replaceGameTags(owner.authorization, game.id, [tooLong]),
+			await api()
+				.patch(`${MY_TAGS_PATH}/${longest}`)
+				.set("Authorization", owner.authorization)
+				.send({ newTag: tooLong })
+		];
+
+		for (const response of responses) {
+			assert.equal(response.status, 422);
+			assert.equal(response.body.type, "MOOD_TAGS_INVALID_TAG");
+		}
+		assert.deepEqual(
+			(await getMyTags(owner.authorization)).map(({ tag }) => tag),
+			[longest]
+		);
+	});
+
+	void it("lets the owner of an old long tag keep it, reuse it and shorten it", async () => {
+		const owner = await createUserWithSession();
+		const [game, another] = await Promise.all([createGame(), createGame()]);
+		const oldTag = "games to play with friends";
+		await createGameTags(owner.user.id, game.id, [oldTag]);
+
+		await replaceGameTags(owner.authorization, game.id, [
+			oldTag,
+			"cozy"
+		]).expect(200);
+		await replaceGameTags(owner.authorization, another.id, [oldTag]).expect(
+			200
+		);
+		await api()
+			.patch(`${MY_TAGS_PATH}/${encodeURIComponent(oldTag)}`)
+			.set("Authorization", owner.authorization)
+			.send({ newTag: "with friends" })
+			.expect(200);
+
+		assert.deepEqual(
+			(await getMyTags(owner.authorization)).map(entry => [
+				entry.tag,
+				entry.usageCount
+			]),
+			[
+				["with friends", 2],
+				["cozy", 1]
+			]
+		);
+	});
 
 	void it("lets the owner of an old punctuation tag keep saving the game", async () => {
 		const owner = await createUserWithSession();

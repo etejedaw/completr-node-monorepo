@@ -7,7 +7,7 @@ module.exports = {
 				id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 				"activityId" UUID NOT NULL UNIQUE REFERENCES "Activities"(id) ON DELETE CASCADE,
 				tag VARCHAR(40) NOT NULL,
-				code VARCHAR(255) NOT NULL,
+				code VARCHAR(40) NOT NULL,
 				"createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
 				"updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 			);

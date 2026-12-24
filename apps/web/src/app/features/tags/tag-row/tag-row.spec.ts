@@ -265,6 +265,23 @@ describe("TagRow appearance", () => {
 		).toBeInTheDocument();
 	});
 
+	it("keeps an old long name editable but caps a new one at 15 characters", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderEditing({
+			...cozy,
+			tag: "games to play with friends",
+			code: "games-to-play-with-friends"
+		});
+
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		expect(saved).toHaveBeenCalledTimes(1);
+
+		const name = screen.getByLabelText("Name");
+		await user.clear(name);
+		await user.type(name, "x".repeat(20));
+		expect(name).toHaveValue("x".repeat(15));
+	});
+
 	it("drops the unsaved icon and color when cancelled midway", async () => {
 		const user = userEvent.setup();
 		const { saved, cancelled, fixture } = await renderEditing({
