@@ -116,13 +116,22 @@ export async function findGamesByIds(ids: string[]) {
 	return Game.findAll({ where: { id: ids } });
 }
 
-export async function findActiveGamesWithRatioByIds(ids: string[]) {
-	if (ids.length === 0) return [];
+function findRatioSummaryGames(where: WhereOptions<Game>) {
 	return Game.findAll({
-		where: { id: ids, isActive: true },
+		where,
 		attributes: ["id", "code", "title", "coverUrl", "backgroundUrl"],
 		include: [{ association: "GameScores" }, { association: "GameTimes" }]
 	});
+}
+
+export async function findActiveGamesWithRatioByIds(ids: string[]) {
+	if (ids.length === 0) return [];
+	return findRatioSummaryGames({ id: ids, isActive: true });
+}
+
+export async function findGamesWithRatioByIds(ids: string[]) {
+	if (ids.length === 0) return [];
+	return findRatioSummaryGames({ id: ids });
 }
 
 export async function findGameRecordById(id: string) {

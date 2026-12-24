@@ -96,6 +96,7 @@ export {
 	findGamesByFranchiseId,
 	findGamesByGenreCode,
 	findGamesByIds,
+	findGamesWithRatioByIds,
 	findLatestReviewed,
 	searchGamesLocal
 } from "./services/games-search.service";
