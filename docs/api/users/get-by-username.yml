@@ -25,7 +25,7 @@ docs: |-
 
     When the authenticated requester is the same as the requested user (self view), all data is returned regardless of visibility flags.
 
-    Per-section visibility (`backlogVisibility`, `listVisibility`, `feedVisibility`) gates whether the backlog/lists/activity blocks are populated for non-self viewers. `recentActivity` leaves out `game_platinumed` events when the viewer cannot see the platinums (`platinumVisibility`).
+    Per-section visibility (`backlogVisibility`, `listVisibility`, `feedVisibility`) gates whether the backlog/lists/activity blocks are populated for non-self viewers. `recentActivity` leaves out `game_platinumed` events when the viewer cannot see the platinums (`platinumVisibility`), and `games_tagged` events when the viewer cannot see the tags (`tagVisibility`) or every tagged game is only private in the owner's library. The `target` of `games_tagged` is described in `GET /feed`.
 
     **Authentication:** Optional (used to detect self, mutual follow, etc.).
     **Rate Limit:** 100 requests per minute.

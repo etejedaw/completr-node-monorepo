@@ -72,6 +72,29 @@ docs: |-
 
     Activities that point at a list are hidden once that list is no longer public, so a list made private disappears from other people's feeds. Your own feed still shows your own.
 
+    `games_tagged` groups the games that got the same tag within 60 minutes. Its `target` describes the tag instead of one game:
+
+    ```json
+    {
+      "type": "tag",
+      "name": "cozy",
+      "code": "cozy",
+      "gamesCount": 6,
+      "games": [
+        {
+          "type": "game",
+          "id": "uuid",
+          "name": "Fez",
+          "code": "fez",
+          "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co1abc.jpg",
+          "backgroundUrl": "https://..."
+        }
+      ]
+    }
+    ```
+
+    `games` holds up to 5 games, the most recently tagged first, and `gamesCount` is the full number. Other people only see the entry if they can see the owner's tags (`tagVisibility`). Games whose runs and shelf copies are all private are left out of `games` and `gamesCount` for them, and an entry with no visible game is not returned nor counted in `total`. The owner always sees every game.
+
     Each activity user includes `hasPremium`, true for a premium role or temporary full premium without changing `role`; individual feature grants do not change it.
 
     For `coop_tagged`, `target` is the tagged user and `game` carries the co-op game (from a `metadata` snapshot taken when the tag was created, shape `{ type: "game", id, name, code, coverUrl, backgroundUrl }`; snapshots saved before covers were recorded answer `coverUrl: null`). This lets the client render "X is playing co-op with Y in [game]". Other activity types omit `game`.
@@ -89,3 +112,4 @@ docs: |-
     | game_reviewed      | Reviewed a game                |
     | game_platinumed    | Platinumed a game              |
     | coop_tagged        | Tagged a friend in a co-op run |
+    | games_tagged       | Put a tag on one or more games |
