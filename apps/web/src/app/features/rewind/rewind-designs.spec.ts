@@ -42,6 +42,7 @@ function rewindFixture(overrides: Partial<Rewind> = {}): Rewind {
 		finishedGames: [],
 		abandonedGames: [],
 		platinumGames: null,
+		topTags: null,
 		highlights: {
 			topRated: null,
 			bestRatio: null,
@@ -487,6 +488,66 @@ describe("RewindDesignOutlet", () => {
 			expect(
 				screen.queryByRole("heading", { name: "Platinums" })
 			).not.toBeInTheDocument();
+		});
+	});
+
+	describe("the top tags of the year", () => {
+		const topTags = [
+			{ name: "cozy", count: 3 },
+			{ name: "solo", count: 2 }
+		];
+
+		async function renderTags(overrides: Partial<Rewind>) {
+			const result = await renderOutlet();
+			const show = (next: Partial<Rewind>) => {
+				result.fixture.componentInstance.rewind.set(
+					rewindFixture(next)
+				);
+				result.fixture.detectChanges();
+			};
+			show(overrides);
+			return show;
+		}
+
+		const list = () => screen.queryByRole("list", { name: "Top tags" });
+
+		it("opens the 2026 highlights with the tags alone, for the owner and the visitor alike", async () => {
+			await renderTags({ topTags });
+
+			const highlights = screen
+				.getByRole("heading", { level: 2, name: "Highlights" })
+				.closest("section") as HTMLElement;
+			expect(
+				within(highlights).getByRole("list", { name: "Top tags" })
+			).toHaveTextContent("cozy 3 games");
+		});
+
+		it("draws nothing without tags, without access or in the 2025 design", async () => {
+			const show = await renderTags({ topTags: [] });
+
+			for (const next of [
+				{ topTags: [] },
+				{ topTags: null },
+				{ topTags, year: 2025, design: "2025" }
+			]) {
+				show(next);
+				expect(list()).not.toBeInTheDocument();
+				expect(screen.queryByText("cozy")).not.toBeInTheDocument();
+			}
+			show({ topTags: [] });
+			expect(
+				screen.queryByRole("heading", { name: "Highlights" })
+			).not.toBeInTheDocument();
+		});
+
+		it("follows the last Rewind received when it flips many times", async () => {
+			const show = await renderTags({ topTags });
+
+			for (const next of [null, topTags, [], topTags.slice(1)])
+				show({ topTags: next });
+
+			expect(list()).toHaveTextContent("solo 2 games");
+			expect(list()).not.toHaveTextContent("cozy");
 		});
 	});
 

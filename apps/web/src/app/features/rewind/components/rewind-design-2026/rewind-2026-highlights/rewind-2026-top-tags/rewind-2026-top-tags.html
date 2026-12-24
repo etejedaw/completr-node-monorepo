@@ -1,0 +1,24 @@
+@let text = copy();
+<div
+	class="grid min-w-0 gap-3 border-t border-line pt-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-baseline lg:gap-10"
+>
+	<span uiEyebrow id="rewind-top-tags-label" class="text-xs!"
+		>{{ text.topTags }}</span
+	>
+	<ul
+		aria-labelledby="rewind-top-tags-label"
+		class="m-0 flex min-w-0 list-none flex-wrap gap-x-8 gap-y-2 p-0"
+	>
+		@for (tag of tags(); track tag.name) {
+		<li class="flex min-w-0 max-w-full items-baseline gap-2">
+			<span
+				class="min-w-0 font-display text-lg leading-tight font-bold text-fg wrap-anywhere"
+				>{{ tag.name }}</span
+			>{{ " " }}<span
+				class="shrink-0 text-sm text-fg-secondary tabular-nums"
+				>{{ text.games(tag.count) }}</span
+			>
+		</li>
+		}
+	</ul>
+</div>

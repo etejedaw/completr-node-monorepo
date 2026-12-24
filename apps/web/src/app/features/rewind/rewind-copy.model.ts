@@ -43,6 +43,7 @@ export interface RewindHighlightsCopy {
 	busiestMonth: string;
 	gamesFinished: (count: number) => string;
 	topGenres: string;
+	topTags: string;
 	platforms: string;
 	classic: string;
 	releasedIn: (year: number) => string;

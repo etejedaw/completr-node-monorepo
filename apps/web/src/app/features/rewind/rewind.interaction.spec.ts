@@ -94,6 +94,7 @@ function rewindFor(year: number, otherYears: number[]): Rewind {
 		finishedGames: [hades, celeste],
 		abandonedGames: [],
 		platinumGames: null,
+		topTags: null,
 		highlights: {
 			topRated: { ...hades, userRating: 5 },
 			bestRatio: null,

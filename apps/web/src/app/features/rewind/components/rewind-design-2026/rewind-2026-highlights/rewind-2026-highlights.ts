@@ -10,7 +10,8 @@ import {
 	type RewindFinishedGame,
 	type RewindHighlights,
 	type RewindLanguage,
-	type RewindPlatinumGame
+	type RewindPlatinumGame,
+	type RewindTag
 } from "../../../../../core/models/rewind.model";
 import { CoverUrlPipe } from "../../../../../shared/pipes/cover-url";
 import { UiEyebrow } from "../../../../../shared/ui";
@@ -34,6 +35,7 @@ import {
 	type RankedEntry
 } from "./rewind-2026-highlights.model";
 import { Rewind2026PlatinumRecord } from "./rewind-2026-platinum-record/rewind-2026-platinum-record";
+import { Rewind2026TopTags } from "./rewind-2026-top-tags/rewind-2026-top-tags";
 
 const REVEAL_STAGGER_MS = 60;
 const WIDE_SPAN_BY_CELLS_IN_ROW: Record<number, string> = {
@@ -309,6 +311,7 @@ export function hasRewind2026Highlights(highlights: RewindHighlights): boolean {
 	imports: [
 		CoverUrlPipe,
 		Rewind2026PlatinumRecord,
+		Rewind2026TopTags,
 		RewindReveal,
 		RouterLink,
 		UiEyebrow
@@ -320,6 +323,7 @@ export function hasRewind2026Highlights(highlights: RewindHighlights): boolean {
 export class Rewind2026Highlights {
 	readonly highlights = input.required<RewindHighlights>();
 	readonly platinumGames = input<RewindPlatinumGame[] | null>(null);
+	readonly topTags = input<RewindTag[] | null>(null);
 	readonly language = input<RewindLanguage>("en");
 
 	protected readonly recordCells = computed(() =>

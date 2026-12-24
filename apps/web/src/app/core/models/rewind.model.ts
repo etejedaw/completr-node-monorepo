@@ -102,6 +102,11 @@ export interface RewindGenre {
 	count: number;
 }
 
+export interface RewindTag {
+	name: string;
+	count: number;
+}
+
 export interface RewindPlatform {
 	name: string;
 	abbreviation: string;
@@ -188,6 +193,7 @@ export interface Rewind {
 	finishedGames: RewindClosedGame[];
 	abandonedGames: RewindClosedGame[];
 	platinumGames: RewindPlatinumGame[] | null;
+	topTags: RewindTag[] | null;
 	highlights: RewindHighlights;
 	yearMix: RewindYearMix;
 	language: RewindLanguage;

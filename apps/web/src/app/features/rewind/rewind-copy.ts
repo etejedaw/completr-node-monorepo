@@ -104,6 +104,7 @@ const ENGLISH: RewindCopy = {
 		gamesFinished: count =>
 			`${englishPlural(count, "game", "games")} finished`,
 		topGenres: "Top genres",
+		topTags: "Top tags",
 		platforms: "Platforms",
 		classic: "The classic",
 		releasedIn: year => `Released in ${year}`,
@@ -271,6 +272,7 @@ const SPANISH: RewindCopy = {
 				? `${spanishPlural(count, "juego", "juegos")} terminado`
 				: `${spanishPlural(count, "juego", "juegos")} terminados`,
 		topGenres: "Géneros favoritos",
+		topTags: "Tags más usados",
 		platforms: "Plataformas",
 		classic: "El más clásico",
 		releasedIn: year => `Lanzado en ${year}`,

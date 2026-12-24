@@ -139,6 +139,7 @@ function rewindFixture(overrides: Partial<Rewind> = {}): Rewind {
 		finishedGames: FINISHED_GAMES,
 		abandonedGames: [],
 		platinumGames: null,
+		topTags: null,
 		highlights: {
 			topRated: {
 				...FINISHED_GAMES[0],

@@ -75,4 +75,11 @@ platinum(); @if (cells.length > 0 || platinumRecord) {
 	</div>
 	}
 </dl>
-}
+} @if (topTags(); as tags) { @if (tags.length > 0) {
+<app-rewind-2026-top-tags
+	appRewindReveal
+	[class.mt-9]="cells.length > 0 || platinumRecord || facts.length > 0"
+	[tags]="tags"
+	[language]="language()"
+/>
+} }

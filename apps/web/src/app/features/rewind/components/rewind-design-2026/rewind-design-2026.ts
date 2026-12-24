@@ -111,10 +111,11 @@ export class RewindDesign2026 implements RewindDesignComponent {
 	);
 
 	protected readonly hasHighlights = computed(() => {
-		const { highlights, platinumGames, language } = this.rewind();
+		const { highlights, platinumGames, topTags, language } = this.rewind();
 		return (
 			hasRewind2026Highlights(highlights) ||
-			platinumRecordOf(platinumGames, language) !== null
+			platinumRecordOf(platinumGames, language) !== null ||
+			!!topTags?.length
 		);
 	});
 
