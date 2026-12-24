@@ -1,6 +1,8 @@
 import { Activity } from "../activity/activity.model";
 import { ActivityGame } from "../activity/targets/activity-game.model";
 import { ActivityList } from "../activity/targets/activity-list.model";
+import { ActivityTag } from "../activity/targets/activity-tag.model";
+import { ActivityTagGame } from "../activity/targets/activity-tag-game.model";
 import { ActivityUser } from "../activity/targets/activity-user.model";
 import { AuditLog } from "../audit/audit.model";
 import { PasswordResetToken } from "../auth/password-reset-token.model";
@@ -426,6 +428,22 @@ function activities() {
 		foreignKey: "targetUserId",
 		as: "TargetUser"
 	});
+
+	Activity.hasOne(ActivityTag, {
+		foreignKey: "activityId",
+		onDelete: "CASCADE"
+	});
+	ActivityTag.belongsTo(Activity, { foreignKey: "activityId" });
+	ActivityTag.hasMany(ActivityTagGame, {
+		foreignKey: "activityTagId",
+		onDelete: "CASCADE"
+	});
+	ActivityTagGame.belongsTo(ActivityTag, { foreignKey: "activityTagId" });
+	Game.hasMany(ActivityTagGame, {
+		foreignKey: "gameId",
+		onDelete: "CASCADE"
+	});
+	ActivityTagGame.belongsTo(Game, { foreignKey: "gameId" });
 }
 
 function scoreSources() {

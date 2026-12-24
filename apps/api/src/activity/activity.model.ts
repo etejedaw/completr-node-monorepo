@@ -4,6 +4,7 @@ import { sequelize } from "../database/sequelize.database";
 import { type User } from "../users/user.model";
 import { type ActivityGame } from "./targets/activity-game.model";
 import { type ActivityList } from "./targets/activity-list.model";
+import { type ActivityTag } from "./targets/activity-tag.model";
 import { type ActivityUser } from "./targets/activity-user.model";
 
 export const ACTIVITY_TYPES = [
@@ -23,7 +24,8 @@ export const ACTIVITY_TYPES = [
 	"user_followed_by",
 	"game_reviewed",
 	"game_platinumed",
-	"coop_tagged"
+	"coop_tagged",
+	"games_tagged"
 ] as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -39,6 +41,7 @@ class Activity extends Model {
 	declare ActivityGame: ActivityGame | null;
 	declare ActivityList: ActivityList | null;
 	declare ActivityUser: ActivityUser | null;
+	declare ActivityTag: ActivityTag | null;
 }
 
 Activity.init(

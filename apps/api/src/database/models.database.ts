@@ -1,6 +1,8 @@
 import "../activity/activity.model";
 import "../activity/targets/activity-game.model";
 import "../activity/targets/activity-list.model";
+import "../activity/targets/activity-tag-game.model";
+import "../activity/targets/activity-tag.model";
 import "../activity/targets/activity-user.model";
 import "../audit/audit.model";
 import "../auth/password-reset-token.model";
