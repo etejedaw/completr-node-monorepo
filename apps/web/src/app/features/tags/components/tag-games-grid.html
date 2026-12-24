@@ -1,0 +1,33 @@
+<app-cover-grid>
+	@for (game of games(); track game.id) {
+	<li>
+		<app-game-cover-card
+			[game]="game"
+			[ratio]="game.ratio"
+			[subtitle]="playersLabel(game)"
+		/>
+	</li>
+	}
+</app-cover-grid>
+<div class="mt-8 flex flex-col items-center gap-3">
+	<p class="m-0 text-caption text-fg-muted tabular-nums" role="status">
+		Showing {{ games().length }} of {{ total() }}
+	</p>
+	@if (loadMoreFailed()) {
+	<p class="m-0 text-sm text-danger" role="alert">
+		Couldn't load more games.
+	</p>
+	} @if (hasMore()) {
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		[attr.aria-busy]="loadingMore()"
+		[disabled]="loadingMore()"
+		(click)="moreRequested.emit()"
+	>
+		@if (loadingMore()) { Loading… } @else if (loadMoreFailed()) { Try again
+		} @else { Load more }
+	</button>
+	}
+</div>
