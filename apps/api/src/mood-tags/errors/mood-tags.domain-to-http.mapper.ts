@@ -25,7 +25,10 @@ export function moodTagsDomainToHttpMapper(
 	if (error.code === "MOOD_TAGS_TAG_NOT_FOUND")
 		return new HttpError({ ...baseOptions, status: 404 });
 
-	if (error.code === "MOOD_TAGS_INVALID_TAG")
+	if (
+		error.code === "MOOD_TAGS_INVALID_TAG" ||
+		error.code === "MOOD_TAGS_UNREADABLE_TAG"
+	)
 		return new HttpError({ ...baseOptions, status: 422 });
 
 	if (error.code === "MOOD_TAGS_LIMIT_REACHED")

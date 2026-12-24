@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
@@ -11,6 +11,7 @@ import { useTestDatabase } from "../helpers/database.helper";
 import {
 	createGame,
 	createGameScore,
+	createGameTags,
 	createGameTime,
 	createScoreSource,
 	createUser
@@ -22,12 +23,16 @@ useTestDatabase(async () => {
 
 interface GameTagBody {
 	tag: string;
+	code: string;
 	players: number;
 	mine: boolean;
+	myTags: string[];
+	myVersion: string | null;
 }
 
 interface CommunityTagBody {
 	tag: string;
+	code: string;
 	games: number;
 	players: number;
 }
@@ -42,6 +47,26 @@ interface TaggedGameBody {
 	players: number;
 }
 
+function othersTag(tag: string, players: number): GameTagBody {
+	return {
+		tag,
+		code: toTagCode(tag),
+		players,
+		mine: false,
+		myTags: [],
+		myVersion: null
+	};
+}
+
+function ownTag(tag: string, players: number): GameTagBody {
+	return {
+		...othersTag(tag, players),
+		mine: true,
+		myTags: [tag],
+		myVersion: tag
+	};
+}
+
 function uniqueTag(label: string) {
 	return `${label}${randomUUID().replaceAll("-", "").slice(0, 8)}`;
 }
@@ -51,8 +76,8 @@ async function createVoters(count: number) {
 }
 
 async function vote(userIds: string[], gameId: string, tags: string[]) {
-	await UserGameTag.bulkCreate(
-		userIds.flatMap(userId => tags.map(tag => ({ userId, gameId, tag })))
+	await Promise.all(
+		userIds.map(userId => createGameTags(userId, gameId, tags))
 	);
 }
 
@@ -94,6 +119,7 @@ async function getTagGames(tag: string, query = "") {
 	assert.equal(response.status, 200);
 	return response.body.data as {
 		tag: string;
+		code: string;
 		total: number;
 		games: TaggedGameBody[];
 	};
@@ -123,9 +149,7 @@ void describe("GET /games/:gameId/tags", () => {
 		assert.deepEqual(await getGameTags(game.id), []);
 
 		await vote([second!.id], game.id, [tag]);
-		assert.deepEqual(await getGameTags(game.id), [
-			{ tag, players: 2, mine: false }
-		]);
+		assert.deepEqual(await getGameTags(game.id), [othersTag(tag, 2)]);
 	});
 
 	void it("does not count deactivated accounts towards the threshold or the players", async () => {
@@ -138,9 +162,7 @@ void describe("GET /games/:gameId/tags", () => {
 		await vote([active!.id, deactivated.id], game.id, [hidden]);
 		await vote([active!.id, other!.id, deactivated.id], game.id, [shown]);
 
-		assert.deepEqual(await getGameTags(game.id), [
-			{ tag: shown, players: 2, mine: false }
-		]);
+		assert.deepEqual(await getGameTags(game.id), [othersTag(shown, 2)]);
 
 		await User.update({ isActive: false }, { where: { id: other!.id } });
 		assert.deepEqual(await getGameTags(game.id), []);
@@ -182,7 +204,7 @@ void describe("GET /games/:gameId/tags", () => {
 		]).expect(200);
 
 		assert.deepEqual(await getGameTags(game.id), [
-			{ tag: `relajacion ${suffix}`, players: 2, mine: false }
+			othersTag(`relajacion ${suffix}`, 2)
 		]);
 	});
 
@@ -203,7 +225,7 @@ void describe("GET /games/:gameId/tags", () => {
 		const tags = await getGameTags(game.id);
 
 		assert.equal(tags.length, 10);
-		assert.deepEqual(tags[0], { tag: top, players: 4, mine: false });
+		assert.deepEqual(tags[0], othersTag(top, 4));
 		assert.deepEqual(
 			tags.slice(1).map(entry => entry.tag),
 			[...tied].sort().slice(0, 9)
@@ -244,12 +266,14 @@ void describe("GET /games/:gameId/tags", () => {
 		assert.deepEqual(
 			loggedIn.slice(0, 10),
 			anonymous.map(entry =>
-				entry.tag === sharedByViewer ? { ...entry, mine: true } : entry
+				entry.tag === sharedByViewer
+					? ownTag(sharedByViewer, entry.players)
+					: entry
 			)
 		);
 		assert.deepEqual(loggedIn.slice(10), [
-			{ tag: outsideTopTen, players: 3, mine: true },
-			{ tag: privateOnly, players: 1, mine: true }
+			ownTag(outsideTopTen, 3),
+			ownTag(privateOnly, 1)
 		]);
 	});
 
@@ -266,7 +290,7 @@ void describe("GET /games/:gameId/tags", () => {
 
 		assert.deepEqual(await getGameTags(game.id), []);
 		assert.deepEqual(await getGameTags(game.id, first.authorization), [
-			{ tag, players: 1, mine: true }
+			ownTag(tag, 1)
 		]);
 	});
 
@@ -289,9 +313,7 @@ void describe("GET /games/:gameId/tags", () => {
 			responses.map(response => response.status),
 			[200, 200, 200, 200]
 		);
-		assert.deepEqual(await getGameTags(game.id), [
-			{ tag, players: 2, mine: false }
-		]);
+		assert.deepEqual(await getGameTags(game.id), [othersTag(tag, 2)]);
 	});
 
 	void it("answers 404 for an unknown or inactive game and 422 for a malformed id", async () => {
@@ -334,7 +356,12 @@ void describe("GET /tags/popular", () => {
 
 		const [entry] = onlyTags(await getPopular(), [tag]);
 
-		assert.deepEqual(entry, { tag, games: 2, players: 3 });
+		assert.deepEqual(entry, {
+			tag,
+			code: toTagCode(tag),
+			games: 2,
+			players: 3
+		});
 		assertNoIdentities(await getPopular(), voters);
 	});
 
@@ -413,7 +440,12 @@ void describe("GET /tags/search", () => {
 			suffix.toUpperCase()
 		]) {
 			assert.deepEqual(await searchTags(search), [
-				{ tag: publicTag, games: 1, players: 2 }
+				{
+					tag: publicTag,
+					code: toTagCode(publicTag),
+					games: 1,
+					players: 2
+				}
 			]);
 		}
 	});
@@ -459,7 +491,7 @@ void describe("GET /tags/search", () => {
 	});
 });
 
-void describe("GET /tags/:tag/games", () => {
+void describe("GET /tags/:code/games", () => {
 	void it("lists only games where the tag is public, by players, title and id, with their ratio", async () => {
 		const tag = uniqueTag("games");
 		const [crowded, alpha, beta, solo] = await Promise.all([
@@ -575,26 +607,172 @@ void describe("GET /tags/:tag/games", () => {
 
 		const unknownTag = uniqueTag("never");
 
-		assert.deepEqual(await getTagGames(tag), { tag, total: 0, games: [] });
+		assert.deepEqual(await getTagGames(tag), {
+			tag,
+			code: toTagCode(tag),
+			total: 0,
+			games: []
+		});
 		assert.deepEqual(await getTagGames(unknownTag), {
 			tag: unknownTag,
+			code: toTagCode(unknownTag),
 			total: 0,
 			games: []
 		});
 	});
 
-	void it("rejects a bad limit, offset or tag length", async () => {
+	void it("rejects a bad limit, offset or code length", async () => {
 		const responses = await Promise.all([
 			api().get("/tags/cozy/games?limit=49"),
 			api().get("/tags/cozy/games?limit=0"),
 			api().get("/tags/cozy/games?offset=-1"),
-			api().get(`/tags/${"a".repeat(41)}/games`)
+			api().get(`/tags/${"a".repeat(681)}/games`)
 		]);
 
 		for (const response of responses) {
 			assert.equal(response.status, 422);
 			assert.equal(response.body.type, "COMMON_SCHEMA_INVALID");
 		}
+	});
+});
+
+void describe("Community tags grouped by code", () => {
+	void it("counts two versions of a tag as two players and names it with the simplest one", async () => {
+		const game = await createGame();
+		const [first, second] = await createVoters(2);
+		const plain = uniqueTag("cine");
+		const decorated = `${plain} 🚬🗿`;
+		await vote([first!.id], game.id, [decorated]);
+		assert.deepEqual(await getGameTags(game.id), []);
+
+		await vote([second!.id], game.id, [plain]);
+
+		assert.deepEqual(await getGameTags(game.id), [othersTag(plain, 2)]);
+		const stats = { tag: plain, code: plain, games: 1, players: 2 };
+		assert.deepEqual(onlyTags(await getPopular(), [plain]), [stats]);
+		assert.deepEqual(await searchTags(plain), [stats]);
+		const page = await getTagGames(decorated);
+		assert.deepEqual(
+			[page.tag, page.code, page.total, page.games[0]!.players],
+			[plain, plain, 1, 2]
+		);
+	});
+
+	void it("counts a player with both versions once", async () => {
+		const game = await createGame();
+		const player = await createUserWithSession();
+		const plain = uniqueTag("cine");
+		const decorated = `${plain} 🚬🗿`;
+		await replaceGameTags(player.authorization, game.id, [
+			decorated,
+			plain
+		]).expect(200);
+
+		assert.deepEqual(await getGameTags(game.id), []);
+		assert.equal((await getTagGames(plain)).total, 0);
+		assert.deepEqual(await getGameTags(game.id, player.authorization), [
+			{ ...ownTag(plain, 1), myTags: [plain, decorated] }
+		]);
+	});
+
+	void it("shows the version most active players use, not the shortest", async () => {
+		const game = await createGame();
+		const [first, second, third] = await createVoters(3);
+		const inactive = await Promise.all([
+			createUser({ isActive: false }),
+			createUser({ isActive: false })
+		]);
+		const plain = uniqueTag("cine");
+		const decorated = `${plain} 🚬🗿`;
+		await vote([first!.id, second!.id], game.id, [decorated]);
+		await vote([third!.id, ...inactive.map(user => user.id)], game.id, [
+			plain
+		]);
+
+		assert.deepEqual(await getGameTags(game.id), [
+			{ ...othersTag(decorated, 3), code: plain }
+		]);
+		assert.equal((await getTagGames(plain)).tag, decorated);
+	});
+
+	void it("never names a tag that is not public on any game", async () => {
+		const game = await createGame();
+		const [loner] = await createVoters(1);
+		const plain = uniqueTag("diary");
+		await vote([loner!.id], game.id, [`${plain} 🤫`]);
+
+		assert.deepEqual(await getTagGames(plain), {
+			tag: plain,
+			code: plain,
+			total: 0,
+			games: []
+		});
+	});
+
+	void it("shows the viewer their own version and the one they already use elsewhere", async () => {
+		const [game, elsewhere] = await Promise.all([
+			createGame(),
+			createGame()
+		]);
+		const viewer = await createUserWithSession();
+		const others = await createVoters(2);
+		const plain = uniqueTag("cine");
+		const decorated = `${plain} 🚬🗿`;
+		await vote(
+			others.map(voter => voter.id),
+			game.id,
+			[plain]
+		);
+		await vote([viewer.user.id], elsewhere.id, [decorated]);
+
+		assert.deepEqual(await getGameTags(game.id, viewer.authorization), [
+			{ ...othersTag(plain, 2), myVersion: decorated }
+		]);
+
+		await vote([viewer.user.id], game.id, [decorated]);
+		assert.deepEqual(await getGameTags(game.id, viewer.authorization), [
+			{ ...ownTag(decorated, 3), code: plain }
+		]);
+	});
+
+	void it("finds the page of a tag from its code, its name and an old link", async () => {
+		const game = await createGame();
+		const voters = await createVoters(2);
+		const suffix = randomUUID().replaceAll("-", "").slice(0, 8);
+		const tag = `co-op/online c++ ${suffix}`;
+		await vote(
+			voters.map(voter => voter.id),
+			game.id,
+			[tag]
+		);
+
+		for (const link of [
+			`co-op-online-c-plus-plus-${suffix}`,
+			tag,
+			` CO-OP/Online  C++ ${suffix}`
+		]) {
+			const page = await getTagGames(link);
+			assert.deepEqual([page.tag, page.total], [tag, 1], link);
+		}
+	});
+
+	void it("puts the exact code first in the search and finds tags without latin letters", async () => {
+		const games = await Promise.all([createGame(), createGame()]);
+		const voters = await createVoters(2);
+		const ids = voters.map(voter => voter.id);
+		const marker = randomUUID().replaceAll("-", "").slice(0, 8);
+		const popular = `${marker} nights`;
+		await vote(ids, games[0]!.id, [marker, popular, "日本"]);
+		await vote(ids, games[1]!.id, [popular]);
+
+		assert.deepEqual(
+			(await searchTags(marker)).map(entry => entry.tag),
+			[marker, popular]
+		);
+		assert.deepEqual(
+			(await searchTags("日本")).map(entry => entry.tag),
+			["日本"]
+		);
 	});
 });
 
@@ -638,12 +816,16 @@ void describe("Community tags and personal tag appearance", () => {
 		}
 		const [gameTag] = onlyTags(await getGameTags(game.id), [tag]);
 		assert.deepEqual(Object.keys(gameTag!).sort(), [
+			"code",
 			"mine",
+			"myTags",
+			"myVersion",
 			"players",
 			"tag"
 		]);
 		const [popular] = onlyTags(await getPopular(), [tag]);
 		assert.deepEqual(Object.keys(popular!).sort(), [
+			"code",
 			"games",
 			"players",
 			"tag"

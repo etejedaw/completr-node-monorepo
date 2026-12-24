@@ -1,15 +1,44 @@
+import { type BulkSkippedItem } from "../common/interfaces/bulk-result.interface";
 import { type Game } from "../games/game.model";
 
-export interface GameCommunityTagRow {
+export interface TagIdentity {
 	tag: string;
+	code: string;
+}
+
+export interface ReplacedGameTags {
+	tags: string[];
+	added: TagIdentity[];
+	removed: TagIdentity[];
+}
+
+export interface AddedTagGames extends TagIdentity {
+	usageCount: number;
+	added: string[];
+	alreadyTagged: string[];
+	skipped: BulkSkippedItem[];
+}
+
+export interface GameCommunityTagRow {
+	code: string;
 	players: number;
-	mine: boolean;
+	myTags: string[];
+}
+
+export interface GameCommunityTag extends TagIdentity {
+	players: number;
+	myTags: string[];
+	myVersion: string | null;
 }
 
 export interface CommunityTagStatsRow {
-	tag: string;
+	code: string;
 	games: number;
 	players: number;
+}
+
+export interface CommunityTagStats extends CommunityTagStatsRow {
+	tag: string;
 }
 
 export interface PublicTaggedGameRow {
@@ -41,8 +70,7 @@ export interface TaggedGame {
 	players: number;
 }
 
-export interface TaggedGamesPage {
-	tag: string;
+export interface TaggedGamesPage extends TagIdentity {
 	total: number;
 	games: TaggedGame[];
 }

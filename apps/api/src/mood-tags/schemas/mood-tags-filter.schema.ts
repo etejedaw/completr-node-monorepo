@@ -1,7 +1,7 @@
 import z from "zod";
 
 import { MAX_TAGS_PER_GAME } from "../mood-tags.constants";
-import { normalizeTags } from "../normalize-tag.util";
+import { normalizeTags } from "../utils/normalize-tag.util";
 
 export const MoodTagsFilterSchema = z
 	.string()

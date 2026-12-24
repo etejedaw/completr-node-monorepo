@@ -3,10 +3,12 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
+import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
 import { useTestDatabase } from "../helpers/database.helper";
-import { createGame } from "../helpers/factories.helper";
+import { createGame, createGameTags } from "../helpers/factories.helper";
 
 const MY_TAGS_PATH = "/users/me/mood-tags";
 const FREE_TAG_LIMIT = 25;
@@ -36,6 +38,7 @@ async function getMyTags(authorization: string) {
 		.expect(200);
 	return response.body.data.tags as {
 		tag: string;
+		code: string;
 		usageCount: number;
 		description: string | null;
 		favoriteOrder: number | null;
@@ -220,6 +223,7 @@ void describe("POST /users/me/mood-tags", () => {
 		assert.equal(response.status, 201);
 		assert.deepEqual(response.body.data, {
 			tag,
+			code: toTagCode(tag),
 			description: "For bad days",
 			icon: null,
 			color: null
@@ -400,6 +404,135 @@ void describe("PATCH and DELETE /users/me/mood-tags/:tag", () => {
 	});
 });
 
+void describe("Tag codes and punctuation tags", () => {
+	void it("keeps two versions with the same code as two tags of their owner", async () => {
+		const owner = await createUserWithSession();
+		const game = await createGame();
+
+		await replaceGameTags(owner.authorization, game.id, [
+			"cine",
+			"cine 🚬🗿"
+		]).expect(200);
+
+		const tags = await getMyTags(owner.authorization);
+		assert.deepEqual(tags.map(entry => entry.tag).sort(), [
+			"cine",
+			"cine 🚬🗿"
+		]);
+		assert.ok(tags.every(entry => entry.code === "cine"));
+	});
+
+	void it("keeps the date of the tags that stay and only touches the rest", async () => {
+		const owner = await createUserWithSession();
+		const game = await createGame();
+		const taggedAt = new Date("2026-01-01T00:00:00.000Z");
+		await replaceGameTags(owner.authorization, game.id, [
+			"cozy",
+			"short"
+		]).expect(200);
+		await UserGameTag.update(
+			{ createdAt: taggedAt },
+			{ where: { userId: owner.user.id }, silent: true }
+		);
+
+		await replaceGameTags(owner.authorization, game.id, [
+			"c++",
+			"cozy"
+		]).expect(200);
+
+		const rows = await UserGameTag.findAll({
+			where: { userId: owner.user.id, gameId: game.id },
+			order: [["tag", "ASC"]]
+		});
+		assert.deepEqual(
+			rows.map(row => [row.tag, row.code]),
+			[
+				["c++", "c-plus-plus"],
+				["cozy", "cozy"]
+			]
+		);
+		assert.equal(rows[1]!.createdAt.getTime(), taggedAt.getTime());
+		assert.notEqual(rows[0]!.createdAt.getTime(), taggedAt.getTime());
+	});
+
+	void it("writes the code of the new name when renaming", async () => {
+		const owner = await createUserWithSession();
+		const game = await createGame();
+		await replaceGameTags(owner.authorization, game.id, ["c"]).expect(200);
+
+		const response = await patchTag(owner.authorization, "c", {
+			newTag: "c#"
+		});
+
+		assert.deepEqual(response.body.data, { tag: "c#", code: "c-sharp" });
+		const rows = await UserGameTag.findAll({
+			where: { userId: owner.user.id }
+		});
+		assert.deepEqual(
+			rows.map(row => [row.tag, row.code]),
+			[["c#", "c-sharp"]]
+		);
+	});
+
+	for (const tag of ["...", "/", "!!!"])
+		void it(`rejects ${tag} on every way of creating a tag with 422 MOOD_TAGS_UNREADABLE_TAG`, async () => {
+			const owner = await createUserWithSession("premium");
+			const game = await createGame();
+			await postTag(owner.authorization, { tag: "cozy" }).expect(201);
+
+			const responses = [
+				await postTag(owner.authorization, { tag }),
+				await replaceGameTags(owner.authorization, game.id, [
+					"cozy",
+					tag
+				]),
+				await patchTag(owner.authorization, "cozy", { newTag: tag }),
+				await patchTag(owner.authorization, tag, { icon: "star" })
+			];
+
+			for (const response of responses) {
+				assert.equal(response.status, 422);
+				assert.equal(response.body.type, "MOOD_TAGS_UNREADABLE_TAG");
+			}
+			const tags = await getMyTags(owner.authorization);
+			assert.deepEqual(
+				tags.map(entry => [entry.tag, entry.usageCount]),
+				[["cozy", 0]]
+			);
+		});
+
+	void it("lets the owner of an old punctuation tag keep saving the game", async () => {
+		const owner = await createUserWithSession();
+		const game = await createGame();
+		await createGameTags(owner.user.id, game.id, ["..."]);
+
+		const response = await replaceGameTags(owner.authorization, game.id, [
+			"...",
+			"cozy"
+		]);
+
+		assert.equal(response.status, 200);
+		assert.deepEqual(response.body.data, { tags: ["...", "cozy"] });
+	});
+
+	void it("answers every simultaneous save of a premium user without a conflict", async () => {
+		const owner = await createUserWithSession("premium");
+		const game = await createGame();
+
+		const responses = await Promise.all(
+			Array.from({ length: 5 }, () =>
+				replaceGameTags(owner.authorization, game.id, ["cozy", "short"])
+			)
+		);
+
+		assert.ok(responses.every(response => response.status === 200));
+		assert.equal(
+			await UserGameTag.count({ where: { userId: owner.user.id } }),
+			2
+		);
+	});
+});
+
 void describe("GET /users/me/mood-tags", () => {
 	void it("lists only the caller's tags", async () => {
 		const owner = await createUserWithSession();
@@ -433,6 +566,7 @@ void describe("GET /users/me/mood-tags", () => {
 		assert.deepEqual(tags, [
 			{
 				tag,
+				code: toTagCode(tag),
 				usageCount: 1,
 				description: null,
 				favoriteOrder: null,
@@ -497,6 +631,7 @@ void describe("Tag icon and color", () => {
 		assert.equal(response.status, 201);
 		assert.deepEqual(response.body.data, {
 			tag,
+			code: toTagCode(tag),
 			description: null,
 			icon: "bolt",
 			color: "rose"

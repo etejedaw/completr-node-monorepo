@@ -15,7 +15,6 @@ import { UserInvitation } from "../../src/invitations/user-invitation.model";
 import { ListFollower } from "../../src/list-followers/list-follower.model";
 import { ListItem } from "../../src/list-items/list-item.model";
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { PremiumGrant } from "../../src/premium-access/premium-grant.model";
 import { Queue } from "../../src/queue/queue.model";
 import { Review } from "../../src/reviews/review.model";
@@ -27,6 +26,7 @@ import {
 	createBacklog,
 	createFranchise,
 	createGame,
+	createGameTags,
 	createList,
 	createPlatform,
 	createSavedFilter,
@@ -189,11 +189,7 @@ export async function seedPersonalData(owner: User) {
 	});
 	await seedSocialGraph(owner, partner, requester);
 	const activities = await seedActivity(owner, partner, game.id);
-	await UserGameTag.create({
-		userId: owner.id,
-		gameId: game.id,
-		tag: "cozy"
-	});
+	await createGameTags(owner.id, game.id, ["cozy"]);
 	await MoodTagMeta.create({
 		userId: owner.id,
 		tag: "cozy",

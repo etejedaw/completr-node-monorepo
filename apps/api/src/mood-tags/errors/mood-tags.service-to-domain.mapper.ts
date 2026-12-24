@@ -22,6 +22,9 @@ export function moodTagsServiceToDomainMapper(
 	if (error.code === "MOOD_TAGS_INVALID_TAG")
 		return moodTagsDomainError.invalidTag(context);
 
+	if (error.code === "MOOD_TAGS_UNREADABLE_TAG")
+		return moodTagsDomainError.unreadableTag(context);
+
 	if (error.code === "MOOD_TAGS_LIMIT_REACHED")
 		return moodTagsDomainError.limitReached(context);
 

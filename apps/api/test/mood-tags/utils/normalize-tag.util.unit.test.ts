@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import {
 	normalizeTag,
 	normalizeTags
-} from "../../src/mood-tags/normalize-tag.util";
+} from "../../../src/mood-tags/utils/normalize-tag.util";
 
 void describe("normalizeTag", () => {
 	void it("lowercases, trims and collapses inner whitespace", () => {

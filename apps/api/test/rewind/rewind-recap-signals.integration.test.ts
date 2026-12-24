@@ -6,14 +6,17 @@ import { afterEach, describe, it, mock } from "node:test";
 import { type Backlog } from "../../src/backlog/backlog.model";
 import { GamePlatinum } from "../../src/game-platinum/game-platinum.model";
 import { type Game } from "../../src/games/game.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { type Platform } from "../../src/platforms/platform.model";
 import { Queue } from "../../src/queue/queue.model";
 import { type RewindRecapInput } from "../../src/rewind-recap/rewind-recap.interface";
 import { buildRewindRecapContent } from "../../src/rewind-recap/utils/build-rewind-recap-content.util";
 import { type VisibilityLevel } from "../../src/users/constants/visibility.constants";
 import { useTestDatabase } from "../helpers/database.helper";
-import { createGame, createPlatform } from "../helpers/factories.helper";
+import {
+	createGame,
+	createGameTags,
+	createPlatform
+} from "../helpers/factories.helper";
 import {
 	type Account,
 	addRun,
@@ -83,12 +86,12 @@ async function libraryWithSignals(
 		{ userId: player.user.id, backlogId: runs.hidden.id, position: 1 },
 		{ userId: player.user.id, backlogId: runs.celeste.id, position: 2 }
 	]);
-	await UserGameTag.bulkCreate([
-		{ userId: player.user.id, gameId: games.hades.id, tag: "roguelite" },
-		{ userId: player.user.id, gameId: games.hades.id, tag: INJECTION_TAG },
-		{ userId: player.user.id, gameId: games.secret.id, tag: "secret-tag" },
-		{ userId: player.user.id, gameId: games.celeste.id, tag: "cozy" }
+	await createGameTags(player.user.id, games.hades.id, [
+		"roguelite",
+		INJECTION_TAG
 	]);
+	await createGameTags(player.user.id, games.secret.id, ["secret-tag"]);
+	await createGameTags(player.user.id, games.celeste.id, ["cozy"]);
 	await GamePlatinum.bulkCreate([
 		{
 			userId: player.user.id,

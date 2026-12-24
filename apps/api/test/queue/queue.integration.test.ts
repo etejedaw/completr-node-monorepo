@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { Backlog } from "../../src/backlog/backlog.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { Queue } from "../../src/queue/queue.model";
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
@@ -12,6 +11,7 @@ import { useTestDatabase } from "../helpers/database.helper";
 import {
 	createBacklog,
 	createGame,
+	createGameTags,
 	createPlatform
 } from "../helpers/factories.helper";
 
@@ -695,11 +695,7 @@ void describe("GET /users/:username/queue", () => {
 	void it("does not expose the mood tags of the owner", async () => {
 		const owner = await createUserWithSession();
 		const [backlog] = await fillQueue(owner.user.id, 1);
-		await UserGameTag.create({
-			userId: owner.user.id,
-			gameId: backlog!.gameId,
-			tag: "cozy"
-		});
+		await createGameTags(owner.user.id, backlog!.gameId, ["cozy"]);
 
 		const response = await api().get(`/users/${owner.user.username}/queue`);
 

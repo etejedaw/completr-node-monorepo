@@ -20,7 +20,6 @@ import { GameTime } from "../../src/game-times/game-time.model";
 import { Game } from "../../src/games/game.model";
 import { Genre } from "../../src/genres/genres.model";
 import { ListItem } from "../../src/list-items/list-item.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { Queue } from "../../src/queue/queue.model";
 import { Review } from "../../src/reviews/review.model";
 import { type UserRole } from "../../src/users/user-role.type";
@@ -33,6 +32,7 @@ import {
 	createFranchise,
 	createGame,
 	createGameScore,
+	createGameTags,
 	createGameTime,
 	createList,
 	createPlatform,
@@ -213,11 +213,7 @@ const USER_DATA_SEEDS: Record<string, (gameId: string) => Promise<unknown>> = {
 	"a coop run": gameId => CoopRun.create({ gameId }),
 	"a mood tag": async gameId => {
 		const user = await createUser();
-		return UserGameTag.create({
-			userId: user.id,
-			gameId,
-			tag: "cozy"
-		});
+		return createGameTags(user.id, gameId, ["cozy"]);
 	},
 	"an activity": async gameId => {
 		const user = await createUser();

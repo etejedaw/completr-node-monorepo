@@ -8,7 +8,6 @@ import { GameGenre } from "../../src/game-genre/game-genre.model";
 import { GamePlatform } from "../../src/game-platform/game-platform.model";
 import { type Game } from "../../src/games/game.model";
 import { Genre } from "../../src/genres/genres.model";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { type Platform } from "../../src/platforms/platform.model";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
@@ -17,6 +16,7 @@ import {
 	createFranchise,
 	createGame,
 	createGameScore,
+	createGameTags,
 	createGameTime,
 	createPlatform,
 	createScoreSource
@@ -336,23 +336,13 @@ void describe("GET /games/:code viewer data", () => {
 	void it("returns only the mood tags of the viewer, sorted alphabetically", async () => {
 		const viewer = await createUserWithSession();
 		const other = await createUserWithSession();
-		await UserGameTag.bulkCreate([
-			{ userId: viewer.user.id, gameId: catalog.main!.id, tag: "cozy" },
-			{
-				userId: viewer.user.id,
-				gameId: catalog.main!.id,
-				tag: "atmospheric"
-			},
-			{
-				userId: other.user.id,
-				gameId: catalog.main!.id,
-				tag: "secret-tag"
-			},
-			{
-				userId: viewer.user.id,
-				gameId: catalog.sequel!.id,
-				tag: "other-game"
-			}
+		await createGameTags(viewer.user.id, catalog.main!.id, [
+			"cozy",
+			"atmospheric"
+		]);
+		await createGameTags(other.user.id, catalog.main!.id, ["secret-tag"]);
+		await createGameTags(viewer.user.id, catalog.sequel!.id, [
+			"other-game"
 		]);
 
 		const forViewer = await getGame(

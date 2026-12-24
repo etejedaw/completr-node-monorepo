@@ -15,6 +15,7 @@ import { useTestDatabase } from "../helpers/database.helper";
 import {
 	createBacklog,
 	createGame,
+	createGameTags,
 	createPlatform,
 	createShelfEntries
 } from "../helpers/factories.helper";
@@ -385,11 +386,7 @@ void describe("POST /users/me/backlog with extras", () => {
 	void it("keeps the previous mood tags when the creation fails", async () => {
 		const owner = await createUserWithSession("user");
 		const { game, platform } = await createGameAndPlatform();
-		await UserGameTag.create({
-			userId: owner.user.id,
-			gameId: game.id,
-			tag: "previous"
-		});
+		await createGameTags(owner.user.id, game.id, ["previous"]);
 		await fillQueue(owner.user.id, FREE_QUEUE_LIMIT);
 
 		const response = await addToBacklog(

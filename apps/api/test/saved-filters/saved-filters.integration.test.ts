@@ -7,7 +7,6 @@ import {
 	APPEARANCE_COLORS,
 	APPEARANCE_ICONS
 } from "../../src/common/constants/appearance.constants";
-import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { SavedFilter } from "../../src/saved-filters/saved-filter.model";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
@@ -15,6 +14,7 @@ import { useTestDatabase } from "../helpers/database.helper";
 import {
 	createBacklog,
 	createGame,
+	createGameTags,
 	createPlatform,
 	createSavedFilter
 } from "../helpers/factories.helper";
@@ -560,12 +560,9 @@ void describe("GET /users/me/saved-filters/:filterId/stats with applied filters"
 		await createBacklog(owner.user.id, fresh.id, platform.id, {
 			status: "not_started"
 		});
-		await UserGameTag.bulkCreate([
-			{ userId: owner.user.id, gameId: cozy.id, tag: "cozy" },
-			{ userId: owner.user.id, gameId: cozy.id, tag: "short" },
-			{ userId: owner.user.id, gameId: grim.id, tag: "short" },
-			{ userId: owner.user.id, gameId: idle.id, tag: "cozy" }
-		]);
+		await createGameTags(owner.user.id, cozy.id, ["cozy", "short"]);
+		await createGameTags(owner.user.id, grim.id, ["short"]);
+		await createGameTags(owner.user.id, idle.id, ["cozy"]);
 		const view = await postFilter(owner.authorization, {
 			name: "Completed",
 			filters: { status: "completed" }

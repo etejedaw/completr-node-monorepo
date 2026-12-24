@@ -1,4 +1,4 @@
-import { MAX_TAG_LENGTH } from "./mood-tags.constants";
+import { MAX_TAG_LENGTH } from "../mood-tags.constants";
 
 export function normalizeTag(input: string): string {
 	return input

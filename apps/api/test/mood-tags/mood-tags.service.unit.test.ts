@@ -3,11 +3,14 @@ import { afterEach, describe, it, mock } from "node:test";
 
 import { Op } from "sequelize";
 
+import { Backlog } from "../../src/backlog/backlog.model";
 import { sequelize } from "../../src/database/sequelize.database";
+import { GameShelf } from "../../src/game-shelf/game-shelf.model";
 import { Game } from "../../src/games/game.model";
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
 import * as moodTagsService from "../../src/mood-tags/mood-tags.service";
 import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { asModel } from "../unit-helpers/as-model";
 import { buildGame } from "../unit-helpers/builders";
 import {
@@ -27,6 +30,12 @@ function stubExistingTagNames(names: string[]) {
 
 function stubGameFound() {
 	stub(Game, "findOne", async () => buildGame());
+}
+
+function stubGameTags(tags: string[]) {
+	stub(UserGameTag, "findAll", async () =>
+		tags.map(tag => ({ tag, code: toTagCode(tag) }))
+	);
 }
 
 function numberedTags(count: number) {
@@ -64,7 +73,8 @@ void describe("moodTagsService.replaceTags", () => {
 	void it("counts tags after normalization, so duplicates do not hit the per-game cap", async () => {
 		stubGameFound();
 		stubTransaction();
-		stub(UserGameTag, "destroy", async () => 0);
+		stubExistingTagNames([]);
+		stubGameTags([]);
 		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
 		const duplicated = [...numberedTags(10), "TAG0", " tag1 "];
 
@@ -74,7 +84,7 @@ void describe("moodTagsService.replaceTags", () => {
 			duplicated
 		);
 
-		assert.equal(saved.length, 10);
+		assert.equal(saved.tags.length, 10);
 		assert.equal(bulkCreate.mock.callCount(), 1);
 	});
 
@@ -96,7 +106,7 @@ void describe("moodTagsService.replaceTags", () => {
 		stubGameFound();
 		stubTransaction();
 		stubExistingTagNames(numberedTags(30));
-		stub(UserGameTag, "destroy", async () => 0);
+		stubGameTags([]);
 		stub(UserGameTag, "bulkCreate", async () => []);
 
 		const saved = await moodTagsService.replaceTags(FREE_USER, "g", [
@@ -104,68 +114,205 @@ void describe("moodTagsService.replaceTags", () => {
 			"tag4"
 		]);
 
-		assert.deepEqual(saved, ["tag3", "tag4"]);
+		assert.deepEqual(saved.tags, ["tag3", "tag4"]);
 	});
 
 	void it("allows a free user to reach exactly the free limit", async () => {
 		stubGameFound();
 		stubTransaction();
 		stubExistingTagNames(numberedTags(24));
-		stub(UserGameTag, "destroy", async () => 0);
+		stubGameTags([]);
 		stub(UserGameTag, "bulkCreate", async () => []);
 
 		const saved = await moodTagsService.replaceTags(FREE_USER, "g", [
 			"one more"
 		]);
 
-		assert.deepEqual(saved, ["one more"]);
+		assert.deepEqual(saved.tags, ["one more"]);
 	});
 
 	void it("skips the limit lookup for premium users", async () => {
 		stubGameFound();
 		stubTransaction();
 		const query = stubExistingTagNames(numberedTags(100));
-		stub(UserGameTag, "destroy", async () => 0);
+		stubGameTags([]);
 		stub(UserGameTag, "bulkCreate", async () => []);
 
 		await moodTagsService.replaceTags(PREMIUM_USER, "g", ["brand new"]);
 
-		assert.equal(query.mock.callCount(), 0);
+		assert.ok(
+			!query.mock.calls.some(call =>
+				/UNION/.test(String(call.arguments[0]))
+			)
+		);
 	});
 
-	void it("replaces the previous tags with the normalized ones inside a transaction", async () => {
+	void it("inserts only the new tags and deletes only the dropped ones", async () => {
 		stubGameFound();
 		const { transaction } = stubTransaction();
-		stubExistingTagNames([]);
-		const destroy = stub(UserGameTag, "destroy", async () => 0);
+		stubExistingTagNames(["cozy", "short"]);
+		stubGameTags(["cozy", "short"]);
+		const destroy = stub(UserGameTag, "destroy", async () => 1);
 		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
 
 		const saved = await moodTagsService.replaceTags(FREE_USER, "game-9", [
 			"  Cozy ",
-			"ÉPICO"
+			"C++"
 		]);
 
-		assert.deepEqual(saved, ["cozy", "epico"]);
+		assert.deepEqual(saved, {
+			tags: ["cozy", "c++"],
+			added: [{ tag: "c++", code: "c-plus-plus" }],
+			removed: [{ tag: "short", code: "short" }]
+		});
 		assert.deepEqual(destroy.mock.calls[0]?.arguments, [
-			{ where: { userId: "user-1", gameId: "game-9" }, transaction }
+			{
+				where: { userId: "user-1", gameId: "game-9", tag: ["short"] },
+				transaction
+			}
 		]);
 		assert.deepEqual(bulkCreate.mock.calls[0]?.arguments[0], [
-			{ userId: "user-1", gameId: "game-9", tag: "cozy" },
-			{ userId: "user-1", gameId: "game-9", tag: "epico" }
+			{
+				userId: "user-1",
+				gameId: "game-9",
+				tag: "c++",
+				code: "c-plus-plus"
+			}
 		]);
+	});
+
+	void it("writes nothing when the same tags are saved again", async () => {
+		stubGameFound();
+		stubTransaction();
+		stubExistingTagNames(["cozy"]);
+		stubGameTags(["cozy"]);
+		const destroy = stub(UserGameTag, "destroy", async () => 0);
+		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
+
+		const saved = await moodTagsService.replaceTags(FREE_USER, "g", [
+			"COZY",
+			"cozy "
+		]);
+
+		assert.deepEqual(saved, { tags: ["cozy"], added: [], removed: [] });
+		assert.equal(destroy.mock.callCount(), 0);
+		assert.equal(bulkCreate.mock.callCount(), 0);
 	});
 
 	void it("only clears the tags when the new list is empty", async () => {
 		stubGameFound();
 		stubTransaction();
-		const destroy = stub(UserGameTag, "destroy", async () => 0);
+		stubExistingTagNames(["cozy"]);
+		stubGameTags(["cozy"]);
+		const destroy = stub(UserGameTag, "destroy", async () => 1);
 		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
 
 		const saved = await moodTagsService.replaceTags(PREMIUM_USER, "g", []);
 
-		assert.deepEqual(saved, []);
+		assert.deepEqual(saved.tags, []);
 		assert.equal(destroy.mock.callCount(), 1);
 		assert.equal(bulkCreate.mock.callCount(), 0);
+	});
+
+	void it("rejects a new tag made only of punctuation, also for premium users", async () => {
+		stubGameFound();
+		stubTransaction();
+		stubExistingTagNames(["cozy"]);
+		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
+
+		const error = await captureRejection(
+			moodTagsService.replaceTags(PREMIUM_USER, "g", ["cozy", "..."])
+		);
+
+		assert.equal(
+			(error as { code: string }).code,
+			"MOOD_TAGS_UNREADABLE_TAG"
+		);
+		assert.equal(bulkCreate.mock.callCount(), 0);
+	});
+
+	void it("keeps saving a game whose owner already had a punctuation tag", async () => {
+		stubGameFound();
+		stubTransaction();
+		stubExistingTagNames(["..."]);
+		stubGameTags(["..."]);
+		stub(UserGameTag, "bulkCreate", async () => []);
+
+		const saved = await moodTagsService.replaceTags(FREE_USER, "g", [
+			"...",
+			"cozy"
+		]);
+
+		assert.deepEqual(saved.added, [{ tag: "cozy", code: "cozy" }]);
+	});
+});
+
+void describe("moodTagsService.addGamesToTag", () => {
+	afterEach(() => {
+		mock.restoreAll();
+	});
+
+	function stubLibrary(backlogGameIds: string[], shelfGameIds: string[]) {
+		stub(Backlog, "findAll", async () =>
+			backlogGameIds.map(gameId => ({ gameId }))
+		);
+		stub(GameShelf, "findAll", async () =>
+			shelfGameIds.map(gameId => ({ gameId }))
+		);
+	}
+
+	void it("fails with MOOD_TAGS_TAG_NOT_FOUND when the tag is not one of the user", async () => {
+		stubLibrary(["g-1"], []);
+		stubTransaction();
+		stubExistingTagNames(["short"]);
+
+		const error = await captureRejection(
+			moodTagsService.addGamesToTag("user-1", "cozy", ["g-1"])
+		);
+
+		assert.equal(
+			(error as { code: string }).code,
+			"MOOD_TAGS_TAG_NOT_FOUND"
+		);
+	});
+
+	void it("sorts every game into added, already tagged or skipped with its reason", async () => {
+		stubLibrary(["new", "variant", "full"], ["shelf"]);
+		stubTransaction();
+		stubExistingTagNames(["cine 🚬🗿", "cine"]);
+		stub(UserGameTag, "findAll", async () => [
+			{ gameId: "variant", code: "cine" },
+			...numberedTags(10).map(code => ({ gameId: "full", code }))
+		]);
+		stub(UserGameTag, "count", async () => 5);
+		const bulkCreate = stub(UserGameTag, "bulkCreate", async () => []);
+
+		const result = await moodTagsService.addGamesToTag(
+			"user-1",
+			" Cine 🚬🗿 ",
+			["new", "variant", "full", "shelf", "stranger"]
+		);
+
+		assert.deepEqual(result, {
+			tag: "cine 🚬🗿",
+			code: "cine",
+			usageCount: 5,
+			added: ["new", "shelf"],
+			alreadyTagged: ["variant"],
+			skipped: [
+				{ id: "full", code: "MOOD_TAGS_TOO_MANY" },
+				{ id: "stranger", code: "MOOD_TAGS_GAME_NOT_IN_LIBRARY" }
+			]
+		});
+		assert.deepEqual(
+			bulkCreate.mock.calls[0]?.arguments[0],
+			["new", "shelf"].map(gameId => ({
+				userId: "user-1",
+				gameId,
+				tag: "cine 🚬🗿",
+				code: "cine"
+			}))
+		);
 	});
 });
 

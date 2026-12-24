@@ -30,6 +30,13 @@ export function invalidTagError(reason: string) {
 	});
 }
 
+export function unreadableTagError(tags: string[]) {
+	return new ServiceError("MOOD_TAGS_UNREADABLE_TAG", {
+		...BASE_OPTIONS,
+		raw: { tags }
+	});
+}
+
 export function limitReachedError(max: number) {
 	return new ServiceError("MOOD_TAGS_LIMIT_REACHED", {
 		...BASE_OPTIONS,

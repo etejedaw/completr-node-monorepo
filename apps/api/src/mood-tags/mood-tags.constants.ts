@@ -1,6 +1,9 @@
 export const MAX_TAGS_PER_GAME = 10;
 export const FREE_TAG_LIMIT = 25;
 export const MAX_TAG_LENGTH = 40;
+export const LONGEST_SPELLED_SYMBOL_LENGTH = 17;
+export const MAX_TAG_CODE_LENGTH =
+	MAX_TAG_LENGTH * LONGEST_SPELLED_SYMBOL_LENGTH;
 export const MAX_TAG_DESCRIPTION_LENGTH = 255;
 export const COMMUNITY_TAG_MIN_PLAYERS = 2;
 export const MAX_FAVORITE_TAGS = 5;

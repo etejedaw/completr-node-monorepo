@@ -11,6 +11,8 @@ import {
 } from "../../src/game-times/game-time.model";
 import { Game } from "../../src/games/game.model";
 import { List } from "../../src/lists/list.model";
+import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { Platform } from "../../src/platforms/platform.model";
 import { RewindEdition } from "../../src/rewind-editions/rewind-edition.model";
 import { type RewindEditionRecord } from "../../src/rewind-editions/rewind-editions.interface";
@@ -153,6 +155,12 @@ export function createFranchise(overrides: { name?: string } = {}) {
 		name: overrides.name ?? `Franchise ${suffix}`,
 		code: `franchise-${suffix}`
 	});
+}
+
+export function createGameTags(userId: string, gameId: string, tags: string[]) {
+	return UserGameTag.bulkCreate(
+		tags.map(tag => ({ userId, gameId, tag, code: toTagCode(tag) }))
+	);
 }
 
 export async function createFranchiseGame(

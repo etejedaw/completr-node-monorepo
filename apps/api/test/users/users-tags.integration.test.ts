@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { UserFollower } from "../../src/user-followers/user-follower.model";
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
@@ -67,8 +68,18 @@ void describe("GET /users/:username/tags", () => {
 		assert.deepEqual(response.body, {
 			data: {
 				tags: [
-					{ tag: first, icon: null, color: null },
-					{ tag: second, icon: null, color: null }
+					{
+						tag: first,
+						code: toTagCode(first),
+						icon: null,
+						color: null
+					},
+					{
+						tag: second,
+						code: toTagCode(second),
+						icon: null,
+						color: null
+					}
 				]
 			}
 		});
@@ -100,8 +111,13 @@ void describe("GET /users/:username/tags", () => {
 
 		assert.equal(response.status, 200);
 		assert.deepEqual(response.body.data.tags, [
-			{ tag: second, icon: null, color: null },
-			{ tag: first, icon: "emoji_events", color: "purple" }
+			{ tag: second, code: toTagCode(second), icon: null, color: null },
+			{
+				tag: first,
+				code: toTagCode(first),
+				icon: "emoji_events",
+				color: "purple"
+			}
 		]);
 	});
 

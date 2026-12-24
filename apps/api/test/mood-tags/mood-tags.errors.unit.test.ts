@@ -37,6 +37,12 @@ describeModuleErrors({
 			message: "Invalid mood tag value"
 		},
 		{
+			serviceCode: "MOOD_TAGS_UNREADABLE_TAG",
+			module: "MoodTags Module",
+			code: "MOOD_TAGS_UNREADABLE_TAG",
+			message: "A tag needs at least one letter, number or emoji"
+		},
+		{
 			serviceCode: "MOOD_TAGS_LIMIT_REACHED",
 			module: "MoodTags Module",
 			code: "MOOD_TAGS_LIMIT_REACHED",
@@ -76,6 +82,7 @@ describeDomainToHttpMapper({
 		{ code: "MOOD_TAGS_TOO_MANY", status: 422 },
 		{ code: "MOOD_TAGS_TAG_NOT_FOUND", status: 404 },
 		{ code: "MOOD_TAGS_INVALID_TAG", status: 422 },
+		{ code: "MOOD_TAGS_UNREADABLE_TAG", status: 422 },
 		{ code: "MOOD_TAGS_LIMIT_REACHED", status: 402 },
 		{ code: "MOOD_TAGS_TOO_MANY_FAVORITES", status: 422 },
 		{ code: "MOOD_TAGS_DUPLICATED_FAVORITE", status: 422 },

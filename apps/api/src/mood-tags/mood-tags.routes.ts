@@ -9,12 +9,14 @@ import {
 import { rateLimiterMiddleware } from "../common/middlewares/rate-limiter.middleware";
 import { validateSchemaMiddleware } from "../common/middlewares/validate-schema.middleware";
 import * as moodTagsController from "./mood-tags.controller";
+import { AddTagGamesSchema } from "./schemas/add-tag-games.schema";
 import { CreateTagSchema } from "./schemas/create-tag.schema";
 import { GameIdParamsSchema } from "./schemas/game-id-params.schema";
 import { PopularTagsQuerySchema } from "./schemas/popular-tags-query.schema";
 import { ReplaceFavoriteTagsSchema } from "./schemas/replace-favorite-tags.schema";
 import { ReplaceTagsSchema } from "./schemas/replace-tags.schema";
 import { SearchTagsQuerySchema } from "./schemas/search-tags-query.schema";
+import { TagCodeParamsSchema } from "./schemas/tag-code-params.schema";
 import { TagGamesQuerySchema } from "./schemas/tag-games-query.schema";
 import { TagNameParamsSchema } from "./schemas/tag-name-params.schema";
 import { UpdateTagSchema } from "./schemas/update-tag.schema";
@@ -92,6 +94,17 @@ router.delete(
 	moodTagsController.deleteTag
 );
 
+router.post(
+	"/users/me/mood-tags/:tag/games",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(TagNameParamsSchema, "params"),
+		validateSchemaMiddleware(AddTagGamesSchema, "body")
+	],
+	moodTagsController.postTagGames
+);
+
 router.get(
 	"/games/:gameId/tags",
 	[
@@ -123,11 +136,11 @@ router.get(
 );
 
 router.get(
-	"/tags/:tag/games",
+	"/tags/:code/games",
 	[
 		authOptionalMiddleware,
 		rateLimiterMiddleware(publicLimiter),
-		validateSchemaMiddleware(TagNameParamsSchema, "params"),
+		validateSchemaMiddleware(TagCodeParamsSchema, "params"),
 		validateSchemaMiddleware(TagGamesQuerySchema, "query")
 	],
 	moodTagsController.getTagGames

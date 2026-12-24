@@ -6,11 +6,14 @@ import {
 	type WhereOperators
 } from "sequelize";
 
+import * as backlogService from "../backlog/backlog.service";
 import { CHRONOLOGICAL_ORDER } from "../common/constants/chronological-order.constants";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { acquireAdvisoryLock } from "../common/utils/acquire-advisory-lock.util";
 import { buildTextSearchSqlCondition } from "../common/utils/text-search.util";
+import { toBulkSkipped } from "../common/utils/to-bulk-skipped.util";
 import { sequelize } from "../database/sequelize.database";
+import * as gameShelfService from "../game-shelf/game-shelf.service";
 import * as gamesService from "../games/games.service";
 import { resolvePremiumAccess } from "../premium-access/services/premium-access.service";
 import * as moodTagsServiceError from "./errors/mood-tags.service-error";
@@ -25,17 +28,25 @@ import {
 	MAX_TAGS_PER_GAME
 } from "./mood-tags.constants";
 import {
+	type AddedTagGames,
+	type CommunityTagStats,
 	type CommunityTagStatsRow,
+	type GameCommunityTag,
 	type GameCommunityTagRow,
 	type PublicTaggedGameRow,
+	type ReplacedGameTags,
 	type TagDetails,
 	type TaggedGamesPage,
+	type TagIdentity,
 	type TotalRow,
 	type UserTagRow
 } from "./mood-tags.interface";
-import { normalizeTag, normalizeTags } from "./normalize-tag.util";
 import { type TagGamesQuery } from "./schemas/tag-games-query.schema";
 import { UserGameTag } from "./user-game-tag.model";
+import { isReadableTag } from "./utils/is-readable-tag.util";
+import { normalizeTag, normalizeTags } from "./utils/normalize-tag.util";
+import { ownTagVersionByCode } from "./utils/own-tag-versions.util";
+import { toTagCode } from "./utils/to-tag-code.util";
 
 const COMMUNITY_VOTES_FROM = `"UserGameTags" AS "vote"
 	JOIN "Users" AS "voter" ON "voter"."id" = "vote"."userId" AND "voter"."isActive" = true`;
@@ -79,20 +90,29 @@ async function findTagNamesByUser(userId: string, transaction?: Transaction) {
 }
 
 async function assertWithinTagLimit(
-	user: RequestUser,
+	userId: string,
 	tags: readonly string[],
-	transaction?: Transaction,
-	knownUnlimited?: boolean
+	unlimited: boolean,
+	transaction: Transaction
 ) {
-	const unlimited =
-		knownUnlimited ??
-		(await resolvePremiumAccess(user, "mood-tags.unlimited")).allowed;
 	if (unlimited) return;
-	if (transaction) await lockUserTags(user.id, transaction);
-	const existing = await findTagNamesByUser(user.id, transaction);
+	const existing = await findTagNamesByUser(userId, transaction);
 	const newTags = tags.filter(tag => !existing.has(tag));
 	if (newTags.length > 0 && existing.size + newTags.length > FREE_TAG_LIMIT)
 		throw moodTagsServiceError.limitReachedError(FREE_TAG_LIMIT);
+}
+
+async function assertNewTagsAreReadable(
+	userId: string,
+	tags: readonly string[],
+	transaction: Transaction
+) {
+	const unreadable = tags.filter(tag => !isReadableTag(tag));
+	if (unreadable.length === 0) return;
+	const existing = await findTagNamesByUser(userId, transaction);
+	const newUnreadable = unreadable.filter(tag => !existing.has(tag));
+	if (newUnreadable.length > 0)
+		throw moodTagsServiceError.unreadableTagError(newUnreadable);
 }
 
 async function writeGameTags(
@@ -100,12 +120,31 @@ async function writeGameTags(
 	gameId: string,
 	tags: string[],
 	transaction: Transaction
-) {
-	await UserGameTag.destroy({ where: { userId, gameId }, transaction });
-	if (tags.length === 0) return [];
-	const rows = tags.map(tag => ({ userId, gameId, tag }));
-	await UserGameTag.bulkCreate(rows, { transaction });
-	return tags;
+): Promise<ReplacedGameTags> {
+	const current = await UserGameTag.findAll({
+		where: { userId, gameId },
+		attributes: ["tag", "code"],
+		transaction
+	});
+	const currentTags = new Set(current.map(row => row.tag));
+	const removed = current
+		.filter(row => !tags.includes(row.tag))
+		.map(({ tag, code }) => ({ tag, code }));
+	const added = tags
+		.filter(tag => !currentTags.has(tag))
+		.map(tag => ({ tag, code: toTagCode(tag) }));
+
+	if (removed.length > 0)
+		await UserGameTag.destroy({
+			where: { userId, gameId, tag: removed.map(({ tag }) => tag) },
+			transaction
+		});
+	if (added.length > 0)
+		await UserGameTag.bulkCreate(
+			added.map(identity => ({ userId, gameId, ...identity })),
+			{ transaction }
+		);
+	return { tags, added, removed };
 }
 
 export async function replaceTags(
@@ -124,11 +163,81 @@ export async function replaceTags(
 
 	const unlimited = await resolveUnlimitedTags(user);
 	const replaceUnderLock = async (activeTransaction: Transaction) => {
-		await assertWithinTagLimit(user, tags, activeTransaction, unlimited);
+		await lockUserTags(userId, activeTransaction);
+		await assertNewTagsAreReadable(userId, tags, activeTransaction);
+		await assertWithinTagLimit(userId, tags, unlimited, activeTransaction);
 		return writeGameTags(userId, gameId, tags, activeTransaction);
 	};
 	if (transaction) return replaceUnderLock(transaction);
 	return sequelize.transaction(replaceUnderLock);
+}
+
+async function findLibraryGameIds(userId: string, gameIds: string[]) {
+	const [backlogGameIds, shelfEntries] = await Promise.all([
+		backlogService.findGameIdsInBacklogByUser(userId, gameIds),
+		gameShelfService.findGameEntriesByUserId(userId, false, gameIds)
+	]);
+	return new Set([
+		...backlogGameIds,
+		...shelfEntries.map(entry => entry.gameId)
+	]);
+}
+
+export async function addGamesToTag(
+	userId: string,
+	rawTag: string,
+	gameIds: string[]
+): Promise<AddedTagGames> {
+	const tag = normalizeValidTag(rawTag);
+	const code = toTagCode(tag);
+	const libraryGameIds = await findLibraryGameIds(userId, gameIds);
+
+	return sequelize.transaction(async transaction => {
+		await lockUserTags(userId, transaction);
+		const owned = await findTagNamesByUser(userId, transaction);
+		if (!owned.has(tag)) throw moodTagsServiceError.tagNotFoundError();
+
+		const rows = await UserGameTag.findAll({
+			where: { userId, gameId: gameIds },
+			attributes: ["gameId", "code"],
+			transaction
+		});
+		const codesByGame = Map.groupBy(rows, row => row.gameId);
+		const hasTag = (gameId: string) =>
+			codesByGame.get(gameId)?.some(row => row.code === code) ?? false;
+		const isFull = (gameId: string) =>
+			(codesByGame.get(gameId)?.length ?? 0) >= MAX_TAGS_PER_GAME;
+
+		const outsideLibrary = gameIds.filter(id => !libraryGameIds.has(id));
+		const inLibrary = gameIds.filter(id => libraryGameIds.has(id));
+		const alreadyTagged = inLibrary.filter(hasTag);
+		const untagged = inLibrary.filter(id => !hasTag(id));
+		const added = untagged.filter(id => !isFull(id));
+
+		if (added.length > 0)
+			await UserGameTag.bulkCreate(
+				added.map(gameId => ({ userId, gameId, tag, code })),
+				{ transaction }
+			);
+
+		return {
+			tag,
+			code,
+			usageCount: await UserGameTag.count({
+				where: { userId, tag },
+				transaction
+			}),
+			added,
+			alreadyTagged,
+			skipped: [
+				...toBulkSkipped(untagged.filter(isFull), "MOOD_TAGS_TOO_MANY"),
+				...toBulkSkipped(
+					outsideLibrary,
+					"MOOD_TAGS_GAME_NOT_IN_LIBRARY"
+				)
+			]
+		};
+	});
 }
 
 export async function findTagsByGame(userId: string, gameId: string) {
@@ -207,7 +316,8 @@ export async function createTag(
 				created: false
 			};
 
-		await assertWithinTagLimit(user, [tag], transaction, unlimited);
+		await assertNewTagsAreReadable(userId, [tag], transaction);
+		await assertWithinTagLimit(userId, [tag], unlimited, transaction);
 
 		await MoodTagMeta.create(
 			{ userId, tag, ...newTagDetails },
@@ -229,7 +339,8 @@ export async function updateTagDetails(
 
 	return sequelize.transaction(async transaction => {
 		await lockUserTags(userId, transaction);
-		await assertWithinTagLimit(user, [tag], transaction, unlimited);
+		await assertNewTagsAreReadable(userId, [tag], transaction);
+		await assertWithinTagLimit(userId, [tag], unlimited, transaction);
 
 		const [meta] = await MoodTagMeta.upsert(
 			{ userId, tag, ...changedDetails },
@@ -250,6 +361,8 @@ export async function renameTag(
 	if (newTag.length > MAX_TAG_LENGTH)
 		throw moodTagsServiceError.invalidTagError("too long");
 	if (oldTag === newTag) return;
+	if (!isReadableTag(newTag))
+		throw moodTagsServiceError.unreadableTagError([newTag]);
 
 	const exists =
 		(await UserGameTag.count({ where: { userId, tag: oldTag } })) > 0 ||
@@ -259,13 +372,18 @@ export async function renameTag(
 	await sequelize.transaction(async transaction => {
 		await lockUserTags(userId, transaction);
 		await sequelize.query(
-			`INSERT INTO "UserGameTags" ("userId", "gameId", "tag", "createdAt")
-			SELECT "userId", "gameId", :newTag, now()
+			`INSERT INTO "UserGameTags" ("userId", "gameId", "tag", "code", "createdAt")
+			SELECT "userId", "gameId", :newTag, :newCode, now()
 			FROM "UserGameTags"
 			WHERE "userId" = :userId AND "tag" = :oldTag
 			ON CONFLICT ("userId", "gameId", "tag") DO NOTHING`,
 			{
-				replacements: { userId, oldTag, newTag },
+				replacements: {
+					userId,
+					oldTag,
+					newTag,
+					newCode: toTagCode(newTag)
+				},
 				transaction
 			}
 		);
@@ -483,23 +601,63 @@ export async function findFavoriteTagsByUser(userId: string) {
 	});
 }
 
-export async function findGameCommunityTags(
+function publicPairsCte(codeCondition: string | null) {
+	const codeWhere = codeCondition ? `WHERE ${codeCondition}` : "";
+	return `"publicPairs" AS (
+			SELECT "vote"."code", "vote"."gameId", COUNT(DISTINCT "vote"."userId")::int AS "players"
+			FROM ${COMMUNITY_VOTES_FROM}
+			${ACTIVE_VOTED_GAME_JOIN}
+			${codeWhere}
+			GROUP BY "vote"."code", "vote"."gameId"
+			HAVING COUNT(DISTINCT "vote"."userId") >= :minPlayers
+		)`;
+}
+
+const PUBLIC_VOTES_FROM = `"publicPairs"
+	JOIN "UserGameTags" AS "vote"
+		ON "vote"."code" = "publicPairs"."code" AND "vote"."gameId" = "publicPairs"."gameId"
+	JOIN "Users" AS "voter" ON "voter"."id" = "vote"."userId" AND "voter"."isActive" = true`;
+
+async function findCommunityNameByCode(codes: readonly string[]) {
+	if (codes.length === 0) return new Map<string, string>();
+	const rows = await sequelize.query<TagIdentity>(
+		`WITH ${publicPairsCte(`"vote"."code" IN (:codes)`)}
+		SELECT DISTINCT ON ("vote"."code") "vote"."code", "vote"."tag"
+		FROM ${PUBLIC_VOTES_FROM}
+		GROUP BY "vote"."code", "vote"."tag"
+		ORDER BY "vote"."code",
+			COUNT(DISTINCT "vote"."userId") DESC,
+			LENGTH("vote"."tag") ASC,
+			"vote"."tag" ASC`,
+		{
+			replacements: {
+				codes: [...codes],
+				minPlayers: COMMUNITY_TAG_MIN_PLAYERS
+			},
+			type: QueryTypes.SELECT
+		}
+	);
+	return new Map(rows.map(row => [row.code, row.tag]));
+}
+
+async function findVisibleGameTagRows(
 	gameId: string,
 	viewerId: string | undefined
 ) {
-	if (!(await gamesService.existsActiveGameById(gameId)))
-		throw moodTagsServiceError.gameNotFoundError();
-
 	const rows = await sequelize.query<GameCommunityTagRow>(
-		`SELECT "vote"."tag",
+		`SELECT "vote"."code",
 			COUNT(DISTINCT "vote"."userId")::int AS "players",
-			COALESCE(BOOL_OR("vote"."userId" = :viewerId), false) AS "mine"
+			COALESCE(
+				ARRAY_AGG("vote"."tag" ORDER BY LENGTH("vote"."tag"), "vote"."tag")
+					FILTER (WHERE "vote"."userId" = :viewerId),
+				'{}'
+			) AS "myTags"
 		FROM ${COMMUNITY_VOTES_FROM}
 		WHERE "vote"."gameId" = :gameId
-		GROUP BY "vote"."tag"
+		GROUP BY "vote"."code"
 		HAVING COUNT(DISTINCT "vote"."userId") >= :minPlayers
 			OR COALESCE(BOOL_OR("vote"."userId" = :viewerId), false)
-		ORDER BY "players" DESC, "vote"."tag" ASC`,
+		ORDER BY "players" DESC, "vote"."code" ASC`,
 		{
 			replacements: {
 				gameId,
@@ -513,93 +671,99 @@ export async function findGameCommunityTags(
 	const publicTags = rows
 		.filter(row => row.players >= COMMUNITY_TAG_MIN_PLAYERS)
 		.slice(0, GAME_COMMUNITY_TAGS_LIMIT);
-	const shownTags = new Set(publicTags.map(row => row.tag));
+	const shownCodes = new Set(publicTags.map(row => row.code));
 	const ownHiddenTags = rows.filter(
-		row => row.mine && !shownTags.has(row.tag)
+		row => row.myTags.length > 0 && !shownCodes.has(row.code)
 	);
 	return [...publicTags, ...ownHiddenTags];
 }
 
-function communityTagStatsSql(searchCondition: string | null) {
-	const searchWhere = searchCondition ? `WHERE ${searchCondition}` : "";
-	return `WITH "publicPairs" AS (
-			SELECT "vote"."tag", "vote"."gameId"
-			FROM ${COMMUNITY_VOTES_FROM}
-			${ACTIVE_VOTED_GAME_JOIN}
-			${searchWhere}
-			GROUP BY "vote"."tag", "vote"."gameId"
-			HAVING COUNT(DISTINCT "vote"."userId") >= :minPlayers
-		)
-		SELECT "publicPairs"."tag",
-			COUNT(DISTINCT "publicPairs"."gameId")::int AS "games",
-			COUNT(DISTINCT "vote"."userId")::int AS "players"
-		FROM "publicPairs"
-		JOIN "UserGameTags" AS "vote"
-			ON "vote"."tag" = "publicPairs"."tag" AND "vote"."gameId" = "publicPairs"."gameId"
-		JOIN "Users" AS "voter" ON "voter"."id" = "vote"."userId" AND "voter"."isActive" = true
-		GROUP BY "publicPairs"."tag"
-		ORDER BY "games" DESC, "players" DESC, "publicPairs"."tag" ASC
-		LIMIT :limit`;
+export async function findGameCommunityTags(
+	gameId: string,
+	viewerId: string | undefined
+): Promise<GameCommunityTag[]> {
+	if (!(await gamesService.existsActiveGameById(gameId)))
+		throw moodTagsServiceError.gameNotFoundError();
+
+	const rows = await findVisibleGameTagRows(gameId, viewerId);
+	const [communityNames, viewerTags] = await Promise.all([
+		findCommunityNameByCode(rows.map(row => row.code)),
+		viewerId ? findTagsByUser(viewerId) : []
+	]);
+	const viewerVersions = ownTagVersionByCode(viewerTags);
+
+	return rows.map(row => ({
+		...row,
+		tag: row.myTags[0] ?? communityNames.get(row.code) ?? row.code,
+		myVersion: viewerVersions.get(row.code) ?? null
+	}));
 }
 
 async function findCommunityTagStats(
-	searchCondition: string | null,
-	limit: number
-) {
-	return sequelize.query<CommunityTagStatsRow>(
-		communityTagStatsSql(searchCondition),
+	limit: number,
+	searchCondition: string | null = null,
+	exactCode = ""
+): Promise<CommunityTagStats[]> {
+	const rows = await sequelize.query<CommunityTagStatsRow>(
+		`WITH ${publicPairsCte(searchCondition)}
+		SELECT "publicPairs"."code",
+			COUNT(DISTINCT "publicPairs"."gameId")::int AS "games",
+			COUNT(DISTINCT "vote"."userId")::int AS "players"
+		FROM ${PUBLIC_VOTES_FROM}
+		GROUP BY "publicPairs"."code"
+		ORDER BY ("publicPairs"."code" = :exactCode) DESC, "games" DESC, "players" DESC, "publicPairs"."code" ASC
+		LIMIT :limit`,
 		{
-			replacements: { minPlayers: COMMUNITY_TAG_MIN_PLAYERS, limit },
+			replacements: {
+				minPlayers: COMMUNITY_TAG_MIN_PLAYERS,
+				exactCode,
+				limit
+			},
 			type: QueryTypes.SELECT
 		}
 	);
+	const names = await findCommunityNameByCode(rows.map(row => row.code));
+	return rows.map(row => ({ ...row, tag: names.get(row.code) ?? row.code }));
 }
 
 export async function findPopularCommunityTags(limit: number) {
-	return findCommunityTagStats(null, limit);
+	return findCommunityTagStats(limit);
 }
 
 export async function searchCommunityTags(search: string, limit: number) {
-	const searchCondition = buildTextSearchSqlCondition(search, "vote.tag");
-	if (!searchCondition) return [];
-	return findCommunityTagStats(searchCondition, limit);
+	const code = toTagCode(search);
+	if (!code) return [];
+	const sameCode = `"vote"."code" = :exactCode`;
+	const textMatch = buildTextSearchSqlCondition(search, "vote.code");
+	const condition = textMatch ? `(${sameCode} OR (${textMatch}))` : sameCode;
+	return findCommunityTagStats(limit, condition, code);
 }
 
-const PUBLIC_TAGGED_GAMES_CTE = `WITH "taggedGames" AS (
-		SELECT "vote"."gameId", COUNT(DISTINCT "vote"."userId")::int AS "players"
-		FROM ${COMMUNITY_VOTES_FROM}
-		${ACTIVE_VOTED_GAME_JOIN}
-		WHERE "vote"."tag" = :tag
-		GROUP BY "vote"."gameId"
-		HAVING COUNT(DISTINCT "vote"."userId") >= :minPlayers
-	)`;
-
 export async function findPublicGamesByTag(
-	rawTag: string,
+	rawCode: string,
 	page: TagGamesQuery
 ): Promise<TaggedGamesPage> {
-	const tag = normalizeTag(rawTag);
-	if (!tag || tag.length > MAX_TAG_LENGTH)
-		return { tag, total: 0, games: [] };
-
+	const code = toTagCode(rawCode);
+	const taggedGamesCte = `WITH ${publicPairsCte(`"vote"."code" = :code`)}`;
 	const replacements = {
-		tag,
+		code,
 		minPlayers: COMMUNITY_TAG_MIN_PLAYERS,
 		limit: page.limit,
 		offset: page.offset
 	};
-	const [totalRows, rows] = await Promise.all([
+	const [names, totalRows, rows] = await Promise.all([
+		findCommunityNameByCode([code]),
 		sequelize.query<TotalRow>(
-			`${PUBLIC_TAGGED_GAMES_CTE}
-			SELECT COUNT(*)::int AS "total" FROM "taggedGames"`,
+			`${taggedGamesCte}
+			SELECT COUNT(*)::int AS "total" FROM "publicPairs"`,
 			{ replacements, type: QueryTypes.SELECT }
 		),
 		sequelize.query<PublicTaggedGameRow>(
-			`${PUBLIC_TAGGED_GAMES_CTE}
-			SELECT "taggedGames"."gameId", "taggedGames"."players"
-			FROM "taggedGames"
-			JOIN "Games" AS "game" ON "game"."id" = "taggedGames"."gameId"
-			ORDER BY "taggedGames"."players" DESC, "game"."title" ASC, "game"."id" ASC
+			`${taggedGamesCte}
+			SELECT "publicPairs"."gameId", "publicPairs"."players"
+			FROM "publicPairs"
+			JOIN "Games" AS "game" ON "game"."id" = "publicPairs"."gameId"
+			ORDER BY "publicPairs"."players" DESC, "game"."title" ASC, "game"."id" ASC
 			LIMIT :limit OFFSET :offset`,
 			{ replacements, type: QueryTypes.SELECT }
 		)
@@ -610,7 +774,8 @@ export async function findPublicGamesByTag(
 	);
 	const gameById = new Map(games.map(game => [game.id, game]));
 	return {
-		tag,
+		tag: names.get(code) ?? normalizeTag(rawCode),
+		code,
 		total: totalRows[0]?.total ?? 0,
 		games: rows.flatMap(row => {
 			const game = gameById.get(row.gameId);

@@ -38,6 +38,15 @@ export function invalidTag(context?: Record<string, unknown>) {
 	);
 }
 
+export function unreadableTag(context?: Record<string, unknown>) {
+	return new DomainError(
+		MODULE_NAME,
+		"MOOD_TAGS_UNREADABLE_TAG",
+		"A tag needs at least one letter, number or emoji",
+		context
+	);
+}
+
 export function limitReached(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,

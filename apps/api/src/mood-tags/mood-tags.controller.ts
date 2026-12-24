@@ -2,6 +2,7 @@ import { type Request, type Response } from "express";
 
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { type User } from "../users/user.model";
+import { type AddTagGamesDto } from "./dtos/add-tag-games.dto";
 import { type CreateTagDto } from "./dtos/create-tag.dto";
 import { type ReplaceFavoriteTagsDto } from "./dtos/replace-favorite-tags.dto";
 import { type ReplaceTagsDto } from "./dtos/replace-tags.dto";
@@ -10,21 +11,24 @@ import {
 	communityTagSerializer,
 	favoriteTagSerializer,
 	gameCommunityTagSerializer,
-	taggedGamesPageSerializer
+	taggedGamesPageSerializer,
+	userTagSerializer
 } from "./mood-tags.serializer";
 import * as moodTagsService from "./mood-tags.service";
 import { type GameIdParams } from "./schemas/game-id-params.schema";
 import { type PopularTagsQuery } from "./schemas/popular-tags-query.schema";
 import { type SearchTagsQuery } from "./schemas/search-tags-query.schema";
+import { type TagCodeParams } from "./schemas/tag-code-params.schema";
 import { type TagGamesQuery } from "./schemas/tag-games-query.schema";
 import { type TagNameParams } from "./schemas/tag-name-params.schema";
+import { toTagCode } from "./utils/to-tag-code.util";
 
 export async function putGameTags(request: Request, response: Response) {
 	const user = request.locals.user as RequestUser;
 	const params = request.locals.params as GameIdParams;
 	const body = request.locals.body as ReplaceTagsDto;
 
-	const tags = await moodTagsService.replaceTags(
+	const { tags } = await moodTagsService.replaceTags(
 		user,
 		params.gameId,
 		body.tags
@@ -47,7 +51,9 @@ export async function getMyTags(request: Request, response: Response) {
 
 	const tags = await moodTagsService.findTagsByUser(user.id);
 
-	return response.status(200).json({ data: { tags } });
+	return response
+		.status(200)
+		.json({ data: { tags: tags.map(userTagSerializer) } });
 }
 
 export async function postTag(request: Request, response: Response) {
@@ -63,6 +69,7 @@ export async function postTag(request: Request, response: Response) {
 	return response.status(result.created ? 201 : 200).json({
 		data: {
 			tag: result.tag,
+			code: toTagCode(result.tag),
 			description: result.description,
 			icon: result.icon,
 			color: result.color
@@ -88,7 +95,23 @@ export async function patchTag(request: Request, response: Response) {
 		await moodTagsService.updateTagDetails(user, finalTag, details);
 	}
 
-	return response.status(200).json({ data: { tag: finalTag } });
+	return response
+		.status(200)
+		.json({ data: { tag: finalTag, code: toTagCode(finalTag) } });
+}
+
+export async function postTagGames(request: Request, response: Response) {
+	const user = request.locals.user as RequestUser;
+	const params = request.locals.params as TagNameParams;
+	const body = request.locals.body as AddTagGamesDto;
+
+	const result = await moodTagsService.addGamesToTag(
+		user.id,
+		params.tag,
+		body.gameIds
+	);
+
+	return response.status(200).json({ data: result });
 }
 
 export async function deleteTag(request: Request, response: Response) {
@@ -162,10 +185,10 @@ export async function getSearchTags(request: Request, response: Response) {
 }
 
 export async function getTagGames(request: Request, response: Response) {
-	const params = request.locals.params as TagNameParams;
+	const params = request.locals.params as TagCodeParams;
 	const query = request.locals.query as TagGamesQuery;
 
-	const page = await moodTagsService.findPublicGamesByTag(params.tag, query);
+	const page = await moodTagsService.findPublicGamesByTag(params.code, query);
 
 	return response.status(200).json({ data: taggedGamesPageSerializer(page) });
 }
