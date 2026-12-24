@@ -11,6 +11,11 @@ export interface ActivityTagReference {
 	code: string;
 }
 
+export interface GameTagChanges {
+	added: readonly ActivityTagReference[];
+	removed: readonly ActivityTagReference[];
+}
+
 export interface ActivityTaggedGames {
 	gamesCount: number;
 	games: ActivityGameReference[];

@@ -158,13 +158,14 @@ export async function createBacklog(
 		const reviewCreated = review
 			? await createReviewIfMissing(user.id, gameId, review, transaction)
 			: false;
-		if (moodTags)
-			await moodTagsService.replaceTags(
-				user,
-				gameId,
-				moodTags,
-				transaction
-			);
+		const tagChanges = moodTags
+			? await moodTagsService.replaceTags(
+					user,
+					gameId,
+					moodTags,
+					transaction
+				)
+			: null;
 		if (progressNote)
 			await backlogProgressService.addProgress(
 				user.id,
@@ -181,6 +182,7 @@ export async function createBacklog(
 		return {
 			backlog: backlogEntry,
 			reviewCreated,
+			tagChanges,
 			addedToQueue: addToQueue === true,
 			addedToShelf
 		};

@@ -1,3 +1,4 @@
+import { type GameTagChanges } from "../activity/activity.interface";
 import { type Backlog } from "./backlog.model";
 
 export interface CoopMemberSummary {
@@ -11,6 +12,7 @@ export interface CoopMemberSummary {
 export interface CreatedBacklog {
 	backlog: Backlog;
 	reviewCreated: boolean;
+	tagChanges: GameTagChanges | null;
 	addedToQueue: boolean;
 	addedToShelf: boolean;
 }

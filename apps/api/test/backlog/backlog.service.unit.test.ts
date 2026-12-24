@@ -75,6 +75,7 @@ void describe("backlogService.createBacklog", () => {
 		assert.deepEqual(result, {
 			backlog: entry,
 			reviewCreated: false,
+			tagChanges: null,
 			addedToQueue: false,
 			addedToShelf: false
 		});

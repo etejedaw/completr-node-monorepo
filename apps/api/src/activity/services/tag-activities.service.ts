@@ -15,7 +15,8 @@ import {
 import {
 	type ActivityTaggedGameRow,
 	type ActivityTaggedGames,
-	type ActivityTagReference
+	type ActivityTagReference,
+	type GameTagChanges
 } from "../activity.interface";
 import { Activity } from "../activity.model";
 import { type TaggedGamesByActivity } from "../activity.types";
@@ -34,6 +35,16 @@ export function recordGamesTagged(
 	if (gameIds.length === 0) return;
 	persistGamesTagged(userId, reference, gameIds).catch(error =>
 		logFailure("recordGamesTagged", error)
+	);
+}
+
+export function recordGameTagChanges(
+	userId: string,
+	gameId: string,
+	changes: GameTagChanges
+) {
+	persistGameTagChanges(userId, gameId, changes).catch(error =>
+		logFailure("recordGameTagChanges", error)
 	);
 }
 
@@ -114,6 +125,17 @@ async function persistGamesTagged(
 			transaction
 		);
 	});
+}
+
+async function persistGameTagChanges(
+	userId: string,
+	gameId: string,
+	{ added, removed }: GameTagChanges
+) {
+	for (const { tag } of removed)
+		await persistGamesUntagged(userId, tag, [gameId]);
+	for (const reference of added)
+		await persistGamesTagged(userId, reference, [gameId]);
 }
 
 async function persistGamesUntagged(

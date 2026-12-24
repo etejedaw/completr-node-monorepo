@@ -20,6 +20,7 @@ import { Backlog } from "../../src/backlog/backlog.model";
 import { sequelize } from "../../src/database/sequelize.database";
 import { GameShelf } from "../../src/game-shelf/game-shelf.model";
 import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
+import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { UserFollower } from "../../src/user-followers/user-follower.model";
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
@@ -62,7 +63,12 @@ function idsOf(records: { id: string }[]) {
 
 async function putTag(owner: Account, gameIds: string[], tag = "cozy") {
 	await UserGameTag.bulkCreate(
-		gameIds.map(gameId => ({ userId: owner.user.id, gameId, tag })),
+		gameIds.map(gameId => ({
+			userId: owner.user.id,
+			gameId,
+			tag,
+			code: toTagCode(tag)
+		})),
 		{ ignoreDuplicates: true }
 	);
 }

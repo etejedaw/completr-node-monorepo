@@ -14,7 +14,11 @@ import { type VisibilityLevel } from "../../src/users/constants/visibility.const
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
 import { useTestDatabase } from "../helpers/database.helper";
-import { createGame, createPlatform } from "../helpers/factories.helper";
+import {
+	createGame,
+	createGameTags,
+	createPlatform
+} from "../helpers/factories.helper";
 import { closeEdition } from "./rewind-freeze.helper";
 import {
 	type Account,
@@ -78,9 +82,7 @@ function saveTags(account: Account, game: Game, tags: string[]) {
 }
 
 function storeTags(account: Account, game: Game, tags: string[]) {
-	return UserGameTag.bulkCreate(
-		tags.map(tag => ({ userId: account.user.id, gameId: game.id, tag }))
-	);
+	return createGameTags(account.user.id, game.id, tags);
 }
 
 async function seedFixture(): Promise<Fixture> {

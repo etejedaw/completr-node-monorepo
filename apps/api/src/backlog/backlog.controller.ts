@@ -1,6 +1,7 @@
 import { type Request, type Response } from "express";
 
 import * as activityService from "../activity/activity.service";
+import { recordGameTagChanges } from "../activity/services/tag-activities.service";
 import * as backlogProgressService from "../backlog-progress/backlog-progress.service";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { type ExportFormat } from "../common/types/export-format.types";
@@ -50,6 +51,9 @@ export async function postBacklog(request: Request, response: Response) {
 		activityService.record(user.id, "queue_added", gameId);
 	if (extras.addedToShelf)
 		activityService.record(user.id, "shelf_added", gameId);
+
+	if (extras.tagChanges)
+		recordGameTagChanges(user.id, gameId, extras.tagChanges);
 
 	const data = { backlog: backlogSerializer(backlogPlain) };
 	return response.status(201).json({ data });

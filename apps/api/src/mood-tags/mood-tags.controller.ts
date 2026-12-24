@@ -1,5 +1,9 @@
 import { type Request, type Response } from "express";
 
+import {
+	recordGamesTagged,
+	recordGameTagChanges
+} from "../activity/services/tag-activities.service";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { type User } from "../users/user.model";
 import { type AddTagGamesDto } from "./dtos/add-tag-games.dto";
@@ -28,11 +32,12 @@ export async function putGameTags(request: Request, response: Response) {
 	const params = request.locals.params as GameIdParams;
 	const body = request.locals.body as ReplaceTagsDto;
 
-	const { tags } = await moodTagsService.replaceTags(
+	const { tags, ...tagChanges } = await moodTagsService.replaceTags(
 		user,
 		params.gameId,
 		body.tags
 	);
+	recordGameTagChanges(user.id, params.gameId, tagChanges);
 
 	return response.status(200).json({ data: { tags } });
 }
@@ -109,6 +114,11 @@ export async function postTagGames(request: Request, response: Response) {
 		user.id,
 		params.tag,
 		body.gameIds
+	);
+	recordGamesTagged(
+		user.id,
+		{ tag: result.tag, code: result.code },
+		result.added
 	);
 
 	return response.status(200).json({ data: result });
