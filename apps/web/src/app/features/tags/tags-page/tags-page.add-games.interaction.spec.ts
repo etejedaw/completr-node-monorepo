@@ -119,6 +119,20 @@ describe("Tags page New tag and Add games", () => {
 		).toBeInTheDocument();
 	});
 
+	it("renames the tag instead of adding another when only the symbols change", async () => {
+		await page.open("/tags?tag=short");
+
+		await createTag("cozy 🔥");
+
+		expect(page.chosenPills()).toEqual(["cozy 🔥, 1 game"]);
+		expect(page.gameTitles()).toEqual(["Gris"]);
+		expect(page.selectedInUrl).toBe("cozy");
+		expect(page.toast.success).toHaveBeenCalledWith(
+			"Tag updated.",
+			expect.anything()
+		);
+	});
+
 	it("goes back to the tags when the offer is taken after leaving the page", async () => {
 		await page.open();
 		await createTag("rainy");

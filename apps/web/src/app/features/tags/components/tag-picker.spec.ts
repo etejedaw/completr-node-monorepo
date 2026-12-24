@@ -153,7 +153,7 @@ describe("TagPicker", () => {
 		const { rerender, picked } = await renderPicker(tags);
 		await user.type(filter(), "tag 16");
 		await user.click(screen.getByRole("button", { name: /^tag 16,/ }));
-		expect(picked).toHaveBeenCalledExactlyOnceWith("tag 16");
+		expect(picked).toHaveBeenCalledExactlyOnceWith("tag-16");
 
 		await rerender({ inputs: { selected: tags[15] }, partialUpdate: true });
 		expect(filter()).toHaveValue("tag 16");

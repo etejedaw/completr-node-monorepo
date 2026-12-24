@@ -128,7 +128,7 @@ describe("Tags page Edit and Delete", () => {
 		editor.saved.emit({ ...unchanged, name: "co zy & co" });
 		await page.settle();
 
-		expect(page.selectedInUrl).toBe("co zy & co");
+		expect(page.selectedInUrl).toBe("co-zy-and-co");
 		expect(page.chosenPills()).toEqual([
 			"co zy & co, 1 game, on your profile"
 		]);

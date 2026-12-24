@@ -1,4 +1,5 @@
 import { type UserTag } from "../../core/services/mood-tags.model";
+import { type CodedTag } from "../../shared/utils/tag-code.model";
 
 export function favoriteNamesOf(tags: readonly UserTag[]) {
 	return tags
@@ -27,14 +28,19 @@ export function favoritesThenMostUsed(
 
 export function renameTag(
 	tags: readonly UserTag[],
-	name: string,
-	newName: string
+	code: string,
+	renamed: CodedTag
 ) {
-	if (name === newName) return [...tags];
-	const mergesIntoExisting = tags.some(tag => tag.tag === newName);
-	return mergesIntoExisting
-		? tags.filter(tag => tag.tag !== name)
-		: tags.map(tag => (tag.tag === name ? { ...tag, tag: newName } : tag));
+	const mergesIntoExisting =
+		code !== renamed.code && tags.some(tag => tag.code === renamed.code);
+	const remaining = mergesIntoExisting
+		? tags.filter(tag => tag.code !== code)
+		: tags;
+	return remaining.map(tag =>
+		tag.code === code || tag.code === renamed.code
+			? { ...tag, tag: renamed.tag, code: renamed.code }
+			: tag
+	);
 }
 
 export function gamesLabel(count: number) {

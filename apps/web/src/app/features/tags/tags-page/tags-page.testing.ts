@@ -277,7 +277,14 @@ export class TagsPageHarness {
 		if (url === tagsUrl && method === "GET")
 			return req.flush({ data: { tags: this.countedTags() } });
 		if (url === tagsUrl && method === "POST") {
-			const created = userTag(body.tag, body);
+			const existing = this.tags.find(
+				tag => tag.code === tagCode(body.tag)
+			);
+			const created = userTag(body.tag, { ...existing, tag: body.tag });
+			if (existing) {
+				this.games[created.tag] = this.games[existing.tag] ?? [];
+				this.tags = this.tags.filter(tag => tag !== existing);
+			}
 			this.tags = [...this.tags, created];
 			return req.flush({ data: created });
 		}
@@ -317,8 +324,9 @@ export class TagsPageHarness {
 		const [encodedName, resource] = url
 			.slice(tagsUrl.length + 1)
 			.split("/");
-		const name = decodeURIComponent(encodedName);
-		if (!this.tags.some(tag => tag.tag === name))
+		const code = tagCode(decodeURIComponent(encodedName));
+		const name = this.tags.find(tag => tag.code === code)?.tag;
+		if (name === undefined)
 			return req.flush(null, { status: 404, statusText: "Not Found" });
 		const games = this.games[name] ?? [];
 
@@ -361,7 +369,8 @@ export class TagsPageHarness {
 	private answerUpdate(req: TestRequest, name: string) {
 		const { newTag = name, ...changes } = req.request.body;
 		const merges =
-			newTag !== name && this.tags.some(tag => tag.tag === newTag);
+			tagCode(newTag) !== tagCode(name) &&
+			this.tags.some(tag => tag.code === tagCode(newTag));
 		if (newTag !== name) {
 			this.games[newTag] = [
 				...(this.games[newTag] ?? []),
@@ -372,7 +381,14 @@ export class TagsPageHarness {
 		this.tags = merges
 			? this.tags.filter(tag => tag.tag !== name)
 			: this.tags.map(tag =>
-					tag.tag === name ? { ...tag, ...changes, tag: newTag } : tag
+					tag.tag === name
+						? {
+								...tag,
+								...changes,
+								tag: newTag,
+								code: tagCode(newTag)
+							}
+						: tag
 				);
 		return req.flush({ data: { tag: newTag, code: tagCode(newTag) } });
 	}

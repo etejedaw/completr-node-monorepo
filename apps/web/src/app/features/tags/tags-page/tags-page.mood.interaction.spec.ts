@@ -57,17 +57,18 @@ describe("Tags page mood picker", () => {
 		}
 	);
 
-	it("tells apart two tags that share a code", async () => {
-		page.tags = [userTag("cine"), userTag("cine 🚬🗿")];
-		page.games = {
-			cine: gamesTitled("Limbo"),
-			"cine 🚬🗿": gamesTitled("Disco Elysium")
-		};
-		await page.open(`/tags?tag=${encodeURIComponent("cine 🚬🗿")}`);
+	it.each(["cine", "cine 🚬🗿"])(
+		"opens a tag from ?tag=%s and leaves its code in the URL",
+		async link => {
+			page.tags = [userTag("cozy"), userTag("cine 🚬🗿")];
+			page.games = { "cine 🚬🗿": gamesTitled("Disco Elysium") };
+			await page.open(`/tags?tag=${encodeURIComponent(link)}`);
 
-		expect(page.chosenPills()).toEqual(["cine 🚬🗿, 1 game"]);
-		expect(page.gameTitles()).toEqual(["Disco Elysium"]);
-	});
+			expect(page.chosenPills()).toEqual(["cine 🚬🗿, 1 game"]);
+			expect(page.gameTitles()).toEqual(["Disco Elysium"]);
+			expect(page.selectedInUrl).toBe("cine");
+		}
+	);
 
 	it("goes back to the previous tag and ignores a click on the open one", async () => {
 		await page.open();

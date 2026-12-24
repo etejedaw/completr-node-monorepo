@@ -61,7 +61,7 @@ export class MoodTagsService {
 				`${this.baseUrl}/mood-tags/${encodeURIComponent(tag)}`,
 				dto
 			)
-			.pipe(map(res => res.data.tag));
+			.pipe(map(res => res.data));
 	}
 
 	deleteTag(tag: string) {

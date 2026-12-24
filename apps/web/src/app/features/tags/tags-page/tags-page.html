@@ -74,8 +74,6 @@
 			</h2>
 			<p class="m-0 mt-1 text-sm text-fg-muted text-pretty">
 				Star up to {{ maxFavorites }} tags to show them on your profile.
-				Who sees them depends on{{ " " }}
-				<a routerLink="/settings/privacy">your privacy settings</a>.
 			</p>
 		</div>
 		@if (favoriteTags().length > 1) {
@@ -221,12 +219,12 @@
 	(tagMissing)="onTagMissing()"
 	(closed)="addingGamesTo.set(null)"
 />
-} @if (surpriseFilters(); as filters) {
+} @if (surprisingFrom(); as tag) {
 <app-surprise-me
-	[filters]="filters"
-	[source]="'“' + filters.mood_tags + '”'"
+	[filters]="surpriseFilters()"
+	[source]="'“' + tag.tag + '”'"
 	[queuedBacklogIds]="queuedBacklogIds()"
-	(closed)="surpriseFilters.set(null)"
+	(closed)="surprisingFrom.set(null)"
 	(queued)="loadQueuedBacklogIds()"
 />
 }

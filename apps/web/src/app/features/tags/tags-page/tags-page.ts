@@ -10,7 +10,7 @@ import {
 	signal,
 	untracked
 } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { Router } from "@angular/router";
 
 import { AuthService } from "../../../core/services/auth";
 import { MoodTagsService } from "../../../core/services/mood-tags";
@@ -87,7 +87,6 @@ function changesOf(tag: UserTag, edit: TagEdit) {
 		LibraryHero,
 		PopularTags,
 		PremiumOnly,
-		RouterLink,
 		SurpriseMe,
 		TagAddGamesDialog,
 		TagCreateDialog,
@@ -129,7 +128,10 @@ export default class TagsPage implements OnInit {
 	protected readonly editingTag = signal<UserTag | null>(null);
 	protected readonly pendingDelete = signal<UserTag | null>(null);
 	protected readonly addingGamesTo = signal<CodedTag | null>(null);
-	protected readonly surpriseFilters = signal<BacklogFilters | null>(null);
+	protected readonly surprisingFrom = signal<UserTag | null>(null);
+	protected readonly surpriseFilters = computed<BacklogFilters>(() => ({
+		mood_tags: this.surprisingFrom()?.code
+	}));
 	protected readonly queuedBacklogIds = signal<ReadonlySet<string>>(
 		new Set()
 	);
@@ -157,22 +159,22 @@ export default class TagsPage implements OnInit {
 	protected readonly selection = injectSelectedTag(this.orderedTags);
 	protected readonly games = injectTagGamesPager<OwnTagGame, OwnTagGamesPage>(
 		{
-			fetch: (tag, query) =>
-				this.moodTagsService.getMyTagGames(tag, query),
+			fetch: (code, query) =>
+				this.moodTagsService.getMyTagGames(code, query),
 			onFailed: error => {
 				if (isNotFound(error)) this.onTagMissing();
 			}
 		}
 	);
-	private readonly selectedName = computed(
-		() => this.selection.selected()?.tag ?? null
+	private readonly selectedCode = computed(
+		() => this.selection.selected()?.code ?? null
 	);
 
 	constructor() {
 		effect(() => {
-			const name = this.selectedName();
+			const code = this.selectedCode();
 			untracked(() =>
-				name === null ? this.games.close() : this.games.open(name)
+				code === null ? this.games.close() : this.games.open(code)
 			);
 		});
 	}
@@ -212,7 +214,7 @@ export default class TagsPage implements OnInit {
 	}
 
 	protected openSurprise(tag: UserTag) {
-		this.surpriseFilters.set({ mood_tags: tag.tag });
+		this.surprisingFrom.set(tag);
 		this.loadQueuedBacklogIds();
 	}
 
@@ -224,17 +226,20 @@ export default class TagsPage implements OnInit {
 
 	protected onTagCreated(created: CreatedTag) {
 		this.creating.set(false);
-		this.toast.success("Tag created.", {
+		const known = this.tags().find(tag => tag.code === created.code);
+		this.toast.success(known ? "Tag updated." : "Tag created.", {
 			action: {
 				label: "Add games",
 				run: () => this.offerGamesFor(created)
 			}
 		});
-		this.tags.update(tags => [
-			...tags.filter(tag => tag.tag !== created.tag),
-			{ ...created, usageCount: 0, favoriteOrder: null }
-		]);
-		this.selection.select(created.tag);
+		if (known) this.applyRename(known, created);
+		else
+			this.tags.update(tags => [
+				...tags,
+				{ ...created, usageCount: 0, favoriteOrder: null }
+			]);
+		this.selection.select(created.code);
 		this.load();
 	}
 
@@ -247,12 +252,12 @@ export default class TagsPage implements OnInit {
 		this.addingGamesTo.set(null);
 		this.tags.update(tags =>
 			tags.map(tag =>
-				tag.tag === result.tag
+				tag.code === result.code
 					? { ...tag, usageCount: result.usageCount }
 					: tag
 			)
 		);
-		if (result.tag === this.selectedName()) this.games.reload();
+		if (result.code === this.selectedCode()) this.games.reload();
 		const { tone, message } = addedGamesNotice(result);
 		this.toast[tone](message, ADDED_GAMES_NOTICE_MS);
 	}
@@ -271,12 +276,12 @@ export default class TagsPage implements OnInit {
 			return;
 		}
 		this.saving.set(true);
-		this.moodTagsService.updateTag(tag.tag, changes).subscribe({
-			next: savedName => {
+		this.moodTagsService.updateTag(tag.code, changes).subscribe({
+			next: saved => {
 				this.saving.set(false);
 				this.editingTag.set(null);
 				this.toast.success("Tag updated.");
-				this.applyRename(tag.tag, savedName);
+				this.applyRename(tag, saved);
 				this.load();
 			},
 			error: (error: HttpErrorResponse) => {
@@ -303,7 +308,7 @@ export default class TagsPage implements OnInit {
 		const tag = this.pendingDelete();
 		if (!tag || this.saving()) return;
 		this.saving.set(true);
-		this.moodTagsService.deleteTag(tag.tag).subscribe({
+		this.moodTagsService.deleteTag(tag.code).subscribe({
 			next: () => {
 				this.saving.set(false);
 				this.pendingDelete.set(null);
@@ -331,18 +336,25 @@ export default class TagsPage implements OnInit {
 		if (!this.saving()) this.pendingDelete.set(null);
 	}
 
-	private applyRename(name: string, newName: string) {
-		if (name === newName) return;
-		const wasSelected = this.selectedName() === name;
-		this.tags.update(tags => renameTag(tags, name, newName));
+	private applyRename(previous: CodedTag, renamed: CodedTag) {
+		const wasSelected = this.selectedCode() === previous.code;
+		const replacedNames = new Set(
+			this.tags()
+				.filter(
+					({ code }) =>
+						code === previous.code || code === renamed.code
+				)
+				.map(({ tag }) => tag)
+		);
+		this.tags.update(tags => renameTag(tags, previous.code, renamed));
 		this.favorites.reset([
 			...new Set(
 				this.favorites
 					.desired()
-					.map(favorite => (favorite === name ? newName : favorite))
+					.map(name => (replacedNames.has(name) ? renamed.tag : name))
 			)
 		]);
-		if (wasSelected) this.selection.replace(newName);
+		if (wasSelected) this.selection.replace(renamed.code);
 	}
 
 	private dropTag(name: string) {

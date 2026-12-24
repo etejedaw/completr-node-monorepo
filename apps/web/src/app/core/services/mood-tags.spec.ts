@@ -63,7 +63,7 @@ describe("MoodTagsService", () => {
 		expect(result).toEqual(["cozy", "short"]);
 	});
 
-	it("renames a tag encoding it in the url and returns the new name", () => {
+	it("renames a tag encoding it in the url and returns the new name and code", () => {
 		let result: unknown;
 
 		service
@@ -73,8 +73,8 @@ describe("MoodTagsService", () => {
 		const req = httpTesting.expectOne(`${me}/mood-tags/co%20op%2Ffun`);
 		expect(req.request.method).toBe("PATCH");
 		expect(req.request.body).toEqual({ newTag: "coop" });
-		req.flush({ data: { tag: "coop" } });
-		expect(result).toBe("coop");
+		req.flush({ data: { tag: "coop", code: "coop" } });
+		expect(result).toEqual({ tag: "coop", code: "coop" });
 	});
 
 	it("sends the icon and color of a tag and null to clear them", () => {
