@@ -16,6 +16,7 @@ import { environment } from "../../../../environments/environment";
 import { AuthService } from "../../../core/services/auth";
 import { type UserTag } from "../../../core/services/mood-tags.model";
 import { ToastService } from "../../../core/services/toast";
+import { tagCode } from "../../../shared/utils/tag-code";
 import TagsPage from "./tags-page";
 
 const api = environment.apiUrl;
@@ -23,6 +24,7 @@ const api = environment.apiUrl;
 function userTag(tag: string, favoriteOrder: number | null): UserTag {
 	return {
 		tag,
+		code: tagCode(tag),
 		usageCount: 2,
 		description: null,
 		favoriteOrder,
@@ -81,8 +83,18 @@ describe("Tags page favorites and popular tags", () => {
 			return req.flush({
 				data: {
 					tags: [
-						{ tag: "co-op", games: 12, players: 30 },
-						{ tag: "one more turn", games: 1, players: 2 }
+						{
+							tag: "co-op",
+							code: "co-op",
+							games: 12,
+							players: 30
+						},
+						{
+							tag: "one more turn 🎲",
+							code: "one-more-turn",
+							games: 1,
+							players: 2
+						}
 					]
 				}
 			});
@@ -307,8 +319,10 @@ describe("Tags page favorites and popular tags", () => {
 			within(popular).getByRole("link", { name: "co-op, 12 games" })
 		).toHaveAttribute("href", "/tags/co-op");
 		expect(
-			within(popular).getByRole("link", { name: "one more turn, 1 game" })
-		).toHaveAttribute("href", "/tags/one%20more%20turn");
+			within(popular).getByRole("link", {
+				name: "one more turn 🎲, 1 game"
+			})
+		).toHaveAttribute("href", "/tags/one-more-turn");
 	});
 
 	it("retries the popular tags when they fail to load", async () => {

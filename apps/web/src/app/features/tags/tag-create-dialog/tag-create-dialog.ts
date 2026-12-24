@@ -10,9 +10,13 @@ import {
 import { form, FormField, maxLength, validate } from "@angular/forms/signals";
 
 import { MoodTagsService } from "../../../core/services/mood-tags";
+import { type CreatedTag } from "../../../core/services/mood-tags.model";
 import { isToastedByErrorInterceptor } from "../../../core/utils/toasted-error-statuses";
 import { AppearancePicker } from "../../../shared/components/appearance-picker/appearance-picker";
-import { DEFAULT_TAG_ICON } from "../../../shared/constants/mood-tags";
+import {
+	DEFAULT_TAG_ICON,
+	UNREADABLE_TAG_MESSAGE
+} from "../../../shared/constants/mood-tags";
 import {
 	UiAlert,
 	UiButton,
@@ -25,6 +29,7 @@ import {
 	UiInput,
 	UiLabel
 } from "../../../shared/ui";
+import { isReadableTag } from "../../../shared/utils/tag-code";
 
 const TAG_NAME_MAX_LENGTH = 40;
 const TAG_DESCRIPTION_MAX_LENGTH = 255;
@@ -49,7 +54,7 @@ const TAG_DESCRIPTION_MAX_LENGTH = 255;
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TagCreateDialog {
-	readonly created = output<void>();
+	readonly created = output<CreatedTag>();
 	readonly closed = output<void>();
 
 	private readonly moodTagsService = inject(MoodTagsService);
@@ -67,6 +72,11 @@ export class TagCreateDialog {
 			value().trim()
 				? null
 				: { kind: "required", message: "Give the tag a name." }
+		);
+		validate(path.name, ({ value }) =>
+			!value().trim() || isReadableTag(value())
+				? null
+				: { kind: "unreadable", message: UNREADABLE_TAG_MESSAGE }
 		);
 		maxLength(path.name, TAG_NAME_MAX_LENGTH, {
 			message: `Use ${TAG_NAME_MAX_LENGTH} characters or fewer.`
@@ -102,9 +112,9 @@ export class TagCreateDialog {
 				color: this.color()
 			})
 			.subscribe({
-				next: () => {
+				next: tag => {
 					this.submitting.set(false);
-					this.created.emit();
+					this.created.emit(tag);
 				},
 				error: (err: HttpErrorResponse) => {
 					this.submitting.set(false);

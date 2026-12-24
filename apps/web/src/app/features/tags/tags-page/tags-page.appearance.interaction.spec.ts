@@ -16,6 +16,7 @@ import { environment } from "../../../../environments/environment";
 import { AuthService } from "../../../core/services/auth";
 import { type UserTag } from "../../../core/services/mood-tags.model";
 import { ToastService } from "../../../core/services/toast";
+import { tagCode } from "../../../shared/utils/tag-code";
 import TagsPage from "./tags-page";
 
 const api = environment.apiUrl;
@@ -23,6 +24,7 @@ const api = environment.apiUrl;
 function userTag(tag: string, appearance: Partial<UserTag> = {}): UserTag {
 	return {
 		tag,
+		code: tagCode(tag),
 		usageCount: 2,
 		description: null,
 		favoriteOrder: null,
@@ -94,7 +96,7 @@ describe("Tags page icon and color", () => {
 		if (method === "POST" && url === `${api}/users/me/mood-tags`) {
 			posts.push({ ...body });
 			myTags = [...myTags, userTag(body.tag, { ...body, usageCount: 0 })];
-			return req.flush({ data: body });
+			return req.flush({ data: { ...body, code: tagCode(body.tag) } });
 		}
 		if (url === `${api}/tags/popular`)
 			return req.flush({ data: { tags: [] } });

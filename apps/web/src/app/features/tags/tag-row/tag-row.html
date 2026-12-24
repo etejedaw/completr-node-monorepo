@@ -119,6 +119,19 @@
 				>{{ favorite() ? 'star' : 'star_border' }}</span
 			>
 		</button>
+		<button
+			uiIconButton
+			type="button"
+			class="tap:min-h-[44px] tap:min-w-[44px]"
+			[attr.aria-label]="'Add games to ' + item.tag"
+			title="Add games"
+			[disabled]="saving()"
+			(click)="addGamesRequested.emit()"
+		>
+			<span aria-hidden="true" class="material-icons text-lg"
+				>playlist_add</span
+			>
+		</button>
 		<div class="sm:hidden">
 			<ui-action-menu
 				[label]="'More actions for ' + item.tag"

@@ -3,6 +3,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	DestroyRef,
 	inject,
 	type OnInit,
 	signal
@@ -12,6 +13,8 @@ import { Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../../core/services/auth";
 import { MoodTagsService } from "../../../core/services/mood-tags";
 import {
+	type AddTagGamesResult,
+	type CreatedTag,
 	type PopularTag,
 	type UpdateTagDto,
 	type UserTag
@@ -39,7 +42,10 @@ import {
 } from "../../../shared/ui";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectTagListSync } from "../../../shared/utils/inject-tag-list-sync";
+import { type CodedTag } from "../../../shared/utils/tag-code.model";
 import { injectLibraryPosters } from "../../backlog/library-posters";
+import { addedGamesNotice } from "../added-games-notice";
+import { TagAddGamesDialog } from "../tag-add-games-dialog/tag-add-games-dialog";
 import { TagCreateDialog } from "../tag-create-dialog/tag-create-dialog";
 import { TagRow } from "../tag-row/tag-row";
 import { type TagEdit } from "../tag-row/tag-row.model";
@@ -47,6 +53,7 @@ import { type TagEdit } from "../tag-row/tag-row.model";
 type TagSort = "usage" | "name";
 
 const POPULAR_TAGS_SHOWN = 30;
+const ADDED_GAMES_NOTICE_MS = 8000;
 
 function favoriteTagsOf(tags: readonly UserTag[]) {
 	return tags
@@ -66,6 +73,7 @@ const SORT_PICKER_OPTIONS: readonly (UiPickerOption & { value: TagSort })[] = [
 		LibraryHero,
 		LibraryToolbar,
 		UiOptionPicker,
+		TagAddGamesDialog,
 		TagCreateDialog,
 		TagRow,
 		UiBadge,
@@ -91,6 +99,7 @@ export default class TagsPage implements OnInit {
 	protected readonly popularLoader = injectLatestLoader();
 	private readonly toast = inject(ToastService);
 	private readonly router = inject(Router);
+	private readonly destroyRef = inject(DestroyRef);
 
 	protected readonly isPremium = inject(AuthService).isPremium;
 	protected readonly tags = signal<UserTag[]>([]);
@@ -98,6 +107,7 @@ export default class TagsPage implements OnInit {
 	protected readonly saving = signal<string | null>(null);
 	protected readonly editingTag = signal<string | null>(null);
 	protected readonly creating = signal(false);
+	protected readonly addingGamesTo = signal<CodedTag | null>(null);
 	protected readonly searchQuery = signal("");
 	protected readonly sortBy = signal<TagSort>("usage");
 	protected readonly sortPickerOptions = SORT_PICKER_OPTIONS;
@@ -155,10 +165,47 @@ export default class TagsPage implements OnInit {
 		});
 	}
 
-	onTagCreated() {
+	onTagCreated(tag: CreatedTag) {
 		this.creating.set(false);
-		this.toast.success("Tag created.");
+		this.toast.success("Tag created.", {
+			action: {
+				label: "Add games",
+				run: () => this.offerGamesFor(tag)
+			}
+		});
 		this.load();
+	}
+
+	protected startAddingGames(tag: CodedTag) {
+		this.addingGamesTo.set(tag);
+	}
+
+	protected stopAddingGames() {
+		this.addingGamesTo.set(null);
+	}
+
+	protected onGamesAdded(result: AddTagGamesResult) {
+		this.stopAddingGames();
+		this.tags.update(tags =>
+			tags.map(tag =>
+				tag.tag === result.tag
+					? { ...tag, usageCount: result.usageCount }
+					: tag
+			)
+		);
+		const { tone, message } = addedGamesNotice(result);
+		this.toast[tone](message, ADDED_GAMES_NOTICE_MS);
+	}
+
+	protected onTagMissing() {
+		this.stopAddingGames();
+		this.toast.error("This tag no longer exists.");
+		this.load();
+	}
+
+	private offerGamesFor(tag: CodedTag) {
+		if (this.destroyRef.destroyed) void this.router.navigate(["/tags"]);
+		else this.startAddingGames(tag);
 	}
 
 	ngOnInit() {

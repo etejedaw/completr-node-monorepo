@@ -1,0 +1,178 @@
+<ui-dialog
+	eyebrow="Tags"
+	icon="playlist_add"
+	subheading="Pick from My Games and My Shelf."
+	[heading]="heading()"
+	[flush]="true"
+	[dismissible]="!saving()"
+	(closed)="close()"
+>
+	<div class="sticky top-0 z-10 bg-sidebar px-5 md:px-6 pt-4 pb-3">
+		<ui-search-bar
+			placeholder="Search your library"
+			[value]="query()"
+			(valueChange)="onQueryChange($event)"
+		/>
+		@if (saveFailed()) {
+		<ui-alert class="mt-3"
+			>Couldn't add the games. Your selection is still here, so you can
+			try again.</ui-alert
+		>
+		} @if (selectionFull()) {
+		<p class="m-0 mt-2 text-caption text-fg-muted" role="status">
+			You can add up to {{ maxSelected }} games at a time.
+		</p>
+		}
+	</div>
+
+	@switch (status()) { @case ("loading") {
+	<p class="sr-only" role="status">Loading your library</p>
+	<ul
+		class="list-none m-0 px-5 md:px-6 pb-4 divide-y divide-line"
+		aria-hidden="true"
+	>
+		@for (row of skeletonRows; track row) {
+		<li class="flex items-center gap-3 py-2.5">
+			<ui-skeleton
+				variant="rect"
+				class="block w-5 h-5 shrink-0 [&>span]:h-full [&>span]:rounded"
+			/>
+			<ui-skeleton
+				variant="rect"
+				class="block w-8 aspect-[2/3] shrink-0 [&>span]:h-full [&>span]:rounded"
+			/>
+			<ui-skeleton variant="text" class="block flex-1 max-w-[60%]" />
+		</li>
+		}
+	</ul>
+	} @case ("error") {
+	<ui-load-error
+		title="Couldn't load your library"
+		hint="Your selection is safe. Check your connection and try again."
+		(retried)="reload()"
+	/>
+	} @default { @if (games().length === 0) { @if (searching()) {
+	<ui-plain-empty-state
+		icon="search_off"
+		title="No matches in your library"
+		message="Try a shorter title. Only games in My Games or My Shelf can be tagged from here."
+		[inset]="true"
+		[headingLevel]="3"
+	>
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			(click)="onQueryChange('')"
+		>
+			Clear search
+		</button>
+	</ui-plain-empty-state>
+	} @else {
+	<ui-plain-empty-state
+		icon="sports_esports"
+		title="Your library is empty"
+		message="Add a game to My Games or My Shelf first, then come back to tag it."
+		[inset]="true"
+		[headingLevel]="3"
+	/>
+	} } @else {
+	<ul
+		class="list-none m-0 px-3 md:px-4 pb-3"
+		aria-label="Games in your library"
+	>
+		@for (game of games(); track game.id) { @let tagged =
+		taggedIds().has(game.id); @let selected = selectedIds().has(game.id);
+		<li>
+			<ui-checkbox
+				class="!flex w-full min-h-[56px] px-2 py-1.5 rounded-card text-sm text-fg transition hover:bg-surface-hover"
+				[class.bg-brand-subtle]="selected"
+				[ariaLabel]="tagged ? game.title + ', already tagged' : game.title"
+				[checked]="tagged || selected"
+				[disabled]="tagged || saving() || (selectionFull() && !selected)"
+				(checkedChange)="setSelected(game.id, $event)"
+			>
+				<span
+					aria-hidden="true"
+					class="flex min-w-0 flex-1 items-center gap-3 pl-1"
+				>
+					<app-game-poster
+						class="w-8 aspect-[2/3] shrink-0 rounded"
+						[src]="game | gameArt: 'portrait'"
+						[title]="game.title"
+						[compact]="true"
+					/>
+					<span
+						class="min-w-0 flex-1 line-clamp-2"
+						[class.text-fg-muted]="tagged"
+						>{{ game.title }}</span
+					>
+					@if (tagged) {
+					<ui-badge class="shrink-0">Tagged</ui-badge>
+					}
+				</span>
+			</ui-checkbox>
+		</li>
+		}
+	</ul>
+	@if (hasMore()) {
+	<div class="flex flex-col items-center gap-2 px-5 pb-5">
+		@if (loadMoreFailed()) {
+		<p class="m-0 text-sm text-danger" role="alert">
+			Couldn't load more games.
+		</p>
+		}
+		<button
+			uiButton
+			variant="secondary"
+			type="button"
+			[attr.aria-busy]="loadingMore()"
+			[disabled]="loadingMore()"
+			(click)="loadMore()"
+		>
+			@if (loadingMore()) { Loading… } @else if (loadMoreFailed()) { Try
+			again } @else { Load more }
+		</button>
+	</div>
+	} } } }
+
+	<ng-container dialogFooter>
+		<div
+			class="flex min-h-[44px] items-center gap-3 mr-auto max-md:mr-0 max-md:order-last max-md:justify-between"
+		>
+			<p class="m-0 text-sm text-fg-secondary tabular-nums" role="status">
+				{{ selectedCount() }} selected
+			</p>
+			@if (selectedCount() > 0) {
+			<button
+				uiButton
+				variant="link"
+				type="button"
+				class="tap:min-h-[44px]"
+				[disabled]="saving()"
+				(click)="clearSelection()"
+			>
+				Clear selection
+			</button>
+			}
+		</div>
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			[disabled]="saving()"
+			(click)="close()"
+		>
+			Cancel
+		</button>
+		<button
+			uiButton
+			variant="primary"
+			type="button"
+			[disabled]="saving() || selectedCount() === 0"
+			(click)="submit()"
+		>
+			{{ submitLabel() }}
+		</button>
+	</ng-container>
+</ui-dialog>

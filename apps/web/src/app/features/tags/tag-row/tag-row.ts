@@ -18,7 +18,8 @@ import { AppearancePicker } from "../../../shared/components/appearance-picker/a
 import { TagIcon } from "../../../shared/components/tag-icon/tag-icon";
 import {
 	DEFAULT_TAG_ICON,
-	MAX_FAVORITE_TAGS
+	MAX_FAVORITE_TAGS,
+	UNREADABLE_TAG_MESSAGE
 } from "../../../shared/constants/mood-tags";
 import {
 	UiActionMenu,
@@ -36,6 +37,7 @@ import {
 } from "../../../shared/ui";
 import { supportedAppearanceColor } from "../../../shared/utils/appearance";
 import { tagColorOf } from "../../../shared/utils/tag-appearance";
+import { isReadableTag } from "../../../shared/utils/tag-code";
 import { type TagEdit } from "./tag-row.model";
 
 const MOBILE_ACTIONS: readonly UiActionMenuItem[] = [
@@ -83,6 +85,7 @@ export class TagRow {
 	readonly editRequested = output<void>();
 	readonly deleteRequested = output<void>();
 	readonly showGamesRequested = output<void>();
+	readonly addGamesRequested = output<void>();
 	readonly saved = output<TagEdit>();
 	readonly cancelled = output<void>();
 	readonly favoriteToggled = output<void>();
@@ -106,6 +109,12 @@ export class TagRow {
 				? null
 				: { kind: "required", message: "Give the tag a name." }
 		);
+		validate(path.name, ({ value }) => {
+			const name = value().trim();
+			return !name || name === this.tag().tag || isReadableTag(name)
+				? null
+				: { kind: "unreadable", message: UNREADABLE_TAG_MESSAGE };
+		});
 		maxLength(path.name, TAG_NAME_MAX_LENGTH, {
 			message: `Use ${TAG_NAME_MAX_LENGTH} characters or fewer.`
 		});

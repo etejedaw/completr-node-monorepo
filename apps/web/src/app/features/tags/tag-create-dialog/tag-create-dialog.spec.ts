@@ -49,6 +49,19 @@ describe("TagCreateDialog", () => {
 		expect(screen.getByText("Give the tag a name.")).toBeInTheDocument();
 	});
 
+	it("rejects a name made only of punctuation without calling the API", async () => {
+		const typist = userEvent.setup();
+		const { createTag } = await renderDialog();
+
+		await typist.type(screen.getByLabelText("Name"), "...");
+		await typist.click(screen.getByRole("button", { name: "Create" }));
+
+		expect(createTag).not.toHaveBeenCalled();
+		expect(
+			screen.getByText("Use at least one letter, number or emoji.")
+		).toBeInTheDocument();
+	});
+
 	it("sends the trimmed tag and a null description when it is left empty", async () => {
 		const typist = userEvent.setup();
 		const { createTag } = await renderDialog();

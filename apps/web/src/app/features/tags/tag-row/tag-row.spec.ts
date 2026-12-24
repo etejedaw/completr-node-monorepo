@@ -9,6 +9,7 @@ import { TagRow } from "./tag-row";
 
 const cozy: UserTag = {
 	tag: "cozy",
+	code: "cozy",
 	usageCount: 4,
 	description: "Rainy days",
 	favoriteOrder: null,
@@ -31,12 +32,23 @@ async function renderRow(inputs: { saving?: boolean } = {}) {
 	const editRequested = vi.fn();
 	const deleteRequested = vi.fn();
 	const showGamesRequested = vi.fn();
+	const addGamesRequested = vi.fn();
 	await render(TagRow, {
 		inputs: { tag: cozy, maxUsage: 4, ...inputs },
-		on: { editRequested, deleteRequested, showGamesRequested },
+		on: {
+			editRequested,
+			deleteRequested,
+			showGamesRequested,
+			addGamesRequested
+		},
 		providers: []
 	});
-	return { editRequested, deleteRequested, showGamesRequested };
+	return {
+		editRequested,
+		deleteRequested,
+		showGamesRequested,
+		addGamesRequested
+	};
 }
 
 describe("TagRow mobile actions", () => {
@@ -82,6 +94,25 @@ describe("TagRow mobile actions", () => {
 				screen.queryByRole("dialog", { name: "cozy" })
 			).not.toBeInTheDocument();
 		}
+	});
+
+	it("keeps Add games visible in the row, outside the menu", async () => {
+		const user = userEvent.setup();
+		const { addGamesRequested } = await renderRow();
+
+		await user.click(
+			screen.getByRole("button", { name: "Add games to cozy" })
+		);
+
+		expect(addGamesRequested).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not offer Add games while the tag is saving", async () => {
+		await renderRow({ saving: true });
+
+		expect(
+			screen.getByRole("button", { name: "Add games to cozy" })
+		).toBeDisabled();
 	});
 
 	it("closes with Escape without emitting anything", async () => {
@@ -211,6 +242,27 @@ describe("TagRow appearance", () => {
 			icon: "visibility",
 			color: "sky"
 		});
+	});
+
+	it("rejects a new name made of punctuation but keeps an old one editable", async () => {
+		const user = userEvent.setup();
+		const { saved } = await renderEditing({
+			...cozy,
+			tag: "...",
+			code: "..."
+		});
+
+		await user.click(screen.getByRole("button", { name: "Save" }));
+		expect(saved).toHaveBeenCalledTimes(1);
+
+		await user.clear(screen.getByLabelText("Name"));
+		await user.type(screen.getByLabelText("Name"), "!!!");
+		await user.click(screen.getByRole("button", { name: "Save" }));
+
+		expect(saved).toHaveBeenCalledTimes(1);
+		expect(
+			screen.getByText("Use at least one letter, number or emoji.")
+		).toBeInTheDocument();
 	});
 
 	it("drops the unsaved icon and color when cancelled midway", async () => {

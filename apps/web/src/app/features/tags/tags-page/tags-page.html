@@ -210,6 +210,7 @@
 			(editRequested)="startEdit(tag)"
 			(deleteRequested)="requestDelete(tag)"
 			(showGamesRequested)="showInMyGames(tag)"
+			(addGamesRequested)="startAddingGames(tag)"
 			(saved)="commitEdit(tag, $event)"
 			(cancelled)="cancelEdit()"
 		/>
@@ -258,11 +259,11 @@
 	</p>
 	} @else {
 	<ul class="list-none m-0 p-0 flex flex-wrap gap-2">
-		@for (popular of popularTags(); track popular.tag) {
+		@for (popular of popularTags(); track popular.code) {
 		<li>
 			<a
 				class="inline-flex max-w-full items-center gap-1.5 h-9 tap:min-h-[44px] px-3 rounded-full border border-line bg-input-bg text-sm font-medium text-fg-secondary no-underline transition hover:border-brand hover:text-brand"
-				[routerLink]="['/tags', popular.tag]"
+				[routerLink]="['/tags', popular.code]"
 				[attr.aria-label]="popular.tag + ', ' + popular.games + (popular.games === 1 ? ' game' : ' games')"
 			>
 				<span aria-hidden="true" class="material-icons text-sm"
@@ -320,7 +321,14 @@
 </ui-dialog>
 } @if (creating()) {
 <app-tag-create-dialog
-	(created)="onTagCreated()"
+	(created)="onTagCreated($event)"
 	(closed)="creating.set(false)"
+/>
+} @if (addingGamesTo(); as tag) {
+<app-tag-add-games-dialog
+	[tag]="tag"
+	(added)="onGamesAdded($event)"
+	(tagMissing)="onTagMissing()"
+	(closed)="stopAddingGames()"
 />
 }
