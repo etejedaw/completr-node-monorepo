@@ -10,6 +10,13 @@ import { RouterLink } from "@angular/router";
 import { avatarRing } from "../../../core/utils/premium";
 import { ActivityDeleteButton } from "../../../shared/components/activity-delete-button/activity-delete-button";
 import { GamePoster } from "../../../shared/components/game-poster/game-poster";
+import { onlyTaggedGame } from "../../../shared/components/tag-activity/only-tagged-game";
+import {
+	type TagActivityGame,
+	type TagActivityTarget
+} from "../../../shared/components/tag-activity/tag-activity.model";
+import { TagActivityCovers } from "../../../shared/components/tag-activity/tag-activity-covers";
+import { TagActivityPhrase } from "../../../shared/components/tag-activity/tag-activity-phrase";
 import { GameArtPipe } from "../../../shared/pipes/game-art";
 import { UiAvatar } from "../../../shared/ui";
 import {
@@ -31,6 +38,8 @@ const TIME_OF_DAY_FORMAT = new Intl.DateTimeFormat("en", {
 		RouterLink,
 		ActivityDeleteButton,
 		GamePoster,
+		TagActivityCovers,
+		TagActivityPhrase,
 		UiAvatar,
 		GameArtPipe
 	],
@@ -71,10 +80,23 @@ export class FeedActivityItem {
 			: activity.game;
 	});
 
+	protected readonly tagTarget = computed<TagActivityTarget | null>(() => {
+		const target = this.activity().target;
+		return target?.type === "tag" ? target : null;
+	});
+
+	protected readonly posterGame = computed<
+		ActivityTarget | TagActivityGame | null
+	>(() => {
+		const tagTarget = this.tagTarget();
+		return tagTarget ? onlyTaggedGame(tagTarget) : this.game();
+	});
+
 	protected readonly secondaryTarget = computed<ActivityTarget | null>(() => {
 		const activity = this.activity();
 		const target = activity.target;
-		if (!target || target.type === "game") return null;
+		if (!target || target.type === "game" || target.type === "tag")
+			return null;
 		if (activity.type === "user_followed_by") return null;
 		return target;
 	});

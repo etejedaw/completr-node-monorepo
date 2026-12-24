@@ -195,6 +195,12 @@ export class FeedPage {
 			label: "Platinums",
 			icon: "emoji_events"
 		},
+		{
+			value: "type:games_tagged",
+			label: "Tags",
+			icon: "label",
+			iconClass: "text-nav-tags"
+		},
 		{ value: "cat:lists", label: "Lists", icon: "format_list_bulleted" },
 		{ value: "cat:social", label: "Co-op & social", icon: "group" }
 	];

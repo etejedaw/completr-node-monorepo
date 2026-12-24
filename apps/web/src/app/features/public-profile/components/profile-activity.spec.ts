@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 
 import { provideRouter } from "@angular/router";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { type TagActivityTarget } from "../../../shared/components/tag-activity/tag-activity.model";
 import { type PublicActivity } from "../public-profile.model";
 import { ProfileActivity } from "./profile-activity";
 
@@ -22,6 +23,22 @@ function activity(id: string, overrides: Partial<PublicActivity> = {}) {
 		},
 		...overrides
 	} as PublicActivity;
+}
+
+function tagTarget(gamesCount: number, name = "cozy"): TagActivityTarget {
+	return {
+		type: "tag",
+		name,
+		code: "cozy-code",
+		gamesCount,
+		games: Array.from({ length: Math.min(gamesCount, 5) }, (_, index) => ({
+			id: `t${index}`,
+			name: `Tagged ${index}`,
+			code: `tagged-${index}`,
+			coverUrl: null,
+			backgroundUrl: null
+		}))
+	};
 }
 
 describe("ProfileActivity", () => {
@@ -80,5 +97,34 @@ describe("ProfileActivity", () => {
 		});
 
 		expect(screen.getAllByRole("listitem")).toHaveLength(1);
+	});
+
+	it("shows a tag activity with its covers and one with a single game as a plain row", async () => {
+		const { container } = await renderActivity({
+			activities: [
+				activity("many", {
+					type: "games_tagged",
+					game: null,
+					target: tagTarget(7)
+				}),
+				activity("one", {
+					type: "games_tagged",
+					game: null,
+					target: tagTarget(1)
+				})
+			]
+		});
+
+		const [many, one] = container.querySelectorAll("p");
+		expect(many).toHaveTextContent("tagged 7 games as cozy");
+		expect(one).toHaveTextContent("tagged Tagged 0 as cozy");
+		const covers = screen.getByRole("list", {
+			name: "Games tagged as cozy"
+		});
+		expect(within(covers).getAllByRole("link")).toHaveLength(5);
+		expect(within(covers).getByText("and 2 more")).toBeInTheDocument();
+		expect(
+			screen.getAllByRole("link", { name: "cozy" })[0]
+		).toHaveAttribute("href", "/tags/cozy-code");
 	});
 });

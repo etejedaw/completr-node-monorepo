@@ -1,4 +1,5 @@
 import { type Appendable } from "../../core/utils/http-params";
+import { type TagActivityTarget } from "../../shared/components/tag-activity/tag-activity.model";
 
 export interface ActivityTarget {
 	type: "game" | "list" | "user";
@@ -25,7 +26,7 @@ export interface FeedActivity {
 		role?: string;
 		hasPremium?: boolean;
 	} | null;
-	target: ActivityTarget | null;
+	target: ActivityTarget | TagActivityTarget | null;
 	game: ActivityTarget | null;
 }
 

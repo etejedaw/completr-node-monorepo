@@ -1,0 +1,14 @@
+{{ label }} @if (onlyGame(); as game) {
+<a
+	class="font-medium text-fg no-underline hover:text-brand"
+	[routerLink]="['/games', game.code]"
+	>{{ game.name }}</a
+>
+} @else {
+<span class="tabular-nums">{{ gamesLabel() }}</span>
+} as
+<a
+	class="font-medium text-fg no-underline hover:text-brand"
+	[routerLink]="['/tags', target().code]"
+	>{{ target().name }}</a
+>

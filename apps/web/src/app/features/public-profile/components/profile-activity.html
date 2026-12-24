@@ -1,7 +1,7 @@
 <ol class="list-none m-0 p-0 divide-y divide-line">
-	@for (activity of activities(); track activity.id) {
-	<li class="group flex items-center gap-3 py-3">
-		@if (activity.game; as game) {
+	@for (row of rows(); track row.activity.id) { @let activity = row.activity;
+	<li class="group flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+		@if (row.posterGame; as game) {
 		<a
 			class="shrink-0"
 			[routerLink]="['/games', game.code]"
@@ -32,7 +32,9 @@
 		<p
 			class="flex-1 min-w-0 m-0 text-sm leading-snug text-fg-muted first-letter:uppercase"
 		>
-			{{ activity.type === "coop_tagged" ? "played co-op" :
+			@if (row.tagTarget; as target) {
+			<app-tag-activity-phrase [target]="target" />
+			} @else { {{ activity.type === "coop_tagged" ? "played co-op" :
 			label(activity.type) }} @if (activity.target; as target) { {{ " " }}
 			@if (target.type === "game") {
 			<a
@@ -46,7 +48,7 @@
 				[routerLink]="['/lists', target.id]"
 				>{{ target.name }}</a
 			>
-			} @else {
+			} @else if (target.type === "user") {
 			<a
 				class="font-medium text-fg no-underline hover:text-brand"
 				[routerLink]="['/user', target.username]"
@@ -58,9 +60,9 @@
 				[routerLink]="['/games', game.code]"
 				>{{ game.name }}</a
 			>
-			}
+			} }
 		</p>
-		@if (activity.game) {
+		@if (row.posterGame) {
 		<span
 			aria-hidden="true"
 			class="material-icons text-base shrink-0"
@@ -78,6 +80,8 @@
 			tooltip="Remove from your activity"
 			(pressed)="deleted.emit(activity.id)"
 		/>
+		} @if (!row.posterGame && row.tagTarget; as target) {
+		<app-tag-activity-covers class="basis-full pl-12" [target]="target" />
 		}
 	</li>
 	}

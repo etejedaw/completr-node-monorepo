@@ -28,6 +28,12 @@ describe("activity labels", () => {
 		);
 	});
 
+	it("describes a tag activity like the tags section", () => {
+		expect(activityLabel("games_tagged")).toBe("tagged");
+		expect(activityIcon("games_tagged")).toBe("label");
+		expect(activityIconColorClass("games_tagged")).toBe("text-nav-tags");
+	});
+
 	it("falls back for an unknown activity", () => {
 		expect(activityLabel("nope")).toBe("did something");
 		expect(activityIcon("nope")).toBe("circle");

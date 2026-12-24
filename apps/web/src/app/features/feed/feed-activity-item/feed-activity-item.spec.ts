@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 
 import { provideRouter } from "@angular/router";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { type TagActivityTarget } from "../../../shared/components/tag-activity/tag-activity.model";
 import { type FeedActivity } from "../feed.model";
 import { FeedActivityItem } from "./feed-activity-item";
 
@@ -21,6 +22,22 @@ function activity(overrides: Partial<FeedActivity> = {}): FeedActivity {
 		target: null,
 		game: { type: "game", id: "g1", name: "Celeste", code: "celeste" },
 		...overrides
+	};
+}
+
+function tagTarget(gamesCount: number, name = "cozy"): TagActivityTarget {
+	return {
+		type: "tag",
+		name,
+		code: "cozy-code",
+		gamesCount,
+		games: Array.from({ length: Math.min(gamesCount, 5) }, (_, index) => ({
+			id: `t${index}`,
+			name: `Tagged ${index}`,
+			code: `tagged-${index}`,
+			coverUrl: null,
+			backgroundUrl: null
+		}))
 	};
 }
 
@@ -85,5 +102,55 @@ describe("FeedActivityItem", () => {
 		);
 
 		expect(deleted).toHaveBeenCalledWith("a1");
+	});
+
+	function taggedActivity(gamesCount: number, name?: string) {
+		return activity({
+			type: "games_tagged",
+			game: null,
+			target: tagTarget(gamesCount, name)
+		});
+	}
+
+	it("groups the tagged games with their covers and links the tag by its code", async () => {
+		const { container } = await renderItem(taggedActivity(8));
+
+		expect(container.querySelector("p")).toHaveTextContent(
+			"Ada tagged 8 games as cozy"
+		);
+		expect(screen.getByRole("link", { name: "cozy" })).toHaveAttribute(
+			"href",
+			"/tags/cozy-code"
+		);
+		const covers = screen.getByRole("list", {
+			name: "Games tagged as cozy"
+		});
+		expect(within(covers).getAllByRole("link")).toHaveLength(5);
+		expect(
+			within(covers).getByRole("link", { name: "Tagged 0" })
+		).toHaveAttribute("href", "/games/tagged-0");
+		expect(within(covers).getByText("and 3 more")).toBeInTheDocument();
+	});
+
+	it("does not announce more games when every cover is shown", async () => {
+		await renderItem(taggedActivity(5));
+
+		expect(screen.queryByText(/more/)).toBeNull();
+	});
+
+	it("names the game when only one was tagged, without a cover strip", async () => {
+		const { container } = await renderItem(taggedActivity(1));
+
+		expect(container.querySelector("p")).toHaveTextContent(
+			"Ada tagged Tagged 0 as cozy"
+		);
+		expect(screen.queryByRole("list")).toBeNull();
+	});
+
+	it("keeps a long tag with emojis whole", async () => {
+		const name = "🎮".repeat(20);
+		await renderItem(taggedActivity(2, name));
+
+		expect(screen.getByRole("link", { name })).toHaveTextContent(name);
 	});
 });

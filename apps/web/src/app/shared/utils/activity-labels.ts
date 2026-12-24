@@ -15,7 +15,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	user_followed_by: "started following you",
 	game_reviewed: "reviewed",
 	game_platinumed: "platinumed",
-	coop_tagged: "is playing co-op with"
+	coop_tagged: "is playing co-op with",
+	games_tagged: "tagged"
 };
 
 const ACTIVITY_ICONS: Record<string, string> = {
@@ -35,7 +36,8 @@ const ACTIVITY_ICONS: Record<string, string> = {
 	user_followed_by: "person",
 	game_reviewed: "rate_review",
 	game_platinumed: "emoji_events",
-	coop_tagged: "groups"
+	coop_tagged: "groups",
+	games_tagged: "label"
 };
 
 const ACTIVITY_ICON_COLOR_CLASSES: Record<string, string> = {
@@ -55,7 +57,8 @@ const ACTIVITY_ICON_COLOR_CLASSES: Record<string, string> = {
 	user_followed_by: "text-brand",
 	game_reviewed: "text-success",
 	game_platinumed: "text-fg-secondary",
-	coop_tagged: "text-brand"
+	coop_tagged: "text-brand",
+	games_tagged: "text-nav-tags"
 };
 
 export function activityLabel(type: string): string {

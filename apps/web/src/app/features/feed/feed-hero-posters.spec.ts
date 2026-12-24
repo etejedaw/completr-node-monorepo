@@ -120,4 +120,34 @@ describe("gamePosters", () => {
 
 		expect(posters).toHaveLength(1);
 	});
+
+	it("includes the games of a tag activity without repeating them", () => {
+		const cover = "https://img.test/tagged.jpg";
+		const taggedGame = {
+			id: "tagged",
+			name: "Tagged",
+			code: "tagged",
+			coverUrl: cover,
+			backgroundUrl: null
+		};
+
+		const posters = gamePosters([
+			activity({
+				type: "games_tagged",
+				target: {
+					type: "tag",
+					name: "cozy",
+					code: "cozy",
+					gamesCount: 2,
+					games: [
+						taggedGame,
+						{ ...taggedGame, id: "bare", coverUrl: null }
+					]
+				}
+			}),
+			activity({ target: game("tagged", undefined, cover) })
+		]);
+
+		expect(posters).toEqual([{ src: cover, title: "Tagged" }]);
+	});
 });

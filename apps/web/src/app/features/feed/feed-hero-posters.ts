@@ -1,14 +1,14 @@
 import { type LibraryHeroPoster } from "../../shared/components/library-hero/library-hero.model";
 import { gameArtUrl } from "../../shared/utils/game-art";
-import { type ActivityTarget, type FeedActivity } from "./feed.model";
+import { type FeedActivity } from "./feed.model";
+import { type HeroGame } from "./feed-hero-posters.model";
 
 export function gamePosters(activities: FeedActivity[]): LibraryHeroPoster[] {
 	const seenGameKeys = new Set<string>();
 	const posters: LibraryHeroPoster[] = [];
-	for (const activity of activities) {
-		const game = activityGame(activity);
+	for (const game of activities.flatMap(activityGames)) {
 		const src = gameArtUrl(game, "portrait");
-		if (!game || !src) continue;
+		if (!src) continue;
 		const gameKey = gameIdentity(game);
 		if (seenGameKeys.has(gameKey)) continue;
 		seenGameKeys.add(gameKey);
@@ -17,11 +17,12 @@ export function gamePosters(activities: FeedActivity[]): LibraryHeroPoster[] {
 	return posters;
 }
 
-function activityGame(activity: FeedActivity): ActivityTarget | null {
-	if (activity.game) return activity.game;
-	return activity.target?.type === "game" ? activity.target : null;
+function activityGames({ game, target }: FeedActivity): HeroGame[] {
+	if (game) return [game];
+	if (target?.type === "game") return [target];
+	return target?.type === "tag" ? target.games : [];
 }
 
-function gameIdentity(game: ActivityTarget): string {
+function gameIdentity(game: HeroGame): string {
 	return game.id || game.code || game.name;
 }

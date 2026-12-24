@@ -1,4 +1,5 @@
 import { type VisibilityLevel } from "../../core/models/user.model";
+import { type TagActivityTarget } from "../../shared/components/tag-activity/tag-activity.model";
 import { type PublicBacklog } from "./services/public-library.model";
 
 export interface PublicUser {
@@ -27,13 +28,16 @@ export interface PublicActivity {
 	id: string;
 	type: string;
 	createdAt: string;
-	target: {
-		type: "game" | "list" | "user";
-		id: string;
-		name: string;
-		code?: string;
-		username?: string;
-	} | null;
+	target:
+		| {
+				type: "game" | "list" | "user";
+				id: string;
+				name: string;
+				code?: string;
+				username?: string;
+		  }
+		| TagActivityTarget
+		| null;
 	game: {
 		type: "game";
 		id: string;

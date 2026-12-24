@@ -1,5 +1,5 @@
-<article class="group flex items-center gap-3 py-3">
-	@if (game(); as game) {
+<article class="group flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+	@if (posterGame(); as game) {
 	<a
 		class="shrink-0"
 		[routerLink]="['/games', game.code]"
@@ -37,7 +37,9 @@
 			class="font-medium text-fg no-underline hover:text-brand"
 			[routerLink]="['/user', actor.username]"
 			>{{ actor.displayName }}</a
-		>{{ " " }} }
+		>{{ " " }} } @if (tagTarget(); as target) {
+		<app-tag-activity-phrase [target]="target" />
+		} @else {
 		<span>{{ actionLabel() }}</span>
 		@if (game(); as game) { {{ " " }}<a
 			class="font-medium text-fg no-underline hover:text-brand"
@@ -53,7 +55,7 @@
 			class="font-medium text-fg no-underline hover:text-brand"
 			[routerLink]="['/user', target.username]"
 			>{{ target.name }}</a
-		>} }
+		>} } }
 	</p>
 
 	<span
@@ -72,5 +74,7 @@
 		tooltip="Remove from feed"
 		(pressed)="emitDelete()"
 	/>
+	} @if (!posterGame() && tagTarget(); as target) {
+	<app-tag-activity-covers class="basis-full pl-12" [target]="target" />
 	}
 </article>
