@@ -50,7 +50,7 @@
 			uiIconButton
 			type="button"
 			class="tap:min-h-[44px] tap:min-w-[44px]"
-			[class.text-brand]="favorite()"
+			[class.!text-brand]="favorite()"
 			[attr.aria-label]="'Show ' + item.tag + ' on your profile'"
 			[attr.aria-pressed]="favorite()"
 			[disabled]="starLocked() ? 'soft' : false"
