@@ -65,6 +65,14 @@ describe("TagEditDialog", () => {
 		).toHaveAttribute("aria-pressed", "true");
 	});
 
+	it("tells who can read the description", async () => {
+		await renderDialog();
+
+		expect(descriptionField()).toHaveAccessibleDescription(
+			/anyone who can see your Tags section can read it/
+		);
+	});
+
 	it("saves the trimmed name and the last icon and color picked", async () => {
 		const user = userEvent.setup();
 		const { saved } = await renderDialog();

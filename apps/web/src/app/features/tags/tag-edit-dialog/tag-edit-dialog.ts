@@ -28,6 +28,7 @@ import {
 } from "../../../shared/ui";
 import { supportedAppearanceColor } from "../../../shared/utils/appearance";
 import { isReadableTag } from "../../../shared/utils/tag-code";
+import { TAG_DESCRIPTION_HINT } from "../tag-description-hint";
 import { type TagEdit } from "./tag-edit-dialog.model";
 
 const TAG_DESCRIPTION_MAX_LENGTH = 255;
@@ -89,6 +90,7 @@ export class TagEditDialog {
 				: saved
 	});
 	protected readonly defaultIcon = DEFAULT_TAG_ICON;
+	protected readonly descriptionHint = TAG_DESCRIPTION_HINT;
 	protected readonly form = form(this.draft, path => {
 		validate(path.name, ({ value }) =>
 			value().trim()

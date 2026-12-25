@@ -38,6 +38,16 @@ describe("TagCreateDialog", () => {
 		).not.toHaveTextContent("*");
 	});
 
+	it("tells who can read the description", async () => {
+		await renderDialog();
+
+		expect(
+			screen.getByLabelText(/^Description/)
+		).toHaveAccessibleDescription(
+			/anyone who can see your Tags section can read it/
+		);
+	});
+
 	it("rejects a blank name made of spaces without calling the API", async () => {
 		const typist = userEvent.setup();
 		const { createTag } = await renderDialog();

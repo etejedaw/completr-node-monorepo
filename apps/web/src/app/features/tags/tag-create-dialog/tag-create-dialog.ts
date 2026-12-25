@@ -31,6 +31,7 @@ import {
 	UiLabel
 } from "../../../shared/ui";
 import { isReadableTag } from "../../../shared/utils/tag-code";
+import { TAG_DESCRIPTION_HINT } from "../tag-description-hint";
 
 const TAG_DESCRIPTION_MAX_LENGTH = 255;
 
@@ -66,6 +67,7 @@ export class TagCreateDialog {
 	protected readonly icon = signal<string | null>(null);
 	protected readonly color = signal<string | null>(null);
 	protected readonly defaultIcon = DEFAULT_TAG_ICON;
+	protected readonly descriptionHint = TAG_DESCRIPTION_HINT;
 
 	protected readonly form = form(this.model, path => {
 		validate(path.name, ({ value }) =>

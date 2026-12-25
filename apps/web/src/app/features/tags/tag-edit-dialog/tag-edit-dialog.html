@@ -43,6 +43,10 @@
 			<ui-field-error uiDescription
 				>{{ description.errors()[0]?.message }}</ui-field-error
 			>
+			} @else {
+			<p uiDescription class="m-0 mt-1.5 text-xs text-fg-muted">
+				{{ descriptionHint }}
+			</p>
 			}
 		</div>
 
