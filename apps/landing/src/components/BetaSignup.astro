@@ -4,6 +4,13 @@ import BetaSignupForm from "./BetaSignupForm.astro";
 
 const lang = toLocale(Astro.currentLocale);
 
+const dataSources = [
+	{ name: "RAWG", url: "https://rawg.io" },
+	{ name: "IGDB", url: "https://www.igdb.com" },
+	{ name: "HowLongToBeat", url: "https://howlongtobeat.com" },
+	{ name: "Metacritic", url: "https://www.metacritic.com" }
+];
+
 const copy = {
 	es: {
 		eyebrow: "Sobre el proyecto",
@@ -13,7 +20,7 @@ const copy = {
 		storyEnd:
 			"Sin promesas grandes ni roadmap inflado. Es el tracker que me hubiera gustado tener.",
 		creatorRole: "Creador de Completr",
-		catalogBackedBy: "Catálogo respaldado por",
+		dataFrom: "Datos de",
 		badge: "Acceso por invitación",
 		inviteStart: "Pide tu",
 		inviteHighlight: "invitación",
@@ -28,7 +35,7 @@ const copy = {
 		storyEnd:
 			"No big promises or inflated roadmap. It's the tracker I wish I'd had.",
 		creatorRole: "Creator of Completr",
-		catalogBackedBy: "Catalog powered by",
+		dataFrom: "Data from",
 		badge: "Invite-only access",
 		inviteStart: "Request your",
 		inviteHighlight: "invitation",
@@ -94,16 +101,26 @@ const t = copy[lang];
 					</span>
 				</a>
 				<p
-					class="m-0 inline-flex items-center gap-1 pl-4 pr-2 min-h-[44px] rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] text-xs text-[var(--color-fg-muted)]"
+					class="m-0 flex flex-wrap items-center gap-x-2 text-xs text-[var(--color-fg-muted)]"
 				>
-					{t.catalogBackedBy}{" "}
-					<a
-						href="https://rawg.io"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-flex items-center min-h-[44px] px-2 font-semibold text-[var(--color-fg-secondary)] hover:text-[var(--color-brand)] transition-colors no-underline"
-						>RAWG</a
-					>
+					<span>{t.dataFrom}</span>{" "}
+					{
+						dataSources.map((source, index) => (
+							<span class="inline-flex items-center gap-x-2">
+								<a
+									href={source.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="inline-flex items-center min-h-[44px] font-semibold text-[var(--color-fg-secondary)] hover:text-[var(--color-brand)] transition-colors no-underline"
+								>
+									{source.name}
+								</a>
+								{index < dataSources.length - 1 && (
+									<span aria-hidden="true">·</span>
+								)}
+							</span>
+						))
+					}
 				</p>
 			</div>
 		</div>
