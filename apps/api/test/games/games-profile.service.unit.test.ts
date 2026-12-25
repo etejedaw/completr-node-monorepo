@@ -76,7 +76,7 @@ void describe("gamesProfileService.getListsForGame", () => {
 					description: "desc",
 					isOfficial: false,
 					ownerUsername: "owner",
-					completed: false
+					progress: { completed: 1, total: 2 }
 				}
 			],
 			myLists
@@ -88,23 +88,23 @@ void describe("gamesProfileService.getListsForGame", () => {
 		assert.deepEqual(findMine.mock.calls[0]?.arguments, ["viewer", "game"]);
 	});
 
-	void it("marks a list as completed only when it has items and all of them are completed", async () => {
+	void it("returns the viewer's progress in each list and zero when it is unknown", async () => {
 		stub(listsService, "findPublicListsByGameId", async () => [
 			buildPublicList({ id: "full" }),
 			buildPublicList({ id: "partial" }),
-			buildPublicList({ id: "empty" })
+			buildPublicList({ id: "unknown" })
 		]);
 		stub(listsService, "findUserListsWithGameFlag", async () => []);
-		stubProgress({ full: [3, 3], partial: [2, 3], empty: [0, 0] });
+		stubProgress({ full: [3, 3], partial: [2, 3] });
 
 		const { lists } = await gamesProfileService.getListsForGame("v", "g");
 
 		assert.deepEqual(
-			lists.map(list => [list.id, list.completed]),
+			lists.map(list => [list.id, list.progress]),
 			[
-				["full", true],
-				["partial", false],
-				["empty", false]
+				["full", { completed: 3, total: 3 }],
+				["partial", { completed: 2, total: 3 }],
+				["unknown", { completed: 0, total: 0 }]
 			]
 		);
 	});

@@ -45,7 +45,7 @@ function enrichGameList(
 		description: list.description,
 		isOfficial: list.User?.role === "admin",
 		ownerUsername: list.User?.username ?? null,
-		completed: progress.total > 0 && progress.completed === progress.total
+		progress
 	};
 }
 

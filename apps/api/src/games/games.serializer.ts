@@ -137,7 +137,7 @@ export function gameListSummarySerializer(entry: EnrichedGameList) {
 		description: entry.description ?? null,
 		isOfficial: entry.isOfficial,
 		owner: entry.ownerUsername ? { username: entry.ownerUsername } : null,
-		completed: entry.completed
+		progress: entry.progress
 	};
 }
 

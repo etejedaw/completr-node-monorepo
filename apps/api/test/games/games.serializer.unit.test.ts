@@ -291,7 +291,7 @@ void describe("gameListSummarySerializer", () => {
 			description: undefined,
 			isOfficial: true,
 			ownerUsername: null,
-			completed: false
+			progress: { completed: 0, total: 0 }
 		});
 
 		assert.equal(result.owner, null);
@@ -305,10 +305,11 @@ void describe("gameListSummarySerializer", () => {
 			description: "d",
 			isOfficial: false,
 			ownerUsername: "player",
-			completed: true
+			progress: { completed: 2, total: 4 }
 		});
 
 		assert.deepEqual(result.owner, { username: "player" });
+		assert.deepEqual(result.progress, { completed: 2, total: 4 });
 	});
 });
 

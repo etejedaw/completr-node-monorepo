@@ -1,5 +1,6 @@
 import { type ExternalSource } from "../game-external/game-external.model";
 import { type TimeSource } from "../game-times/game-time.model";
+import { type ListProgress } from "../lists/lists.interface";
 import { type RegisterGameDto } from "./dtos/register-game.dto";
 import { type Game } from "./game.model";
 import { type OnlineSearchSource } from "./games.types";
@@ -82,7 +83,7 @@ export interface EnrichedGameList {
 	description: string | null | undefined;
 	isOfficial: boolean;
 	ownerUsername: string | null;
-	completed: boolean;
+	progress: ListProgress;
 }
 
 export interface GameListsBundle {

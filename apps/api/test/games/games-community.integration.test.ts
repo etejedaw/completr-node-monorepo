@@ -127,7 +127,7 @@ void describe("GET /games/:id/lists", () => {
 				description: "Relaxing games",
 				isOfficial: false,
 				owner: { username: owner.user.username },
-				completed: false
+				progress: { completed: 0, total: 1 }
 			}
 		]);
 		assert.deepEqual(response.body.data.myLists, []);
@@ -326,7 +326,7 @@ void describe("GET /games/:id/lists", () => {
 		assert.deepEqual(response.body.data.lists, []);
 	});
 
-	void it("marks official lists, puts them first and reports the viewer's completion", async () => {
+	void it("marks official lists, puts them first and reports the viewer's progress", async () => {
 		const viewer = await createUserWithSession();
 		const admin = await createUser({ role: "admin" });
 		const member = await createUser();
@@ -359,13 +359,13 @@ void describe("GET /games/:id/lists", () => {
 		const lists = response.body.data.lists as {
 			name: string;
 			isOfficial: boolean;
-			completed: boolean;
+			progress: { completed: number; total: number };
 		}[];
 		assert.deepEqual(
-			lists.map(entry => [entry.name, entry.isOfficial, entry.completed]),
+			lists.map(entry => [entry.name, entry.isOfficial, entry.progress]),
 			[
-				["Official picks", true, true],
-				["Community picks", false, false]
+				["Official picks", true, { completed: 1, total: 1 }],
+				["Community picks", false, { completed: 1, total: 2 }]
 			]
 		);
 	});
