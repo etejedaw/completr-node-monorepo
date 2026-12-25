@@ -1,7 +1,6 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
-	computed,
 	inject,
 	signal
 } from "@angular/core";
@@ -16,17 +15,14 @@ import {
 import { CoverGrid } from "../../../shared/components/cover-grid/cover-grid";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { type LibraryHeroBackLink } from "../../../shared/components/library-hero/library-hero.model";
+import { TagGamesGrid } from "../../../shared/components/tag-games-grid/tag-games-grid";
 import {
 	UiButton,
 	UiEmptyState,
 	UiEyebrow,
 	UiLoadError
 } from "../../../shared/ui";
-import { gameArtUrl } from "../../../shared/utils/game-art";
-import { TagGamesGrid } from "../components/tag-games-grid";
-import { injectTagGamesPager } from "../inject-tag-games-pager";
-
-const HERO_POSTERS = 8;
+import { injectTagGamesPager } from "../../../shared/utils/inject-tag-games-pager";
 
 const BACK_TO_TAGS: LibraryHeroBackLink = { label: "Tags", link: "/tags" };
 
@@ -54,15 +50,6 @@ export class TagGames {
 		fetch: (code, query) => this.moodTagsService.getTagGames(code, query),
 		onOpened: page => this.tag.set(page.tag)
 	});
-	protected readonly heroPosters = computed(() =>
-		this.pager
-			.games()
-			.slice(0, HERO_POSTERS)
-			.map(game => ({
-				src: gameArtUrl(game, "portrait"),
-				title: game.title
-			}))
-	);
 
 	constructor() {
 		inject(ActivatedRoute)

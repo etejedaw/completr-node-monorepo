@@ -26,6 +26,7 @@ import { QueueService } from "../../../core/services/queue";
 import { ToastService } from "../../../core/services/toast";
 import { CoverGrid } from "../../../shared/components/cover-grid/cover-grid";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
+import { TagGamesGrid } from "../../../shared/components/tag-games-grid/tag-games-grid";
 import { MAX_FAVORITE_TAGS } from "../../../shared/constants/mood-tags";
 import { PremiumOnly } from "../../../shared/directives/premium-only";
 import {
@@ -43,6 +44,7 @@ import {
 	reportHttpFailure
 } from "../../../shared/utils/http-failure";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
+import { injectTagGamesPager } from "../../../shared/utils/inject-tag-games-pager";
 import { injectTagListSync } from "../../../shared/utils/inject-tag-list-sync";
 import { type CodedTag } from "../../../shared/utils/tag-code.model";
 import { type BacklogFilters } from "../../backlog/backlog.model";
@@ -50,11 +52,9 @@ import { injectLibraryPosters } from "../../backlog/library-posters";
 import { SurpriseMe } from "../../backlog/surprise-me/surprise-me";
 import { addedGamesNotice } from "../added-games-notice";
 import { PopularTags } from "../components/popular-tags";
-import { TagGamesGrid } from "../components/tag-games-grid";
 import { TagHeader } from "../components/tag-header";
 import { TagPicker } from "../components/tag-picker";
 import { injectSelectedTag } from "../inject-selected-tag";
-import { injectTagGamesPager } from "../inject-tag-games-pager";
 import {
 	favoriteNamesOf,
 	favoritesThenMostUsed,

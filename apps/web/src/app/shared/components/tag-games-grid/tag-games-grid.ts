@@ -6,9 +6,9 @@ import {
 	output
 } from "@angular/core";
 
-import { CoverGrid } from "../../../shared/components/cover-grid/cover-grid";
-import { GameCoverCard } from "../../../shared/components/game-cover-card/game-cover-card";
-import { UiButton } from "../../../shared/ui";
+import { UiButton } from "../../ui";
+import { CoverGrid } from "../cover-grid/cover-grid";
+import { GameCoverCard } from "../game-cover-card/game-cover-card";
 import { type TagGridGame } from "./tag-games-grid.model";
 
 @Component({

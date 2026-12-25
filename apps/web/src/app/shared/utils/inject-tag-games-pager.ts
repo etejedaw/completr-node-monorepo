@@ -1,7 +1,8 @@
 import { computed, signal } from "@angular/core";
 
 import { type OwnTagGame } from "../../core/services/mood-tags.model";
-import { injectLatestLoader } from "../../shared/utils/inject-latest-loader";
+import { gameArtUrl } from "./game-art";
+import { injectLatestLoader } from "./inject-latest-loader";
 import {
 	type TagGamesPagerOptions,
 	type TagGamesSlice,
@@ -9,6 +10,7 @@ import {
 } from "./inject-tag-games-pager.model";
 
 const PAGE_SIZE = 24;
+const HERO_POSTERS = 8;
 
 function appendNewGames<Game extends OwnTagGame>(
 	current: readonly Game[],
@@ -20,8 +22,9 @@ function appendNewGames<Game extends OwnTagGame>(
 
 export function injectTagGamesPager<
 	Game extends OwnTagGame,
-	Page extends TagGamesSlice<Game>
->(options: TagGamesPagerOptions<Game, Page>) {
+	Page extends TagGamesSlice<Game>,
+	Key = string
+>(options: TagGamesPagerOptions<Game, Page, Key>) {
 	const firstPage = injectLatestLoader();
 	const nextPage = injectLatestLoader();
 	const status = signal<TagGamesStatus>("loading");
@@ -30,14 +33,22 @@ export function injectTagGamesPager<
 	const loadingMore = signal(false);
 	const loadMoreFailed = signal(false);
 	const hasMore = computed(() => games().length < total());
-	let openedKey = "";
+	const heroPosters = computed(() =>
+		games()
+			.slice(0, HERO_POSTERS)
+			.map(game => ({
+				src: gameArtUrl(game, "portrait"),
+				title: game.title
+			}))
+	);
+	let openedKey: Key | undefined;
 
 	const close = () => {
 		firstPage.cancel();
 		nextPage.cancel();
 	};
 
-	const open = (key: string) => {
+	const open = (key: Key) => {
 		openedKey = key;
 		close();
 		status.set("loading");
@@ -59,10 +70,13 @@ export function injectTagGamesPager<
 		});
 	};
 
-	const reload = () => open(openedKey);
+	const reload = () => {
+		if (openedKey !== undefined) open(openedKey);
+	};
 
 	const loadMore = () => {
-		if (loadingMore() || status() !== "ready" || !hasMore()) return;
+		if (openedKey === undefined || loadingMore()) return;
+		if (status() !== "ready" || !hasMore()) return;
 		loadingMore.set(true);
 		loadMoreFailed.set(false);
 		nextPage.load(
@@ -91,6 +105,7 @@ export function injectTagGamesPager<
 		status: status.asReadonly(),
 		games: games.asReadonly(),
 		total: total.asReadonly(),
+		heroPosters,
 		loadingMore: loadingMore.asReadonly(),
 		loadMoreFailed: loadMoreFailed.asReadonly(),
 		open,
