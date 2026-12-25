@@ -6,6 +6,7 @@ import {
 	provideHttpClientTesting,
 	type TestRequest
 } from "@angular/common/http/testing";
+import { signal } from "@angular/core";
 import { type ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import {
@@ -23,6 +24,7 @@ import {
 	type UserTag
 } from "../../../../core/services/mood-tags.model";
 import { ToastService } from "../../../../core/services/toast";
+import { ViewportService } from "../../../../core/services/viewport";
 import { tagCode } from "../../../../shared/utils/tag-code";
 import { GameTags } from "./game-tags";
 
@@ -74,6 +76,9 @@ describe("GameTags interaction", () => {
 	let myTags: UserTag[];
 	let failMyTags: boolean;
 	let failCommunity: boolean;
+	let heldLoads: Map<string, TestRequest>;
+	let holdLoadsOf: Set<string>;
+	const isMobile = signal(false);
 	let toast: {
 		error: ReturnType<typeof vi.fn<(message: string) => void>>;
 		success: ReturnType<typeof vi.fn<(message: string) => void>>;
@@ -97,10 +102,16 @@ describe("GameTags interaction", () => {
 	function answer(req: TestRequest) {
 		const { method, url } = req.request;
 		const communityMatch = url.match(/\/games\/([^/]+)\/tags$/);
-		if (method === "GET" && communityMatch)
+		if (method === "GET" && communityMatch) {
+			const gameId = communityMatch[1];
+			if (holdLoadsOf.has(gameId)) {
+				heldLoads.set(gameId, req);
+				return;
+			}
 			return req.flush({
-				data: { tags: communityByGame[communityMatch[1]] ?? [] }
+				data: { tags: communityByGame[gameId] ?? [] }
 			});
+		}
 		const putMatch = url.match(/\/users\/me\/games\/([^/]+)\/mood-tags$/);
 		if (method === "PUT" && putMatch) {
 			putBodies.push({
@@ -172,7 +183,8 @@ describe("GameTags interaction", () => {
 				provideRouter([]),
 				provideHttpClient(),
 				provideHttpClientTesting(),
-				{ provide: ToastService, useValue: toast }
+				{ provide: ToastService, useValue: toast },
+				{ provide: ViewportService, useValue: { isMobile } }
 			]
 		});
 		httpTesting = TestBed.inject(HttpTestingController);
@@ -219,6 +231,9 @@ describe("GameTags interaction", () => {
 		myTags = [];
 		failMyTags = false;
 		failCommunity = false;
+		heldLoads = new Map();
+		holdLoadsOf = new Set();
+		isMobile.set(false);
 		toast = { error: vi.fn(), success: vi.fn() };
 	});
 
@@ -611,6 +626,9 @@ describe("GameTags interaction", () => {
 		);
 		communityByGame["g1"] = [communityTag("relaxing", 4), ...mine];
 		await renderTags();
+		await user.click(
+			screen.getByRole("button", { name: /^Show all 11 tags/ })
+		);
 
 		expect(chip("relaxing, 4 players")).toBeDisabled();
 		expect(field()).toBeDisabled();
@@ -670,7 +688,8 @@ describe("GameTags interaction", () => {
 				provideRouter([]),
 				provideHttpClient(),
 				provideHttpClientTesting(),
-				{ provide: ToastService, useValue: toast }
+				{ provide: ToastService, useValue: toast },
+				{ provide: ViewportService, useValue: { isMobile } }
 			]
 		});
 		httpTesting = TestBed.inject(HttpTestingController);
@@ -689,5 +708,174 @@ describe("GameTags interaction", () => {
 		await untilVisible(() =>
 			expect(chip("relaxing, 4 players")).toBeInTheDocument()
 		);
+	});
+
+	describe("folding", () => {
+		const manyTags = (count: number) =>
+			Array.from({ length: count }, (_, i) =>
+				communityTag(`tag ${i}`, count + 1 - i)
+			);
+		const shownTags = () =>
+			within(screen.getByRole("list", { name: "Tags on this game" }))
+				.getAllByRole("button")
+				.map(button =>
+					button.getAttribute("aria-label")?.split(",").at(0)
+				);
+		const showAll = () => screen.getByRole("button", { name: /^Show all/ });
+		const showFewer = () =>
+			screen.getByRole("button", { name: /^Show fewer/ });
+
+		it("puts mine first when loading and does not move tags as I vote", async () => {
+			const user = userEvent.setup();
+			await renderTags();
+			const order = ["cozy", "podcast game", "relaxing", "short"];
+			expect(shownTags()).toEqual(order);
+
+			await user.click(chip("short, 3 players"));
+			await user.click(chip("cozy, 2 players"));
+			await respond();
+
+			expect(shownTags()).toEqual(order);
+		});
+
+		it("offers no toggle when every tag fits", async () => {
+			communityByGame["g1"] = manyTags(10);
+			await renderTags();
+
+			expect(shownTags()).toHaveLength(10);
+			expect(
+				screen.queryByRole("button", { name: /^Show/ })
+			).not.toBeInTheDocument();
+		});
+
+		it("unfolds and folds again keeping the focus on the same toggle", async () => {
+			const user = userEvent.setup();
+			communityByGame["g1"] = manyTags(14);
+			await renderTags();
+			const toggle = showAll();
+
+			expect(toggle).toHaveTextContent("Show all 14 tags");
+			expect(toggle).toHaveAttribute("aria-expanded", "false");
+			expect(toggle).toHaveAttribute(
+				"aria-controls",
+				screen.getByRole("list", { name: "Tags on this game" }).id
+			);
+			expect(shownTags()).toHaveLength(10);
+
+			toggle.focus();
+			await user.keyboard("{Enter}");
+			expect(shownTags()).toHaveLength(14);
+			expect(showFewer()).toBe(toggle);
+			expect(toggle).toHaveAttribute("aria-expanded", "true");
+			expect(toggle).toHaveFocus();
+
+			await user.keyboard("{Enter}");
+			expect(shownTags()).toHaveLength(10);
+			expect(toggle).toHaveFocus();
+		});
+
+		it("lands where it started after a double click on the toggle", async () => {
+			const user = userEvent.setup();
+			communityByGame["g1"] = manyTags(14);
+			await renderTags();
+
+			await user.dblClick(showAll());
+
+			expect(shownTags()).toHaveLength(10);
+		});
+
+		it("shows fewer tags on mobile and more to visitors on desktop", async () => {
+			communityByGame["g1"] = manyTags(14);
+			const view = await renderTags({ readonly: true });
+			const links = () =>
+				within(
+					screen.getByRole("list", { name: "Tags on this game" })
+				).getAllByRole("link");
+			expect(links()).toHaveLength(12);
+
+			isMobile.set(true);
+			view.fixture.detectChanges();
+			expect(links()).toHaveLength(6);
+		});
+
+		it("keeps a tag I just added on screen while folded", async () => {
+			communityByGame["g1"] = manyTags(14);
+			await renderTags();
+			fireEvent.focus(field());
+			fireEvent.input(field(), { target: { value: "Comfy" } });
+			fireEvent.keyDown(field(), { key: "Enter" });
+			await respond();
+
+			expect(showAll()).toHaveAttribute("aria-expanded", "false");
+			expect(shownTags()).toHaveLength(11);
+			expect(shownTags().at(-1)).toBe("comfy");
+		});
+
+		it("keeps a hidden tag I voted for on screen after folding with the vote in flight", async () => {
+			const user = userEvent.setup();
+			holdPuts = true;
+			communityByGame["g1"] = manyTags(14);
+			await renderTags();
+
+			await user.click(showAll());
+			await user.click(chip("tag 12, 3 players"));
+			await user.click(showFewer());
+			await respond();
+			expect(shownTags()).toContain("tag 12");
+			expect(shownTags()).not.toContain("tag 13");
+
+			failNextPut = 500;
+			await releasePut();
+			expect(chip("tag 12, 3 players")).toHaveAttribute(
+				"aria-pressed",
+				"false"
+			);
+			expect(toast.error).toHaveBeenCalledTimes(1);
+		});
+
+		it("keeps my own tag past the fold on screen and focused after I take the vote back", async () => {
+			const user = userEvent.setup();
+			isMobile.set(true);
+			communityByGame["g1"] = Array.from({ length: 9 }, (_, i) =>
+				communityTag(`mine ${i}`, 3, true)
+			);
+			await renderTags();
+
+			await user.click(chip("mine 8, 3 players"));
+			await respond();
+
+			expect(chip("mine 8, 2 players")).toHaveFocus();
+		});
+
+		it("starts folded in the next game and ignores the late tags of the previous one", async () => {
+			const user = userEvent.setup();
+			communityByGame["g1"] = manyTags(14);
+			communityByGame["g3"] = [communityTag("brutal", 6)];
+			holdLoadsOf.add("g2");
+			const view = await renderTags();
+			await user.click(showAll());
+
+			view.fixture.componentRef.setInput("gameId", "g2");
+			view.fixture.detectChanges();
+			answerPending();
+			expect(
+				screen.getByRole("list", { name: "Loading tags" })
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /^Show/ })
+			).not.toBeInTheDocument();
+			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+			view.fixture.componentRef.setInput("gameId", "g3");
+			await untilVisible(() =>
+				expect(chip("brutal, 6 players")).toBeInTheDocument()
+			);
+			expect(heldLoads.get("g2")?.cancelled).toBe(true);
+
+			communityByGame["g1"] = manyTags(12);
+			view.fixture.componentRef.setInput("gameId", "g1");
+			await untilVisible(() => expect(showAll()).toBeInTheDocument());
+			expect(showAll()).toHaveAttribute("aria-expanded", "false");
+		});
 	});
 });

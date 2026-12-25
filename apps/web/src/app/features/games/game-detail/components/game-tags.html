@@ -1,100 +1,119 @@
-@switch (status()) { @case ("loading") {
-<ul
-	class="list-none m-0 p-0 flex flex-wrap gap-2"
-	aria-busy="true"
-	aria-label="Loading tags"
->
-	@for (i of chipSkeletons; track i) {
-	<li><ui-skeleton class="block h-9 w-24 rounded-full" /></li>
-	}
-</ul>
-} @case ("error") {
-<p
-	role="alert"
-	class="m-0 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted"
->
-	Couldn't load the tags for this game.
-	<button uiButton variant="link" type="button" (click)="retry()">
-		Try again
-	</button>
-</p>
-} @default { @if (chips().length > 0) {
-<ul
-	class="list-none m-0 p-0 flex flex-wrap gap-2"
-	aria-label="Tags on this game"
->
-	@for (chip of chips(); track chip.code) {
-	<li
-		class="inline-flex max-w-full items-stretch rounded-full border text-sm font-medium transition-colors"
-		[class]="chip.mine ? 'border-brand bg-brand-subtle text-brand' : 'border-line bg-input-bg text-fg-secondary hover:border-line-hover'"
+<div class="bleed-inner py-4">
+	<header
+		class="flex items-center justify-between gap-3 min-h-8 tap:min-h-[44px] mb-2"
 	>
-		@if (readonly()) {
-		<a
-			class="inline-flex min-w-0 items-center gap-1.5 h-9 tap:min-h-[44px] px-3 rounded-full text-inherit no-underline hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-			[routerLink]="['/tags', chip.code]"
-			[attr.aria-label]="'Games tagged ' + chipLabel(chip)"
-		>
-			<span class="truncate">{{ chip.tag }}</span>
-			<span class="text-xs tabular-nums text-fg-muted"
-				>{{ chip.players }}</span
+		<h2 id="tags-heading" class="m-0 min-w-0 text-tiny">
+			<span uiEyebrow>Players tag it as</span>
+		</h2>
+		<div class="flex items-center gap-1 shrink-0">
+			@if (status() === "ready" && foldable()) {
+			<button
+				uiButton
+				variant="ghost"
+				size="sm"
+				type="button"
+				[attr.aria-expanded]="expanded()"
+				[attr.aria-controls]="listId"
+				(click)="toggleExpanded()"
 			>
-		</a>
+				{{ expanded() ? 'Show fewer' : 'Show all ' + chips().length + '
+				tags' }}
+				<span aria-hidden="true" class="material-icons text-base"
+					>{{ expanded() ? 'expand_less' : 'expand_more' }}</span
+				>
+			</button>
+			} @if (!readonly()) {
+			<a
+				routerLink="/tags"
+				class="inline-flex items-center h-8 tap:min-h-[44px] px-2 -mr-2 text-xs text-fg-muted no-underline hover:text-brand"
+				>Manage</a
+			>
+			}
+		</div>
+	</header>
+
+	<div class="flex flex-wrap items-center gap-y-[8px]">
+		@switch (status()) { @case ("loading") {
+		<ul
+			role="list"
+			class="contents list-none"
+			aria-busy="true"
+			aria-label="Loading tags"
+		>
+			@for (i of cellSkeletons; track i) {
+			<li
+				class="grow basis-[150px] sm:basis-[168px] h-[44px] flex flex-col justify-center gap-1.5 pl-3 border-l border-line"
+				[class.max-sm:hidden]="i > 1"
+			>
+				<ui-skeleton variant="text" class="w-24" />
+				<ui-skeleton variant="text" class="w-14" />
+			</li>
+			}
+		</ul>
+		} @case ("error") {
+		<p
+			role="alert"
+			class="m-0 flex flex-wrap items-center gap-x-2 min-h-[44px] text-sm text-fg-muted"
+		>
+			Couldn't load the tags for this game.
+			<button uiButton variant="link" type="button" (click)="retry()">
+				Try again
+			</button>
+		</p>
+		} @default { @if (chips().length > 0) {
+		<ul
+			role="list"
+			class="contents list-none"
+			aria-label="Tags on this game"
+			[id]="listId"
+		>
+			@for (chip of visibleChips(); track chip.code) {
+			<li class="grow basis-[150px] sm:basis-[168px] min-w-0">
+				<app-game-tag-cell
+					[chip]="chip"
+					[readonly]="readonly()"
+					[atLimit]="atLimit()"
+					[pending]="pendingCodes().has(chip.code)"
+					(toggled)="toggle(chip)"
+				/>
+			</li>
+			}
+		</ul>
 		} @else {
-		<button
-			type="button"
-			class="inline-flex min-w-0 items-center gap-1.5 h-9 tap:min-h-[44px] pl-2.5 pr-2 rounded-l-full bg-transparent border-0 font-[inherit] text-inherit cursor-pointer hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
-			[attr.aria-pressed]="chip.mine"
-			[attr.aria-label]="chipLabel(chip)"
-			[attr.aria-busy]="pendingCodes().has(chip.code)"
-			[title]="chipTitle(chip)"
-			[disabled]="!chip.mine && atLimit()"
-			(click)="toggle(chip)"
+		<p
+			class="m-0 grow basis-[336px] flex items-center min-h-[44px] sm:pr-3 text-sm text-fg-secondary text-pretty"
 		>
-			<span aria-hidden="true" class="material-icons text-sm shrink-0"
-				>{{ chip.mine ? 'check' : 'add' }}</span
-			>
-			<span class="truncate">{{ chip.tag }}</span>
-			<span
-				aria-hidden="true"
-				class="min-w-5 px-1.5 rounded-full text-xs text-center tabular-nums"
-				[class]="chip.mine ? 'bg-brand/15' : 'bg-surface-hover text-fg-muted'"
-				>{{ chip.players }}</span
-			>
-		</button>
-		<a
-			class="inline-flex shrink-0 items-center justify-center w-8 tap:min-w-[44px] tap:min-h-[44px] rounded-r-full border-l text-inherit no-underline hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-			[class]="chip.mine ? 'border-brand/30' : 'border-line'"
-			[routerLink]="['/tags', chip.code]"
-			[attr.aria-label]="'Games tagged ' + chip.tag"
-			[title]="'Games tagged ' + chip.tag"
+			{{ readonly() ? 'No public tags yet.' : 'No tags yet. Add one — it
+			shows up for everyone once another player uses it too.' }}
+		</p>
+		} } } @if (!readonly() && status() !== "error") {
+		<div
+			class="grow-[2] basis-full sm:basis-[336px] flex items-center sm:min-h-[44px] sm:pl-3 sm:border-l border-line-hover"
 		>
-			<span aria-hidden="true" class="material-icons text-sm"
-				>arrow_outward</span
-			>
-		</a>
+			@if (status() === "loading") {
+			<ui-skeleton class="w-full h-9 tap:h-[44px]" />
+			} @else {
+			<app-game-tag-input
+				class="w-full"
+				[taken]="mine()"
+				[disabled]="atLimit()"
+				(tagPicked)="add($event)"
+			/>
+			}
+		</div>
 		}
-	</li>
-	}
-</ul>
-} @else {
-<p class="m-0 text-sm text-fg-muted text-pretty">
-	@if (readonly()) { No public tags yet. } @else { No tags yet. Add one — it
-	shows up for everyone once another player uses it too. }
-</p>
-} @if (!readonly()) {
-<div class="mt-4 flex flex-col gap-1.5">
-	<app-game-tag-input
-		[taken]="mine()"
-		[disabled]="atLimit()"
-		(tagPicked)="add($event)"
-	/>
-	<p class="m-0 text-caption text-fg-muted text-pretty">
+	</div>
+
+	@if (!readonly()) {
+	<p
+		class="m-0 mt-3 text-caption text-fg-muted text-pretty"
+		[class.invisible]="status() !== 'ready'"
+	>
 		<span class="tabular-nums">{{ mineCount() }}/{{ maxTags }}</span> yours
 		on this game. @if (atLimit()) { Remove one to add another. } @else {
 		Counts are anonymous. People who can see your Tags section also see your
 		tags in their feed. }
 	</p>
+	<p class="sr-only" role="status">{{ announcement() }}</p>
+	}
 </div>
-}
-<p class="sr-only" role="status">{{ announcement() }}</p>
-} }

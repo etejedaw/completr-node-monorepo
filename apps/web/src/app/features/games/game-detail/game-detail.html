@@ -60,6 +60,8 @@
 	/>
 </app-game-hero>
 
+<app-game-tags #tags [gameId]="g.id" [readonly]="!isLoggedIn()" />
+
 @if (isModerator()) {
 <app-game-admin-bar
 	class="mt-6"
@@ -186,22 +188,6 @@
 			[count]="reviews.reviewsCount()"
 		>
 			<app-game-reviews #reviews [gameId]="g.id" />
-		</app-game-section>
-
-		<app-game-section
-			sectionId="tags"
-			heading="Tags"
-			[subheading]="isLoggedIn() ? 'Tap a tag to add or remove your vote. A tag goes public once 2 players use it.' : 'What players tag this game with.'"
-		>
-			@if (isLoggedIn()) {
-			<a
-				sectionActions
-				routerLink="/tags"
-				class="inline-flex items-center h-8 tap:min-h-[44px] px-2 text-xs text-fg-muted no-underline hover:text-brand"
-				>Manage</a
-			>
-			}
-			<app-game-tags [gameId]="g.id" [readonly]="!isLoggedIn()" />
 		</app-game-section>
 
 		<app-game-social-activity class="empty:hidden" [gameId]="g.id" />
@@ -356,7 +342,7 @@
 
 <div aria-hidden="true" class="md:hidden h-20"></div>
 
-@if (!heroActionsInView()) {
+@if (!heroActionsInView() && !tags.suggestionsOpen()) {
 <div
 	class="md:hidden fixed inset-x-0 bottom-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] z-[80] px-3 pb-2 motion-safe:animate-[uiFadeUp_200ms_ease-out]"
 >
