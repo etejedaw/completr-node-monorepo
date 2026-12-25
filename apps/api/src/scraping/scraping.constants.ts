@@ -16,6 +16,7 @@ export const CHALLENGE_HEADER = "cf-mitigated";
 export const CHALLENGE_BODY_PATTERNS: readonly RegExp[] = [
 	/<title>\s*Just a moment\.\.\.\s*<\/title>/i,
 	/<title>\s*Attention Required! \| Cloudflare\s*<\/title>/i,
+	/<title>\s*Client Challenge\s*<\/title>/i,
 	/id="challenge-form"/i,
 	/window\._cf_chl_opt/i,
 	/captcha-delivery\.com/i,

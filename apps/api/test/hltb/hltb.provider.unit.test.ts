@@ -13,6 +13,7 @@ import {
 import { captureRejection } from "../unit-helpers/mocks";
 import {
 	BLOOD_AND_WINE_DLC_PAGE,
+	CLIENT_CHALLENGE_PAGE,
 	NOT_FOUND_PAGE,
 	WITCHER_3_PAGE,
 	withGameFields,
@@ -288,6 +289,16 @@ void describe("HltbClient.getGameById request errors", () => {
 		);
 
 		await expectCode(client.getGameById("10270"), "HLTB_BLOCKED");
+		assert.equal(calls.length, 1);
+	});
+
+	void it("a client challenge served with 200 fails as HLTB_BLOCKED without retrying", async () => {
+		const { client, calls } = clientRespondingWith(
+			htmlResponse(CLIENT_CHALLENGE_PAGE)
+		);
+
+		await expectCode(client.getGameById("10270"), "HLTB_BLOCKED");
+
 		assert.equal(calls.length, 1);
 	});
 

@@ -10,6 +10,7 @@ export function readHltbFixture(name: string) {
 
 export const WITCHER_3_PAGE = readHltbFixture("game-10270.html");
 export const BLOOD_AND_WINE_DLC_PAGE = readHltbFixture("game-33660-dlc.html");
+export const CLIENT_CHALLENGE_PAGE = readHltbFixture("client-challenge.html");
 export const NOT_FOUND_PAGE = readHltbFixture("not-found.html");
 
 export function withNextData(html: string, nextDataJson: string) {
