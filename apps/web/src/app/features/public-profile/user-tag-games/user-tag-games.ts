@@ -23,7 +23,7 @@ import {
 	UiPlainEmptyState
 } from "../../../shared/ui";
 import { injectTagGamesPager } from "../../../shared/utils/inject-tag-games-pager";
-import { type PublicTagGamesPage } from "../public-profile.model";
+import { type PublicFavoriteTag } from "../public-profile.model";
 import { PublicProfileService } from "../public-profile.service";
 import { profileAccessErrorOf } from "../services/profile-access-error";
 import { type UserTagAddress } from "./user-tag-games.model";
@@ -55,10 +55,10 @@ export class UserTagGames {
 	});
 	private readonly loadError = signal<unknown>(null);
 
-	protected readonly details = signal<PublicTagGamesPage | null>(null);
+	protected readonly details = signal<PublicFavoriteTag | null>(null);
 	protected readonly pager = injectTagGamesPager<
 		OwnTagGame,
-		PublicTagGamesPage,
+		PublicFavoriteTag,
 		UserTagAddress
 	>({
 		fetch: ({ username, code }, query) =>

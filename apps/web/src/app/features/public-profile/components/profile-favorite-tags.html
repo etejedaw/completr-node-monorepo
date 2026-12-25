@@ -1,0 +1,62 @@
+<section aria-labelledby="favorite-tags-heading">
+	<app-profile-section-header
+		heading="Favorite tags"
+		headingId="favorite-tags-heading"
+		eyebrow="Tags"
+	/>
+	<ol class="list-none m-0 p-0 border-t border-line">
+		@for (favorite of tags(); track favorite.code) {
+		<li class="border-b border-line">
+			<a
+				class="group grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 py-4 text-inherit no-underline transition-colors hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+				[routerLink]="['/user', username(), 'tags', favorite.code]"
+			>
+				<span class="flex flex-col items-start gap-1.5 min-w-0">
+					<span
+						class="inline-flex items-center gap-2 max-w-full h-9 pl-2.5 pr-3.5 rounded-full border border-line-hover bg-surface text-[0.9375rem] font-medium text-fg transition-colors group-hover:border-brand/50"
+					>
+						<app-tag-icon
+							class="shrink-0 !text-[1.25rem]"
+							[icon]="favorite.icon"
+							[color]="favorite.color"
+						/>
+						<span class="truncate">{{ favorite.tag }}</span>
+					</span>
+					@if (favorite.description; as description) {
+					<span
+						class="text-sm leading-normal text-fg-secondary line-clamp-2 [overflow-wrap:anywhere]"
+						>{{ description }}</span
+					>
+					}
+					<span class="text-caption text-fg-muted tabular-nums">
+						@if (favorite.total > 0) { {{ favorite.total }} {{
+						favorite.total === 1 ? 'game' : 'games' }} } @else { No
+						games yet }
+					</span>
+				</span>
+				<span
+					aria-hidden="true"
+					class="material-icons text-xl text-fg-muted transition-colors group-hover:text-fg md:col-start-3 md:row-start-1"
+					>chevron_right</span
+				>
+				@if (favorite.games.length > 0) {
+				<span
+					aria-hidden="true"
+					class="max-md:col-span-2 flex flex-wrap gap-2 h-[4.5rem] md:h-[5.25rem] overflow-hidden"
+				>
+					@for (game of favorite.games; track game.id) {
+					<app-game-poster
+						class="h-full aspect-[2/3] rounded-md"
+						framed
+						[src]="game | gameArt: 'portrait'"
+						[title]="game.title"
+						[compact]="true"
+					/>
+					}
+				</span>
+				}
+			</a>
+		</li>
+		}
+	</ol>
+</section>

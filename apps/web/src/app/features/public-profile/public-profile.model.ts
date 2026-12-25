@@ -95,18 +95,15 @@ export interface PublicFavoriteTag {
 	code: string;
 	icon: string | null;
 	color: string | null;
+	description: string | null;
+	total: number;
+	games: OwnTagGame[];
 }
 
 export interface PublicFavoriteTagsResponse {
 	data: { tags: PublicFavoriteTag[] };
 }
 
-export interface PublicTagGamesPage extends PublicFavoriteTag {
-	description: string | null;
-	total: number;
-	games: OwnTagGame[];
-}
-
 export interface PublicTagGamesResponse {
-	data: PublicTagGamesPage;
+	data: PublicFavoriteTag;
 }

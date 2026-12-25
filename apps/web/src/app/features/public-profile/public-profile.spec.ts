@@ -636,8 +636,24 @@ describe("PublicProfileComponent", () => {
 
 		describe("favorite tags", () => {
 			const favoriteTags = [
-				{ tag: "relaxing", code: "relaxing", icon: null, color: null },
-				{ tag: "co-op", code: "co-op", icon: null, color: null }
+				{
+					tag: "relaxing",
+					code: "relaxing",
+					icon: null,
+					color: null,
+					description: "Games to unwind with",
+					total: 0,
+					games: []
+				},
+				{
+					tag: "co-op",
+					code: "co-op",
+					icon: null,
+					color: null,
+					description: null,
+					total: 0,
+					games: []
+				}
 			];
 
 			it("shows the favorite tags in order, each linking to its page in the profile", async () => {
@@ -653,9 +669,7 @@ describe("PublicProfileComponent", () => {
 					"/user/ada/tags/co-op"
 				]);
 				expect(links[0]).toHaveTextContent("relaxing");
-				expect(
-					within(section).queryByText("Games to unwind with")
-				).not.toBeInTheDocument();
+				expect(links[0]).toHaveTextContent("Games to unwind with");
 				expect(getFavoriteTags).toHaveBeenCalledWith("ada");
 			});
 
