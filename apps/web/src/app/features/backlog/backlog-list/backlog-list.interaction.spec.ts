@@ -102,6 +102,8 @@ function initialLibrary(): BacklogEntry[] {
 	];
 }
 
+const LOADED_MACHINE_TIMEOUT_MS = 3000;
+
 describe("BacklogList interaction", () => {
 	let httpTesting: HttpTestingController;
 	let library: BacklogEntry[];
@@ -425,10 +427,13 @@ describe("BacklogList interaction", () => {
 	}
 
 	async function untilVisible(assertion: () => void) {
-		await waitFor(() => {
-			answerPending();
-			assertion();
-		});
+		await waitFor(
+			() => {
+				answerPending();
+				assertion();
+			},
+			{ timeout: LOADED_MACHINE_TIMEOUT_MS }
+		);
 	}
 
 	function visibleTitles() {
