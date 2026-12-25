@@ -1,16 +1,10 @@
 <section aria-labelledby="popular-tags-heading">
-	<header class="mb-4">
-		<h2
-			id="popular-tags-heading"
-			class="m-0 font-display text-xl font-semibold text-fg"
-		>
-			Popular with other players
-		</h2>
-		<p class="m-0 mt-1 text-sm text-fg-muted text-pretty">
-			Open one to see the games they tagged. A tag counts on a game once 2
-			players use it.
-		</p>
-	</header>
+	<h2
+		id="popular-tags-heading"
+		class="m-0 mb-3 font-sans text-base font-semibold text-fg-secondary"
+	>
+		Popular with other players
+	</h2>
 	@if (loading()) {
 	<ul
 		class="list-none m-0 p-0 flex flex-wrap gap-[8px]"
@@ -18,7 +12,9 @@
 		aria-label="Loading popular tags"
 	>
 		@for (i of skeletonRange; track i) {
-		<li><ui-skeleton class="block h-[44px] w-28 rounded-full" /></li>
+		<li>
+			<ui-skeleton class="block h-9 tap:h-[44px] w-28 rounded-full" />
+		</li>
 		}
 	</ul>
 	} @else if (loader.failed()) {
@@ -41,7 +37,7 @@
 		@for (popular of tags(); track popular.code) {
 		<li class="max-w-full">
 			<a
-				class="inline-flex max-w-full h-[44px] items-center gap-2 px-4 rounded-full border border-line-hover text-sm font-medium text-fg-secondary no-underline transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+				class="inline-flex max-w-full h-9 tap:h-[44px] items-center gap-1.5 px-3 rounded-full border border-line-hover text-sm font-medium text-fg-secondary no-underline transition-colors hover:border-brand hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 				[routerLink]="['/tags', popular.code]"
 				[attr.aria-label]="linkLabel(popular)"
 			>

@@ -38,9 +38,8 @@
 		<ui-skeleton class="h-[44px] w-32 rounded-full" />
 		}
 	</div>
-	<div class="mt-6 border-t border-line pt-6">
-		<ui-skeleton class="mb-2 h-9 w-48 rounded-md" />
-		<ui-skeleton variant="text" class="mb-5 w-64 max-w-full" />
+	<div class="mt-5">
+		<ui-skeleton variant="text" class="mb-4 w-64 max-w-full" />
 		<app-cover-grid [loading]="true" loadingLabel="Loading games" />
 	</div>
 </div>
@@ -103,10 +102,7 @@
 </section>
 
 @if (selection.selected(); as tag) {
-<section
-	class="mt-6 border-t border-line pt-6"
-	aria-labelledby="selected-tag-heading"
->
+<section class="mt-5" aria-labelledby="selected-tag-heading">
 	<app-tag-header
 		headingId="selected-tag-heading"
 		[tag]="tag"

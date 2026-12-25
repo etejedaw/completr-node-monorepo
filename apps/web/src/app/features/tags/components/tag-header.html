@@ -1,21 +1,11 @@
 @let item = tag();
-<header class="mb-5 flex flex-wrap items-start gap-x-3 gap-y-4">
-	<div class="min-w-0 flex-1">
-		<h2
-			class="m-0 flex items-center gap-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-fg"
-			[id]="headingId()"
-		>
-			<app-tag-icon
-				class="shrink-0 text-3xl"
-				[icon]="item.icon"
-				[color]="item.color"
-			/>
-			<span class="min-w-0 break-words">{{ item.tag }}</span>
-		</h2>
-		<p class="m-0 mt-1 text-sm text-fg-secondary tabular-nums text-pretty">
-			{{ summary() }}
-		</p>
-	</div>
+<header class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
+	<h2 class="sr-only" [id]="headingId()">{{ item.tag }}</h2>
+	<p
+		class="m-0 min-w-0 flex-1 text-sm text-fg-secondary tabular-nums text-pretty"
+	>
+		{{ summary() }}
+	</p>
 	<div
 		class="flex gap-2 max-sm:order-last max-sm:basis-full max-sm:[&>*]:flex-1"
 	>

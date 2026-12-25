@@ -18,7 +18,7 @@ const POPULAR_TAGS_SHOWN = 30;
 	selector: "app-popular-tags",
 	imports: [RouterLink, UiButton, UiSkeleton],
 	templateUrl: "./popular-tags.html",
-	host: { class: "block mt-12 pt-6 border-t border-line" },
+	host: { class: "block mt-14" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PopularTags {

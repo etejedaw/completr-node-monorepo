@@ -7,7 +7,6 @@ import {
 } from "@angular/core";
 
 import { type UserTag } from "../../../core/services/mood-tags.model";
-import { TagIcon } from "../../../shared/components/tag-icon/tag-icon";
 import { MAX_FAVORITE_TAGS } from "../../../shared/constants/mood-tags";
 import {
 	UiActionMenu,
@@ -20,7 +19,7 @@ import { gamesLabel } from "../own-tags";
 
 @Component({
 	selector: "app-tag-header",
-	imports: [TagIcon, UiActionMenu, UiButton, UiIconButton],
+	imports: [UiActionMenu, UiButton, UiIconButton],
 	templateUrl: "./tag-header.html",
 	host: { class: "block" },
 	changeDetection: ChangeDetectionStrategy.OnPush

@@ -9,8 +9,12 @@
 	</li>
 	}
 </app-cover-grid>
-<div class="mt-8 flex flex-col items-center gap-3">
-	<p class="m-0 text-caption text-fg-muted tabular-nums" role="status">
+<div class="flex flex-col items-center gap-3" [class.mt-8]="hasMore()">
+	<p
+		class="m-0 text-caption text-fg-muted tabular-nums"
+		role="status"
+		[class.sr-only]="!hasMore()"
+	>
 		Showing {{ games().length }} of {{ total() }}
 	</p>
 	@if (loadMoreFailed()) {
