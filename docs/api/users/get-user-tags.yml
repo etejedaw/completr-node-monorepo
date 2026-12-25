@@ -17,7 +17,9 @@ settings:
 docs: |-
     ## Get User Favorite Tags
 
-    Returns the user's favorite tags (up to 5) in the order the owner chose with `PUT /users/me/mood-tags/favorites`, with the icon and color the owner gave each one (`null` when unset). The tag's description is not included: `GET /users/:username/tags/:code/games` returns it. Empty list when the user has no favorites.
+    Returns the user's favorite tags (up to 5) in the order the owner chose with `PUT /users/me/mood-tags/favorites`, with the icon, color and description the owner gave each one (`null` when unset). Each tag brings its `total` of games and a preview with the first 12, sorted by title; `GET /users/:username/tags/:code/games` returns all of them by pages. Empty list when the user has no favorites.
+
+    For anyone but the owner, games the owner only has in private are left out of `games` and `total`.
 
     The profile must be visible (`profileVisibility`) and then the `tag` section (`tagVisibility`): `friends` only for mutual followers, `private` only for the owner. The owner always sees their own.
 
@@ -36,8 +38,18 @@ docs: |-
     {
       "data": {
         "tags": [
-          { "tag": "relajante", "code": "relajante", "icon": "bolt", "color": "rose" },
-          { "tag": "co-op", "code": "co-op", "icon": null, "color": null }
+          {
+            "tag": "relajante",
+            "code": "relajante",
+            "icon": "bolt",
+            "color": "rose",
+            "description": "For rainy sundays",
+            "total": 1,
+            "games": [
+              { "id": "uuid", "code": "celeste", "title": "Celeste", "coverUrl": "https://...", "backgroundUrl": null, "ratio": 8.5 }
+            ]
+          },
+          { "tag": "co-op", "code": "co-op", "icon": null, "color": null, "description": null, "total": 0, "games": [] }
         ]
       }
     }
