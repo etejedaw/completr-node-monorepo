@@ -20,7 +20,12 @@ import { type PublicFavoriteTag } from "../public-profile.model";
 					<li class="min-w-0 max-w-full">
 						<a
 							class="inline-flex items-center gap-2 min-w-0 max-w-full min-h-[44px] pl-3 pr-4 rounded-full border border-line bg-surface text-[0.9375rem] font-medium text-fg-secondary no-underline transition-colors hover:border-brand/50 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-							[routerLink]="['/tags', favorite.code]"
+							[routerLink]="[
+								'/user',
+								username(),
+								'tags',
+								favorite.code
+							]"
 						>
 							<app-tag-icon
 								class="shrink-0 !text-[1.25rem]"
@@ -38,5 +43,6 @@ import { type PublicFavoriteTag } from "../public-profile.model";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileFavoriteTags {
+	readonly username = input.required<string>();
 	readonly tags = input.required<readonly PublicFavoriteTag[]>();
 }

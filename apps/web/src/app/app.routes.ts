@@ -82,6 +82,13 @@ const publicProfileRoutes: Routes = [
 			)
 	},
 	{
+		path: "user/:username/tags/:code",
+		loadComponent: () =>
+			import("./features/public-profile/user-tag-games/user-tag-games").then(
+				m => m.UserTagGames
+			)
+	},
+	{
 		path: "user/:username/completions",
 		redirectTo: ({ params }) =>
 			inject(Router).createUrlTree(

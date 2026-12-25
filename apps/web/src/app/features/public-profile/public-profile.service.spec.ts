@@ -80,4 +80,21 @@ describe("PublicProfileService", () => {
 			.expectOne(req => req.url.endsWith("/users/ada%2F..%2Fadmin/tags"))
 			.flush({ data: { tags: [] } });
 	});
+
+	it("asks for a page of a favorite tag escaping the username and the code", () => {
+		let result: unknown;
+		service
+			.getTagGames("ada", "a/b", { limit: 24, offset: 0 })
+			.subscribe(page => (result = page));
+
+		const request = httpTesting.expectOne(req =>
+			req.url.endsWith("/users/ada/tags/a%2Fb/games")
+		);
+		expect(request.request.method).toBe("GET");
+		expect(request.request.params.get("limit")).toBe("24");
+		expect(request.request.params.get("offset")).toBe("0");
+		request.flush({ data: { tag: "a/b", total: 0, games: [] } });
+
+		expect(result).toEqual({ tag: "a/b", total: 0, games: [] });
+	});
 });

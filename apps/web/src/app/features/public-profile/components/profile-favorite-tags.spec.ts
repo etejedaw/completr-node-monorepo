@@ -9,6 +9,7 @@ describe("ProfileFavoriteTags", () => {
 	it("shows each favorite with its own icon and color, or the tag icon in the brand color", async () => {
 		await render(ProfileFavoriteTags, {
 			inputs: {
+				username: "ada",
 				tags: [
 					{
 						tag: "co-op 🎮",
@@ -26,7 +27,7 @@ describe("ProfileFavoriteTags", () => {
 		const coopIcon = coop.querySelector("app-tag-icon") as HTMLElement;
 		expect(coopIcon).toHaveTextContent("sports_esports");
 		expect(coopIcon.style.color).toBe("var(--color-view-purple)");
-		expect(coop).toHaveAttribute("href", "/tags/co-op");
+		expect(coop).toHaveAttribute("href", "/user/ada/tags/co-op");
 
 		const cozyIcon = screen
 			.getByRole("link", { name: /cozy/ })

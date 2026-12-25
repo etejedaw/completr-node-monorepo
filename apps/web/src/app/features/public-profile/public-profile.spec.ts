@@ -640,7 +640,7 @@ describe("PublicProfileComponent", () => {
 				{ tag: "co-op", code: "co-op", icon: null, color: null }
 			];
 
-			it("shows the favorite tags in order, each linking to its tag page", async () => {
+			it("shows the favorite tags in order, each linking to its page in the profile", async () => {
 				getFavoriteTags.mockReturnValue(of(favoriteTags));
 				await renderProfile({ data: profile() });
 
@@ -649,8 +649,8 @@ describe("PublicProfileComponent", () => {
 				});
 				const links = within(section).getAllByRole("link");
 				expect(links.map(link => link.getAttribute("href"))).toEqual([
-					"/tags/relaxing",
-					"/tags/co-op"
+					"/user/ada/tags/relaxing",
+					"/user/ada/tags/co-op"
 				]);
 				expect(links[0]).toHaveTextContent("relaxing");
 				expect(

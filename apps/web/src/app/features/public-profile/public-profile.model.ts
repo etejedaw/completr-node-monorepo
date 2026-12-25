@@ -1,4 +1,5 @@
 import { type VisibilityLevel } from "../../core/models/user.model";
+import { type OwnTagGame } from "../../core/services/mood-tags.model";
 import { type TagActivityTarget } from "../../shared/components/tag-activity/tag-activity.model";
 import { type PublicBacklog } from "./services/public-library.model";
 
@@ -98,4 +99,14 @@ export interface PublicFavoriteTag {
 
 export interface PublicFavoriteTagsResponse {
 	data: { tags: PublicFavoriteTag[] };
+}
+
+export interface PublicTagGamesPage extends PublicFavoriteTag {
+	description: string | null;
+	total: number;
+	games: OwnTagGame[];
+}
+
+export interface PublicTagGamesResponse {
+	data: PublicTagGamesPage;
 }

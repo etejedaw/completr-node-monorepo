@@ -1,0 +1,80 @@
+@if (isTagMissing()) {
+<ui-plain-empty-state
+	icon="label_off"
+	title="Tag not found"
+	[message]="'There\'s no tag here. @' + username() + ' may have renamed it or taken it off their profile.'"
+	[headingLevel]="1"
+>
+	<a uiButton variant="secondary" [routerLink]="['/user', username()]"
+		>Back to profile</a
+	>
+</ui-plain-empty-state>
+} @else if (accessError(); as reason) {
+<app-profile-access-state
+	[reason]="reason"
+	[username]="username()"
+	privateTitle="These tags are private"
+/>
+} @else {
+<app-library-hero
+	[heading]="heading()"
+	[backLink]="backLink()"
+	[posters]="pager.heroPosters()"
+>
+	<div heroSubtitle class="mt-2 flex max-w-xl flex-col gap-2">
+		@if (details()?.description; as description) {
+		<p class="m-0 text-lead text-fg text-pretty break-words">
+			{{ description }}
+		</p>
+		}
+		<p class="m-0 flex items-center gap-1.5 text-sm text-fg-secondary">
+			<app-tag-icon
+				class="shrink-0 !text-lg"
+				[icon]="details()?.icon"
+				[color]="details()?.color"
+			/>
+			<span class="min-w-0 break-words">
+				@if (pager.status() === "ready") {
+				<span class="font-semibold text-fg tabular-nums"
+					>{{ pager.total() }}</span
+				>
+				{{ pager.total() === 1 ? 'game' : 'games' }} tagged by {{ '@' +
+				username() }} } @else { Tagged by {{ '@' + username() }} }
+			</span>
+		</p>
+	</div>
+	<a
+		heroActions
+		uiButton
+		variant="secondary"
+		class="max-sm:w-full"
+		[routerLink]="['/tags', code()]"
+	>
+		<span aria-hidden="true" class="material-icons text-base">groups</span>
+		See this tag from everyone
+	</a>
+</app-library-hero>
+
+@switch (pager.status()) { @case ("loading") {
+<app-cover-grid [loading]="true" loadingLabel="Loading games" />
+} @case ("error") {
+<ui-load-error title="Couldn't load this tag" (retried)="retry()" />
+} @default { @if (pager.games().length === 0) {
+<ui-empty-state
+	icon="label"
+	title="No games with this tag yet"
+	[hint]="'Games @' + username() + ' adds to this tag show up here.'"
+>
+	<a uiButton variant="secondary" [routerLink]="['/user', username()]"
+		>Back to profile</a
+	>
+</ui-empty-state>
+} @else {
+<app-tag-games-grid
+	[games]="pager.games()"
+	[total]="pager.total()"
+	[loadingMore]="pager.loadingMore()"
+	[loadMoreFailed]="pager.loadMoreFailed()"
+	(moreRequested)="pager.loadMore()"
+/>
+} } } }
