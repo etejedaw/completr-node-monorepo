@@ -317,6 +317,36 @@ describe("GameDetail interaction", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("links to HowLongToBeat and OpenCritic when the game has their ids", async () => {
+		externalLinks = [
+			{ source: "hltb", externalId: "62941" },
+			{ source: "opencritic", externalId: "463" }
+		];
+		await renderGame();
+
+		expect(
+			screen.getByRole("link", { name: /HowLongToBeat/ })
+		).toHaveAttribute("href", "https://howlongtobeat.com/game/62941");
+		expect(
+			screen.getByRole("link", { name: /OpenCritic/ })
+		).toHaveAttribute("href", "https://opencritic.com/game/463/game");
+	});
+
+	it("hides the HowLongToBeat and OpenCritic links when their ids are unusable", async () => {
+		externalLinks = [
+			{ source: "hltb", externalId: "" },
+			{ source: "opencritic", externalId: "463/hades" }
+		];
+		await renderGame();
+
+		expect(
+			screen.queryByRole("link", { name: /HowLongToBeat/ })
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("link", { name: /OpenCritic/ })
+		).not.toBeInTheDocument();
+	});
+
 	it("adds the game to My Games and shows the new run status", async () => {
 		const user = userEvent.setup();
 		await renderGame();
