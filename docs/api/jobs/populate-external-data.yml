@@ -19,7 +19,7 @@ settings:
 docs: |-
     ## Start Populate External Data
 
-    Background job that fills the missing Metacritic scores, HowLongToBeat Main Story durations and IGDB scores of the catalog, using the same per-game flow as `POST /games/:id/external-data/refresh`. Only one `populate_external_data` job can be running or pending at a time; a second call returns the running job.
+    Background job that fills the missing Metacritic scores, HowLongToBeat Main Story durations and IGDB scores of the catalog, using the same per-game flow as `POST /games/:id/external-data/refresh`. Only one `populate_external_data` job can be running or pending at a time; a second call returns the running job. It also runs every night at 04:00 (America/Santiago), up to 200 games, when `NIGHTLY_EXTERNAL_DATA_ENABLED` is on (the default only in production).
 
     **Authentication:** Hidden route — admin only.
     **Rate Limit:** 50 requests per minute (user).
@@ -28,7 +28,7 @@ docs: |-
 
     | Param | Type | Required | Description                                                       |
     |-------|------|----------|-------------------------------------------------------------------|
-    | limit | int  | No       | Positive integer. Max number of candidates to process. Omit for all. |
+    | limit | int  | No       | Positive integer. Max number of games to process. Omit for all. |
 
     ### Response (202)
 
@@ -49,12 +49,12 @@ docs: |-
     ### Behavior while running
 
     - Candidates: active games missing the `metacritic` score, the `hltb` time or, when IGDB is registered, the `igdb` score (any of them). IGDB is optional: without it (for example, no IGDB credentials) the job runs with Metacritic and HLTB, never asks IGDB and leaves IGDB out of the result string. Each game is asked only for the missing sources that are not waiting after a recent attempt. External ids do not exclude anyone.
-    - Recent attempts: every `not_found`, `ambiguous`, `no_data` or `failed` result is remembered per game and source, and that source is skipped for 30 days (`not_found`, `ambiguous`) or 7 days (`no_data`, `failed`). Rate limits, blocks, parse errors, `IGDB_AUTH_ERROR`, `IGDB_DISABLED`, Wikidata failures and the HLTB id lookup pause are not remembered. A game whose missing sources are all waiting is not a candidate and is counted as skipped recently attempted.
+    - Recent attempts: every `not_found`, `ambiguous`, `no_data` or `failed` result is remembered per game and source, and that source is skipped for 30 days (`not_found`, `ambiguous`) or 7 days (`no_data`, `failed`). Rate limits, blocks, `IGDB_AUTH_ERROR`, `IGDB_DISABLED`, Wikidata failures (including `WIKIDATA_PARSE_ERROR`) and the HLTB id lookup pause are not remembered. A game whose missing sources are all waiting is not a candidate and is counted as skipped recently attempted.
     - Order: games never attempted first, then the oldest attempt first, ties by title. A stopped run is picked up by the next one where it left off.
     - Games are processed one at a time and each value is saved as soon as it is found; cancellation is checked before each game. A cancelled job stays `cancelled` and records its partial result.
     - `not_found`, `ambiguous` and `no_data` are counted and the job continues.
-    - A `*_RATE_LIMITED`, `*_BLOCKED` or `*_PARSE_ERROR` failure, `IGDB_AUTH_ERROR` or `IGDB_DISABLED`, or a database error, stops the job as `failed`. `*_TIMEOUT`, `*_REQUEST_ERROR` and unknown failures are counted and the job continues, unless the same source fails three times in a row.
-    - Wikidata failures (the HLTB id lookup) never stop the job. `WIKIDATA_RATE_LIMITED`, `WIKIDATA_BLOCKED`, `WIKIDATA_PARSE_ERROR`, or three Wikidata timeouts/request errors in a row, pause the HLTB id lookup for the rest of the run: games without a known HLTB id skip HLTB, games with one still read it, and Metacritic goes on. In the background, Wikidata's `Retry-After` is honored up to 10 minutes before giving up.
+    - A `*_RATE_LIMITED` or `*_BLOCKED` failure, `IGDB_AUTH_ERROR`, `IGDB_DISABLED`, or three failures in a row pause that source for the rest of the run; the others go on. An isolated `*_PARSE_ERROR`, `*_TIMEOUT`, `*_REQUEST_ERROR` or unknown failure is counted and remembered as an attempt of that game. A game that only waits for paused sources is skipped without requests and without spending `limit`. The job ends as `failed` only when every registered source is paused, or on a database error.
+    - Wikidata failures (the HLTB id lookup) never fail the job. `WIKIDATA_RATE_LIMITED`, `WIKIDATA_BLOCKED`, `WIKIDATA_PARSE_ERROR`, or three Wikidata timeouts/request errors in a row, pause the HLTB id lookup for the rest of the run: games without a known HLTB id skip HLTB, games with one still read it, and Metacritic goes on. In the background, Wikidata's `Retry-After` is honored up to 10 minutes before giving up.
     - IGDB requests are spaced at least 275 ms apart, below the 4 requests per second IGDB allows.
     - Values saved before a stop are kept.
 
@@ -67,7 +67,8 @@ docs: |-
     - Running: prefixed with `Running. ` and updated after each game.
     - Cancelled: prefixed with `Cancelled. `
     - HLTB id lookup paused: followed by `. HLTB ID lookup paused: <reason>, HLTB skipped without ID: N`.
-    - Failed: followed by `. Stopped: <reason>` (for example `METACRITIC_BLOCKED`, `IGDB_AUTH_ERROR` or `HLTB_TIMEOUT (3 failures in a row)`).
+    - Source paused: followed by `. <Source> paused: <reason>` for each one (for example `METACRITIC_BLOCKED`, `IGDB_AUTH_ERROR` or `HLTB_TIMEOUT (3 failures in a row)`) and `. Skipped with their sources paused: N`.
+    - Failed: followed by `. Stopped: every source is paused`, or by the unexpected error.
     - When the site answered with an HTTP status or a `Retry-After`, the reason includes them: `METACRITIC_RATE_LIMITED (HTTP 429, Retry-After 3600 s)`.
 
     ### Errors

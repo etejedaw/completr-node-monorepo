@@ -1,0 +1,56 @@
+info:
+    name: Start Complete External IDs
+    type: http
+    seq: 8
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/admin/jobs/complete-external-ids"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Start Complete External IDs
+
+    Background job that finds the missing HowLongToBeat, OpenCritic, Steam and Metacritic ids of the active games on Wikidata, so the game page can link to them. Only one `complete_external_ids` job can be running or pending at a time; a second call returns the running job. It also runs every night before `populate_external_data`.
+
+    **Authentication:** Hidden route — admin only.
+    **Rate Limit:** 50 requests per minute (user).
+
+    ### Response (202)
+
+    ```json
+    {
+      "data": {
+        "job": {
+          "id": "uuid",
+          "type": "complete_external_ids",
+          "status": "running"
+        }
+      }
+    }
+    ```
+
+    Poll `GET /admin/jobs` to see its `status` and `result`.
+
+    ### Behavior while running
+
+    - Games are looked up in batches of 200: first by RAWG slug, then by title for the ones Wikidata did not find by slug.
+    - An existing id is never replaced. An id is saved only when there is a single match; otherwise it is counted as ambiguous.
+    - Adding a HowLongToBeat or Metacritic id clears the remembered attempt of that game and source, so `populate_external_data` can use it right away.
+    - Cancellation is checked before each batch. The ids saved before a cancellation or a failure are kept.
+
+    ### Result string
+
+    `Candidates: C, Processed: P, Not found: N. IDs added: HLTB a, OpenCritic b, Steam c, Metacritic d. Ambiguous: HLTB a, OpenCritic b, Steam c, Metacritic d`
+
+    - Running: prefixed with `Running. ` and updated after each batch.
+    - Cancelled: prefixed with `Cancelled. `
+    - Failed: followed by `. Stopped: <reason>`.
+
+    ### Errors
+
+    - 404 `AUTH_ROUTE_NOT_FOUND` — Caller is not admin.
+    - 503 `GAME_EXTERNAL_DATA_SOURCE_UNAVAILABLE` — Wikidata is not registered on the server; the job is not started.

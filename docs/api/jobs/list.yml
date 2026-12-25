@@ -42,6 +42,8 @@ docs: |-
     ### Job Types
 
     - `populate_rawg` — Fetches RAWG IDs for active games without external link.
+    - `populate_external_data` — Fills missing Metacritic, HowLongToBeat and IGDB data.
+    - `complete_external_ids` — Finds missing HowLongToBeat, OpenCritic, Steam and Metacritic ids on Wikidata.
     - `calculate_ratings` — Aggregates user `Review.rating` into `GameScore` source `completr`.
     - `calculate_durations` — Aggregates `Backlog.realDuration` into `GameTime` source `completr`.
 
