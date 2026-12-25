@@ -1,7 +1,5 @@
 import { type Server } from "node:http";
 
-import { type Cron } from "croner";
-
 import { apiKeysConfig } from "./common/config/api-keys.config";
 import { environmentConfig } from "./common/config/environment.config";
 import { PinoLogger } from "./common/logger/pino.logger";
@@ -10,7 +8,9 @@ import { closeDatabase, initDatabase } from "./database/init.database";
 import { registerExternalDataSources } from "./games/services/external-data-sources.service";
 import { HltbClient } from "./hltb/hltb.provider";
 import { IgdbClient } from "./igdb/igdb.provider";
+import { type StoppableScheduler } from "./jobs/jobs.interface";
 import * as jobsService from "./jobs/jobs.service";
+import { startNightlyExternalDataScheduler } from "./jobs/nightly-external-data.scheduler";
 import { startRewindFreezeScheduler } from "./jobs/rewind-freeze.scheduler";
 import { MetacriticClient } from "./metacritic/metacritic.provider";
 import { createApp } from "./server";
@@ -72,10 +72,22 @@ async function closeDatabaseAndExit() {
 	}
 }
 
-function stopOnTerminationSignals(scheduler: Cron, server: Server) {
+function startSchedulers(): StoppableScheduler[] {
+	return [
+		startRewindFreezeScheduler(),
+		...(environmentConfig.NIGHTLY_EXTERNAL_DATA_ENABLED
+			? [startNightlyExternalDataScheduler()]
+			: [])
+	];
+}
+
+function stopOnTerminationSignals(
+	schedulers: StoppableScheduler[],
+	server: Server
+) {
 	const shutdown = (signal: string) => {
 		logger.info("shutdown", "stopping", { signal });
-		scheduler.stop();
+		for (const scheduler of schedulers) scheduler.stop();
 		server.close(() => void closeDatabaseAndExit());
 	};
 	process.once("SIGTERM", () => shutdown("SIGTERM"));
@@ -88,13 +100,13 @@ async function bootstrap() {
 	warnIfRawgDisabled();
 	warnIfIgdbDisabled();
 	registerScrapingProviders();
-	const rewindFreezeScheduler = startRewindFreezeScheduler();
+	const schedulers = startSchedulers();
 
 	const port = environmentConfig.PORT;
 	const server = createApp().listen(port, () =>
 		logger.info("startup", "listening", { port })
 	);
-	stopOnTerminationSignals(rewindFreezeScheduler, server);
+	stopOnTerminationSignals(schedulers, server);
 }
 
 bootstrap().catch((error: unknown) => {
