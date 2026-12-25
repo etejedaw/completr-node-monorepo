@@ -135,7 +135,7 @@ const PRIVACY_SECTION_CONFIG: PrivacySectionGroup<PrivacySectionConfig>[] = [
 				key: "tagVisibility",
 				route: "/tags",
 				description:
-					"Who sees the favorite tags on your profile, the games you tag in your activity and the top tags in your Rewind. Tags on your games still count anonymously toward community tags."
+					"Who sees the favorite tags on your profile with their games and descriptions, the games you tag in your activity and the top tags in your Rewind. Tags on your games still count anonymously toward community tags."
 			}
 		]
 	},
