@@ -1,4 +1,4 @@
-<div class="relative max-w-md">
+<div class="relative">
 	<label [for]="inputId" class="sr-only">Add a tag</label>
 	<div class="relative">
 		<span
@@ -11,14 +11,14 @@
 			size="sm"
 			type="text"
 			role="combobox"
-			class="!pl-9"
+			class="!h-9 tap:!h-[44px] !pl-9 !text-sm"
 			autocomplete="off"
 			autocapitalize="off"
 			spellcheck="false"
 			enterkeyhint="done"
 			aria-autocomplete="list"
-			placeholder="Add a tag…"
 			[id]="inputId"
+			[placeholder]="disabled() ? 'Tag limit reached' : 'Add a tag…'"
 			[disabled]="disabled()"
 			[value]="query()"
 			[attr.aria-expanded]="listOpen()"
@@ -44,7 +44,8 @@
 	</p>
 	} @if (listOpen()) {
 	<div
-		class="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-card border border-line-hover bg-sidebar py-1 shadow-popover"
+		#suggestionsPanel
+		class="absolute left-0 right-0 top-full z-30 mt-1 max-md:scroll-mb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+0.5rem)] max-h-72 overflow-y-auto overscroll-contain rounded-card border border-line-hover bg-sidebar py-1 shadow-popover"
 		(mousedown)="$event.preventDefault()"
 	>
 		<div role="listbox" aria-label="Tag suggestions" [id]="listboxId">

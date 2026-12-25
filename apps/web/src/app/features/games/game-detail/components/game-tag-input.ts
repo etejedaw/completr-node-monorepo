@@ -1,13 +1,16 @@
 import {
+	afterRenderEffect,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
 	DestroyRef,
+	type ElementRef,
 	inject,
 	input,
 	linkedSignal,
 	output,
-	signal
+	signal,
+	viewChild
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
@@ -67,6 +70,8 @@ export class GameTagInput {
 
 	private readonly moodTagsService = inject(MoodTagsService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly suggestionsPanel =
+		viewChild<ElementRef<HTMLElement>>("suggestionsPanel");
 	private readonly searches = new Subject<string>();
 	private popularRequested = false;
 	private myTagsRequested = false;
@@ -132,7 +137,7 @@ export class GameTagInput {
 		computation: () => 0
 	});
 
-	protected readonly listOpen = computed(
+	readonly listOpen = computed(
 		() => this.open() && !this.disabled() && this.suggestions().length > 0
 	);
 
@@ -141,6 +146,12 @@ export class GameTagInput {
 	);
 
 	constructor() {
+		afterRenderEffect(() => {
+			this.suggestions();
+			this.suggestionsPanel()?.nativeElement.scrollIntoView({
+				block: "nearest"
+			});
+		});
 		this.searches
 			.pipe(
 				debounceTime(TAG_SEARCH_DEBOUNCE_MS),
