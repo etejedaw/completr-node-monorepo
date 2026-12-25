@@ -10,15 +10,18 @@ type LogLevel = "debug" | "info" | "warn" | "error";
 
 export function recordingLogger() {
 	const entries: string[] = [];
-	const record = (level: LogLevel) => (_operation: string, result: string) =>
-		void entries.push(`${level}: ${result}`);
+	const externalIdsEntries: string[] = [];
+	const record = (level: LogLevel) => (operation: string, result: string) =>
+		void (operation === "external ids" ? externalIdsEntries : entries).push(
+			`${level}: ${result}`
+		);
 	const logger: Logger = {
 		debug: record("debug"),
 		info: record("info"),
 		warn: record("warn"),
 		error: record("error")
 	};
-	return { logger, entries };
+	return { logger, entries, externalIdsEntries };
 }
 
 export function runOutcome(
@@ -49,9 +52,11 @@ export function nightlyFakes(
 ) {
 	const limits: number[] = [];
 	const waits: number[] = [];
-	const { logger, entries } = recordingLogger();
+	const { logger, entries, externalIdsEntries } = recordingLogger();
 	const pending = [...runs];
 	const dependencies: NightlyExternalDataDependencies = {
+		startExternalIdsRun: () =>
+			Promise.resolve(startedRun(Promise.resolve(runOutcome()))),
 		startRun(limit) {
 			limits.push(limit);
 			const next = pending.shift();
@@ -68,5 +73,5 @@ export function nightlyFakes(
 		},
 		logger
 	};
-	return { dependencies, limits, waits, entries };
+	return { dependencies, limits, waits, entries, externalIdsEntries };
 }

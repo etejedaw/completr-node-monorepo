@@ -1,3 +1,5 @@
+import { type ExternalIdLookupSource } from "../games/games.constants";
+
 export const REWIND_FREEZE_SCHEDULE = "*/10 * * * *";
 export const REWIND_FREEZE_SCHEDULER_NAME = "rewind-freeze";
 
@@ -16,6 +18,7 @@ export const NIGHTLY_EXTERNAL_DATA_RETRY_DELAYS_MS = [
 export const JOB_TYPES = {
 	populateRawg: "populate_rawg",
 	populateExternalData: "populate_external_data",
+	completeExternalIds: "complete_external_ids",
 	calculateRatings: "calculate_ratings",
 	calculateDurations: "calculate_durations",
 	recomputePopularity: "recompute_popularity",
@@ -63,3 +66,11 @@ export const TALLY_KEY_BY_STATUS = {
 	failed: "failed"
 } as const;
 export const COMMUNITY_AGGREGATION_BATCH_SIZE = 500;
+
+export const EXTERNAL_ID_SOURCE_LABELS: Record<ExternalIdLookupSource, string> =
+	{
+		hltb: "HLTB",
+		opencritic: "OpenCritic",
+		steam: "Steam",
+		metacritic: "Metacritic"
+	};

@@ -47,11 +47,14 @@ export interface ExternalDataPauseNotice {
 	reason: string;
 }
 
-export interface ExternalDataRunOutcome {
+export interface JobRunOutcome {
 	status: "completed" | "failed" | "cancelled";
+	summary: string;
+}
+
+export interface ExternalDataRunOutcome extends JobRunOutcome {
 	attemptedGames: number;
 	isRetryable: boolean;
-	summary: string;
 }
 
 export interface StoppableScheduler {
@@ -59,6 +62,7 @@ export interface StoppableScheduler {
 }
 
 export interface NightlyExternalDataDependencies {
+	startExternalIdsRun(): Promise<StartedJob<JobRunOutcome>>;
 	startRun(limit: number): Promise<StartedJob<ExternalDataRunOutcome>>;
 	sleep(milliseconds: number, signal: AbortSignal): Promise<void>;
 	logger: Logger;

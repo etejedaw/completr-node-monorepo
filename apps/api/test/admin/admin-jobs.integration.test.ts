@@ -43,6 +43,7 @@ const LOCAL_JOB_ENDPOINTS = [
 const ALL_JOB_PATHS = [
 	"populate-rawg",
 	"populate-external-data",
+	"complete-external-ids",
 	...LOCAL_JOB_ENDPOINTS.map(endpoint => endpoint.path)
 ];
 

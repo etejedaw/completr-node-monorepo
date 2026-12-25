@@ -38,6 +38,12 @@ router.post(
 );
 
 router.post(
+	"/admin/jobs/complete-external-ids",
+	[hiddenRouteMiddleware(), rateLimiterMiddleware(userLimiter)],
+	jobsController.postCompleteExternalIds
+);
+
+router.post(
 	"/admin/jobs/calculate-ratings",
 	[hiddenRouteMiddleware(), rateLimiterMiddleware(userLimiter)],
 	jobsController.postCalculateRatings

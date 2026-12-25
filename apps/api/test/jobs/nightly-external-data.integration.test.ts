@@ -35,7 +35,7 @@ import {
 import { useTestDatabase } from "../helpers/database.helper";
 import { eventually } from "../helpers/eventually.helper";
 import { createScoreSource } from "../helpers/factories.helper";
-import { recordingLogger } from "./nightly-external-data.helper";
+import { recordingLogger, startedRun } from "./nightly-external-data.helper";
 
 const TITLES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"];
 
@@ -87,6 +87,7 @@ function realRunDependencies(onSleep: () => void = () => undefined) {
 	const waits: number[] = [];
 	const { logger, entries } = recordingLogger();
 	const dependencies: NightlyExternalDataDependencies = {
+		startExternalIdsRun: () => Promise.resolve(startedRun(null)),
 		startRun: limit => jobsService.startPopulateExternalData(limit),
 		sleep(milliseconds) {
 			waits.push(milliseconds);

@@ -39,6 +39,10 @@ export const postPopulateExternalData = startJobHandler(request => {
 	return jobsService.startPopulateExternalData(limit);
 });
 
+export const postCompleteExternalIds = startJobHandler(() =>
+	jobsService.startCompleteExternalIds()
+);
+
 export const postCalculateRatings = startJobHandler(() =>
 	jobsService.startCalculateRatings()
 );

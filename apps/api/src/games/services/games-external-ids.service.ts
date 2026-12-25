@@ -27,16 +27,25 @@ import { toExternalIdCandidates } from "../utils/to-external-id-candidates.util"
 import { getExternalIdResolver } from "./external-data-sources.service";
 import { findActiveGamesForExternalData } from "./games-search.service";
 
-export async function completeExternalIds({
-	limit,
-	isCancelled,
-	onProgress
-}: CompleteExternalIdsOptions): Promise<ExternalIdsReport> {
+export function assertExternalIdResolverAvailable() {
+	requireExternalIdResolver();
+}
+
+function requireExternalIdResolver() {
 	const resolver = getExternalIdResolver();
 	if (!resolver)
 		throw gamesServiceError.externalDataSourceUnavailableError([
 			EXTERNAL_ID_RESOLVER_NAME
 		]);
+	return resolver;
+}
+
+export async function completeExternalIds({
+	limit,
+	isCancelled,
+	onProgress
+}: CompleteExternalIdsOptions): Promise<ExternalIdsReport> {
+	const resolver = requireExternalIdResolver();
 
 	const candidates = await findGamesMissingExternalIds();
 	const report = emptyReport(candidates.length);

@@ -48,6 +48,7 @@ function registerScrapingProviders() {
 		metacritic: MetacriticClient.create(),
 		hltb: HltbClient.create(),
 		hltbIdResolver: WikidataClient.create(),
+		externalIdResolver: WikidataClient.create(),
 		igdb: createIgdbSourceIfEnabled()
 	});
 }

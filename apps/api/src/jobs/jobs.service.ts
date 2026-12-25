@@ -40,10 +40,12 @@ import {
 	type ExternalDataJobReport,
 	type ExternalDataPauseNotice,
 	type ExternalDataRunOutcome,
+	type JobRunOutcome,
 	type StartedJob
 } from "./jobs.interface";
 import { createExternalDataReport } from "./utils/create-external-data-report.util";
 import { describeExternalDataReport } from "./utils/describe-external-data-report.util";
+import { describeExternalIdsReport } from "./utils/describe-external-ids-report.util";
 import { describeRewindFreezeReport } from "./utils/describe-rewind-freeze-report.util";
 import { tallyExternalDataResults } from "./utils/tally-external-data-results.util";
 
@@ -365,6 +367,40 @@ async function runPopulateExternalData(
 			isRetryable: isTemporaryDatabaseFailure(error),
 			attemptedGames: report.processed + gamesInProgress
 		});
+	}
+}
+
+export async function startCompleteExternalIds() {
+	gamesService.assertExternalIdResolverAvailable();
+
+	return startJob(JOB_TYPES.completeExternalIds, runCompleteExternalIds);
+}
+
+async function runCompleteExternalIds(jobId: string): Promise<JobRunOutcome> {
+	let progress = "";
+
+	try {
+		const report = await gamesService.completeExternalIds({
+			isCancelled: () => isCancelled(jobId),
+			onProgress: async partialReport => {
+				progress = describeExternalIdsReport(partialReport);
+				await reportRunningProgress(jobId, progress);
+			}
+		});
+		const summary = `${report.cancelled ? "Cancelled. " : ""}${describeExternalIdsReport(report)}`;
+		const settled = await settleRunningJob(jobId, "completed", summary);
+		return { status: settled ? "completed" : "cancelled", summary };
+	} catch (error) {
+		const reason = describeFailure(error);
+		logger.warn(JOB_TYPES.completeExternalIds, "stopped", {
+			jobId,
+			reason
+		});
+		const summary = [progress, `Stopped: ${reason}`]
+			.filter(Boolean)
+			.join(". ");
+		const settled = await settleRunningJob(jobId, "failed", summary);
+		return { status: settled ? "failed" : "cancelled", summary };
 	}
 }
 

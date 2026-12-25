@@ -204,6 +204,99 @@ void describe("runNightlyExternalData", () => {
 	});
 });
 
+void describe("runNightlyExternalData — external ids first", () => {
+	void it("waits for the ids before filling scores and durations", async () => {
+		const fakes = nightlyFakes([runOutcome()]);
+		let finishIds: () => void = () => undefined;
+		fakes.dependencies.startExternalIdsRun = () =>
+			Promise.resolve(
+				startedRun(
+					new Promise(resolve => {
+						finishIds = () => resolve(runOutcome());
+					})
+				)
+			);
+
+		const night = runNight(fakes);
+		await flushPromises();
+		assert.deepEqual(fakes.limits, []);
+		finishIds();
+		await night;
+
+		assert.deepEqual(fakes.limits, [200]);
+		assert.deepEqual(fakes.externalIdsEntries, [
+			"info: started",
+			"info: completed"
+		]);
+	});
+
+	for (const { label, start, lastEntry } of [
+		{
+			label: "cannot start",
+			start: () => Promise.reject(new Error("database went away")),
+			lastEntry: "error: failed"
+		},
+		{
+			label: "breaks midway",
+			start: () =>
+				Promise.resolve(
+					startedRun(Promise.reject(new Error("broken")))
+				),
+			lastEntry: "error: failed"
+		},
+		{
+			label: "ends as failed",
+			start: () =>
+				Promise.resolve(
+					startedRun(
+						Promise.resolve(runOutcome({ status: "failed" }))
+					)
+				),
+			lastEntry: "warn: failed"
+		},
+		{
+			label: "is already active",
+			start: () => Promise.resolve(startedRun(null)),
+			lastEntry: "warn: skipped: another run is active"
+		}
+	]) {
+		void it(`still fills scores and durations when the ids job ${label}`, async () => {
+			const fakes = nightlyFakes([runOutcome()]);
+			fakes.dependencies.startExternalIdsRun = start;
+
+			await runNight(fakes);
+
+			assert.deepEqual(fakes.limits, [200]);
+			assert.equal(fakes.externalIdsEntries.at(-1), lastEntry);
+		});
+	}
+
+	void it("looks for the ids only once even when the scores run is retried", async () => {
+		const fakes = nightlyFakes([temporaryFailure(), runOutcome()]);
+
+		await runNight(fakes);
+
+		assert.equal(fakes.limits.length, 2);
+		assert.deepEqual(fakes.externalIdsEntries, [
+			"info: started",
+			"info: completed"
+		]);
+	});
+
+	void it("starts nothing else when the shutdown arrives during the ids job", async () => {
+		const shutdown = new AbortController();
+		const fakes = nightlyFakes([runOutcome()]);
+		fakes.dependencies.startExternalIdsRun = () => {
+			shutdown.abort();
+			return Promise.resolve(startedRun(Promise.resolve(runOutcome())));
+		};
+
+		await runNightlyExternalData(shutdown.signal, fakes.dependencies);
+
+		assert.deepEqual(fakes.limits, []);
+	});
+});
+
 void describe("startNightlyExternalDataScheduler", () => {
 	afterEach(() => {
 		mock.timers.reset();
