@@ -8,6 +8,7 @@ import {
 	type ExternalDataRefreshTimer,
 	type ExternalDataRequestPacer,
 	type ExternalDataSources,
+	type ExternalIdResolver,
 	type HltbIdResolver,
 	type HltbSource,
 	type IgdbSource,
@@ -35,6 +36,10 @@ export function getHltbSource(): HltbSource | null {
 
 export function getHltbIdResolver(): HltbIdResolver | null {
 	return registeredSources.hltbIdResolver ?? null;
+}
+
+export function getExternalIdResolver(): ExternalIdResolver | null {
+	return registeredSources.externalIdResolver ?? null;
 }
 
 export function getIgdbSource(): IgdbSource | null {

@@ -77,6 +77,7 @@ export {
 	refreshExternalDataForGame,
 	refreshGameExternalData
 } from "./services/games-external-data.service";
+export { completeExternalIds } from "./services/games-external-ids.service";
 export {
 	assignFranchiseToGames,
 	clearFranchiseFromGames,
