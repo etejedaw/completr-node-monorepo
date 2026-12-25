@@ -1,6 +1,10 @@
 import { type CommunityTag } from "../../../../core/services/mood-tags.model";
 import { tagCode } from "../../../../shared/utils/tag-code";
-import { buildGameTagChips } from "./game-tag-chips";
+import {
+	buildGameTagChips,
+	foldGameTagChips,
+	mineFirst
+} from "./game-tag-chips";
 
 function communityTag(
 	tag: string,
@@ -71,5 +75,50 @@ describe("buildGameTagChips", () => {
 		expect(buildGameTagChips(stale, [], new Set(["odd"]))).toEqual([
 			{ tag: "odd", code: "odd", players: 0, mine: false }
 		]);
+	});
+});
+
+describe("mineFirst", () => {
+	it("moves my tags to the front and keeps the server order inside each half", () => {
+		const tags = [
+			communityTag("relaxing", 4),
+			communityTag("cozy", 3, true),
+			communityTag("short", 2),
+			communityTag("podcast", 1, true)
+		];
+
+		expect(mineFirst(tags).map(item => item.tag)).toEqual([
+			"cozy",
+			"podcast",
+			"relaxing",
+			"short"
+		]);
+	});
+});
+
+describe("foldGameTagChips", () => {
+	const chips = buildGameTagChips(
+		[
+			communityTag("one", 5),
+			communityTag("two", 4),
+			communityTag("three", 3),
+			communityTag("four", 2)
+		],
+		mine("four"),
+		new Set()
+	);
+	const folded = (shown: number, touched: string[] = []) =>
+		foldGameTagChips(chips, shown, new Set(touched)).map(chip => chip.tag);
+
+	it("keeps the first tags and mine wherever they are", () => {
+		expect(folded(1)).toEqual(["one", "four"]);
+	});
+
+	it("keeps a tag I touched in this visit even without my vote", () => {
+		expect(folded(1, ["three"])).toEqual(["one", "three", "four"]);
+	});
+
+	it("hides nothing when every tag fits", () => {
+		expect(folded(4)).toEqual(["one", "two", "three", "four"]);
 	});
 });

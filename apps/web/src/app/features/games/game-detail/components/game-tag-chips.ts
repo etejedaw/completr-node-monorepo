@@ -2,6 +2,21 @@ import { type CommunityTag } from "../../../../core/services/mood-tags.model";
 import { type CodedTag } from "../../../../shared/utils/tag-code.model";
 import { type GameTagChip } from "./game-tags.model";
 
+export function mineFirst(tags: readonly CommunityTag[]) {
+	return [...tags.filter(tag => tag.mine), ...tags.filter(tag => !tag.mine)];
+}
+
+export function foldGameTagChips(
+	chips: readonly GameTagChip[],
+	shown: number,
+	touchedCodes: ReadonlySet<string>
+) {
+	return chips.filter(
+		(chip, index) =>
+			index < shown || chip.mine || touchedCodes.has(chip.code)
+	);
+}
+
 export function buildGameTagChips(
 	community: readonly CommunityTag[],
 	mine: readonly CodedTag[],
