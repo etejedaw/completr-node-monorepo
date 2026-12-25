@@ -140,10 +140,7 @@ export class ListDetail implements OnInit {
 	protected readonly progressSummary = computed(() => {
 		const progress = this.list()?.progress;
 		if (!progress || progress.total === 0) return null;
-		return {
-			...progress,
-			complete: progress.completed >= progress.total
-		};
+		return progress;
 	});
 
 	private listId = "";
