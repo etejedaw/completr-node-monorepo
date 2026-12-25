@@ -24,6 +24,7 @@ import * as moodTagsServiceError from "./errors/mood-tags.service-error";
 import { MoodTagMeta } from "./mood-tag-meta.model";
 import {
 	COMMUNITY_TAG_MIN_PLAYERS,
+	FAVORITE_TAG_PREVIEW_GAMES,
 	FREE_TAG_LIMIT,
 	GAME_COMMUNITY_TAGS_LIMIT,
 	MAX_FAVORITE_TAGS,
@@ -44,6 +45,7 @@ import {
 	type ReplacedGameTags,
 	type TagDetails,
 	type TaggedGameIdRow,
+	type TaggedGamePreviewRow,
 	type TaggedGamesPage,
 	type TaggedGamesSlice,
 	type TagIdentity,
@@ -323,6 +325,8 @@ export async function findTagsByUser(userId: string) {
 	);
 }
 
+const TAGGED_GAMES_ORDER = '"game"."title" ASC, "game"."id" ASC';
+
 export function gameVisibleToVisitorsSql(
 	ownerIdSql: string,
 	gameIdSql: string
@@ -332,18 +336,25 @@ export function gameVisibleToVisitorsSql(
 	return `(${inLibrary(true)} OR NOT ${inLibrary(false)})`;
 }
 
+function taggedGamesFromSql(codeCondition: string, publicOnly: boolean) {
+	const onlyPublic = publicOnly
+		? `AND ${gameVisibleToVisitorsSql('"vote"."userId"', '"vote"."gameId"')}`
+		: "";
+	return `FROM "UserGameTags" AS "vote"
+		JOIN "Games" AS "game" ON "game"."id" = "vote"."gameId"
+		WHERE "vote"."userId" = :userId AND ${codeCondition} ${onlyPublic}`;
+}
+
 async function findTaggedGames(
 	userId: string,
 	code: string,
 	page: TagGamesQuery,
 	publicOnly: boolean
 ): Promise<TaggedGamesSlice> {
-	const onlyPublic = publicOnly
-		? `AND ${gameVisibleToVisitorsSql('"vote"."userId"', '"vote"."gameId"')}`
-		: "";
-	const taggedGamesFrom = `FROM "UserGameTags" AS "vote"
-		JOIN "Games" AS "game" ON "game"."id" = "vote"."gameId"
-		WHERE "vote"."userId" = :userId AND "vote"."code" = :code ${onlyPublic}`;
+	const taggedGamesFrom = taggedGamesFromSql(
+		'"vote"."code" = :code',
+		publicOnly
+	);
 	const replacements = {
 		userId,
 		code,
@@ -357,20 +368,23 @@ async function findTaggedGames(
 		),
 		sequelize.query<TaggedGameIdRow>(
 			`SELECT "vote"."gameId" ${taggedGamesFrom}
-			ORDER BY "game"."title" ASC, "game"."id" ASC
+			ORDER BY ${TAGGED_GAMES_ORDER}
 			LIMIT :limit OFFSET :offset`,
 			{ replacements, type: QueryTypes.SELECT }
 		)
 	]);
 
-	const games = await gamesService.findGamesWithRatioByIds(
-		rows.map(row => row.gameId)
-	);
-	const gameById = new Map(games.map(game => [game.id, game]));
+	const gameById = await findGamesById(rows);
 	return {
 		total: totalRows[0]?.total ?? 0,
 		games: rows.flatMap(row => gameById.get(row.gameId) ?? [])
 	};
+}
+
+async function findGamesById(rows: readonly TaggedGameIdRow[]) {
+	const gameIds = new Set(rows.map(row => row.gameId));
+	const games = await gamesService.findGamesWithRatioByIds([...gameIds]);
+	return new Map(games.map(game => [game.id, game]));
 }
 
 export async function findGamesByOwnTag(
@@ -737,14 +751,61 @@ export async function replaceFavoriteTags(
 	});
 }
 
-export async function findFavoriteTagsByUser(userId: string) {
-	return MoodTagMeta.findAll({
+async function findTaggedGamePreviews(
+	userId: string,
+	codes: readonly string[],
+	publicOnly: boolean
+) {
+	return sequelize.query<TaggedGamePreviewRow>(
+		`SELECT "code", "gameId", "total"
+		FROM (
+			SELECT "vote"."code", "vote"."gameId",
+				COUNT(*) OVER (PARTITION BY "vote"."code")::int AS "total",
+				ROW_NUMBER() OVER (
+					PARTITION BY "vote"."code" ORDER BY ${TAGGED_GAMES_ORDER}
+				) AS "position"
+			${taggedGamesFromSql('"vote"."code" IN (:codes)', publicOnly)}
+		) AS "ranked"
+		WHERE "position" <= :limit
+		ORDER BY "code", "position"`,
+		{
+			replacements: {
+				userId,
+				codes: [...codes],
+				limit: FAVORITE_TAG_PREVIEW_GAMES
+			},
+			type: QueryTypes.SELECT
+		}
+	);
+}
+
+export async function findFavoriteTagsByUser(
+	userId: string,
+	publicOnly: boolean
+): Promise<FavoriteTaggedGamesPage[]> {
+	const favorites = await MoodTagMeta.findAll({
 		where: { userId, favoriteOrder: { [Op.ne]: null } },
 		attributes: ["tag", "code", "description", "icon", "color"],
 		order: [
 			["favoriteOrder", "ASC"],
 			["id", "ASC"]
 		]
+	});
+	if (favorites.length === 0) return [];
+
+	const previews = await findTaggedGamePreviews(
+		userId,
+		favorites.map(favorite => favorite.code),
+		publicOnly
+	);
+	const gameById = await findGamesById(previews);
+	return favorites.map(favorite => {
+		const rows = previews.filter(row => row.code === favorite.code);
+		return {
+			favorite,
+			total: rows[0]?.total ?? 0,
+			games: rows.flatMap(row => gameById.get(row.gameId) ?? [])
+		};
 	});
 }
 

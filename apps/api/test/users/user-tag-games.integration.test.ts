@@ -414,8 +414,8 @@ void describe("GET /users/:username/tags/:code/games", () => {
 	});
 });
 
-void describe("Tag descriptions outside the page of their owner", () => {
-	void it("never reach the community endpoints or the favorites list", async () => {
+void describe("Tag descriptions outside the profile of their owner", () => {
+	void it("never reach the community endpoints", async () => {
 		const [owner, second] = await Promise.all([
 			createUserWithSession(),
 			createUser()
@@ -428,7 +428,6 @@ void describe("Tag descriptions outside the page of their owner", () => {
 			"/tags/popular?limit=50",
 			`/tags/search?search=${code}`,
 			`/games/${game!.id}/tags`,
-			`/users/${owner.user.username}/tags`,
 			`/users/${owner.user.username}`
 		];
 

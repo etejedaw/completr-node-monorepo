@@ -78,6 +78,10 @@ export interface TaggedGamesSlice {
 	games: Game[];
 }
 
+export interface TaggedGamePreviewRow extends TaggedGameIdRow, TotalRow {
+	code: string;
+}
+
 export interface OwnTaggedGamesPage extends TagIdentity, TaggedGamesSlice {}
 
 export interface FavoriteTaggedGamesPage extends TaggedGamesSlice {

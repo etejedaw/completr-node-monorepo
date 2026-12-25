@@ -14,7 +14,6 @@ import { type UpdateTagDto } from "./dtos/update-tag.dto";
 import {
 	communityTagSerializer,
 	favoriteTaggedGamesPageSerializer,
-	favoriteTagSerializer,
 	gameCommunityTagSerializer,
 	ownTaggedGamesPageSerializer,
 	taggedGamesPageSerializer,
@@ -166,12 +165,16 @@ export async function getUserFavoriteTags(
 	response: Response
 ) {
 	const owner = request.locals.profileOwner as User;
+	const viewer = request.locals.user as RequestUser | undefined;
 
-	const favorites = await moodTagsService.findFavoriteTagsByUser(owner.id);
+	const favorites = await moodTagsService.findFavoriteTagsByUser(
+		owner.id,
+		viewer?.id !== owner.id
+	);
 
-	return response
-		.status(200)
-		.json({ data: { tags: favorites.map(favoriteTagSerializer) } });
+	return response.status(200).json({
+		data: { tags: favorites.map(favoriteTaggedGamesPageSerializer) }
+	});
 }
 
 export async function getUserFavoriteTagGames(

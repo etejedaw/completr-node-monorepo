@@ -3,13 +3,20 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
+import { FAVORITE_TAG_PREVIEW_GAMES } from "../../src/mood-tags/mood-tags.constants";
 import { toTagCode } from "../../src/mood-tags/utils/to-tag-code.util";
 import { UserFollower } from "../../src/user-followers/user-follower.model";
 import { User } from "../../src/users/user.model";
 import { api } from "../helpers/app.helper";
 import { type Account, createUserWithSession } from "../helpers/auth.helper";
 import { useTestDatabase } from "../helpers/database.helper";
-import { createUser } from "../helpers/factories.helper";
+import {
+	createBacklog,
+	createGame,
+	createGameTags,
+	createPlatform,
+	createUser
+} from "../helpers/factories.helper";
 
 useTestDatabase();
 
@@ -58,7 +65,7 @@ async function seedFavorites(owner: Account) {
 }
 
 void describe("GET /users/:username/tags", () => {
-	void it("returns the favorite tags in order without their private description or anything that identifies the owner", async () => {
+	void it("returns the favorite tags in order with their description, total and games, and nothing that identifies the owner", async () => {
 		const owner = await createUserWithSession();
 		const { first, second } = await seedFavorites(owner);
 
@@ -72,21 +79,23 @@ void describe("GET /users/:username/tags", () => {
 						tag: first,
 						code: toTagCode(first),
 						icon: null,
-						color: null
+						color: null,
+						description: null,
+						total: 0,
+						games: []
 					},
 					{
 						tag: second,
 						code: toTagCode(second),
 						icon: null,
-						color: null
+						color: null,
+						description: "Rainy afternoons",
+						total: 0,
+						games: []
 					}
 				]
 			}
 		});
-		assert.equal(
-			JSON.stringify(response.body).includes("Rainy afternoons"),
-			false
-		);
 		assert.equal(
 			JSON.stringify(response.body).includes(owner.user.id),
 			false
@@ -110,14 +119,97 @@ void describe("GET /users/:username/tags", () => {
 		const response = await api().get(tagsPath(owner.user.username));
 
 		assert.equal(response.status, 200);
-		assert.deepEqual(response.body.data.tags, [
-			{ tag: second, code: toTagCode(second), icon: null, color: null },
-			{
-				tag: first,
-				code: toTagCode(first),
-				icon: "emoji_events",
-				color: "purple"
-			}
+		assert.deepEqual(
+			response.body.data.tags.map(
+				({ tag, icon, color }: Record<string, unknown>) => ({
+					tag,
+					icon,
+					color
+				})
+			),
+			[
+				{ tag: second, icon: null, color: null },
+				{ tag: first, icon: "emoji_events", color: "purple" }
+			]
+		);
+	});
+
+	void it("previews the first games of each favorite by title with the full total, only from that owner", async () => {
+		const owner = await createUserWithSession();
+		const other = await createUser();
+		const { first, second, plain } = await seedFavorites(owner);
+		const games = await Promise.all(
+			Array.from({ length: FAVORITE_TAG_PREVIEW_GAMES + 2 }, (_, index) =>
+				createGame({
+					title: `Game ${String(index).padStart(2, "0")}`
+				})
+			)
+		);
+		for (const game of games)
+			await createGameTags(owner.user.id, game.id, [first]);
+		await createGameTags(owner.user.id, games[3]!.id, [second, plain]);
+		await createGameTags(other.id, games[4]!.id, [second]);
+
+		const response = await api().get(tagsPath(owner.user.username));
+
+		const [many, one] = response.body.data.tags;
+		assert.equal(response.body.data.tags.length, 2);
+		assert.equal(many.total, games.length);
+		assert.deepEqual(
+			many.games.map((game: { title: string }) => game.title),
+			games.slice(0, FAVORITE_TAG_PREVIEW_GAMES).map(game => game.title)
+		);
+		assert.equal(one.total, 1);
+		assert.equal(one.games[0].id, games[3]!.id);
+	});
+
+	void it("leaves the games that are only private out of the preview and the total for everyone but the owner", async () => {
+		const owner = await createUserWithSession();
+		const friend = await createUserWithSession();
+		await makeMutual(owner, friend);
+		const { first, second } = await seedFavorites(owner);
+		const platform = await createPlatform();
+		const [open, hidden] = await Promise.all([
+			createGame({ title: "Open" }),
+			createGame({ title: "Hidden" })
+		]);
+		await createBacklog(owner.user.id, open.id, platform.id);
+		const hiddenRun = await createBacklog(
+			owner.user.id,
+			hidden.id,
+			platform.id
+		);
+		await hiddenRun.update({ isPublic: false });
+		await createGameTags(owner.user.id, open.id, [first]);
+		await createGameTags(owner.user.id, hidden.id, [first, second]);
+		const summary = (response: {
+			body: {
+				data: { tags: { total: number; games: { title: string }[] }[] };
+			};
+		}) =>
+			response.body.data.tags.map(({ total, games }) => ({
+				total,
+				titles: games.map(game => game.title)
+			}));
+
+		const [anonymous, asFriend, asOwner] = await Promise.all([
+			api().get(tagsPath(owner.user.username)),
+			api()
+				.get(tagsPath(owner.user.username))
+				.set("Authorization", friend.authorization),
+			api()
+				.get(tagsPath(owner.user.username))
+				.set("Authorization", owner.authorization)
+		]);
+
+		for (const response of [anonymous, asFriend])
+			assert.deepEqual(summary(response), [
+				{ total: 1, titles: ["Open"] },
+				{ total: 0, titles: [] }
+			]);
+		assert.deepEqual(summary(asOwner), [
+			{ total: 2, titles: ["Hidden", "Open"] },
+			{ total: 1, titles: ["Hidden"] }
 		]);
 	});
 

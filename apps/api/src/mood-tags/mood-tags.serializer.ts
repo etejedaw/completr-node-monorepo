@@ -76,7 +76,7 @@ export function ownTaggedGamesPageSerializer(page: OwnTaggedGamesPage) {
 	};
 }
 
-export function favoriteTagSerializer(meta: MoodTagMeta) {
+function favoriteTagSerializer(meta: MoodTagMeta) {
 	return {
 		tag: meta.tag,
 		code: meta.code,
