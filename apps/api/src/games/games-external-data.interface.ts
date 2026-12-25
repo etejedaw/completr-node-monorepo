@@ -1,7 +1,10 @@
 import { type Logger } from "../common/logger/logger.interface";
 import { type ExternalDataAttemptStatus } from "../external-data-attempts/external-data-attempt.model";
 import { type IgdbGame, type IgdbSearchOptions } from "../igdb/igdb.interface";
-import { type ExternalDataSource } from "./games.constants";
+import {
+	type ExternalDataSource,
+	type ExternalIdLookupSource
+} from "./games.constants";
 import {
 	type ExternalDataRequestPriority,
 	type ExternalDataStatus
@@ -80,10 +83,67 @@ export interface HltbIdResolver {
 	): Promise<HltbIdCandidate[]>;
 }
 
+export interface ExternalIdCandidate {
+	externalId: string | null;
+	label: string | null;
+	releaseYear: number | null;
+	rawgSlug: string | null;
+}
+
+export interface CatalogedExternalGame {
+	itemId: string;
+	labels: string[];
+	releaseYear: number | null;
+	rawgSlugs: string[];
+	externalIds: Record<ExternalIdLookupSource, string[]>;
+}
+
+export interface ExternalIdResolver {
+	findGamesByRawgSlugs(
+		slugs: readonly string[],
+		options?: ExternalDataRequestOptions
+	): Promise<CatalogedExternalGame[]>;
+	findGamesByTitles(
+		titles: readonly string[],
+		options?: ExternalDataRequestOptions
+	): Promise<CatalogedExternalGame[]>;
+}
+
+export interface ExternalIdAssignment {
+	gameId: string;
+	source: ExternalIdLookupSource;
+	externalId: string;
+}
+
+export interface GameMissingExternalIds {
+	game: ExternalDataGame;
+	missing: ExternalIdLookupSource[];
+}
+
+export interface ExternalIdLookupMatch extends GameMissingExternalIds {
+	externalGames: CatalogedExternalGame[];
+}
+
+export interface ExternalIdsReport {
+	candidates: number;
+	processed: number;
+	added: Record<ExternalIdLookupSource, number>;
+	ambiguous: Record<ExternalIdLookupSource, number>;
+	notFound: number;
+	cancelled: boolean;
+}
+
+export interface CompleteExternalIdsOptions {
+	limit?: number;
+	isCancelled(): boolean | Promise<boolean>;
+	onProgress(report: ExternalIdsReport): void | Promise<void>;
+}
+
 export interface ExternalDataSources {
 	metacritic?: MetacriticSource;
 	hltb?: HltbSource;
 	hltbIdResolver?: HltbIdResolver;
+	externalIdResolver?: ExternalIdResolver;
 	igdb?: IgdbSource;
 }
 

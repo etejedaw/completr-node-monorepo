@@ -11,6 +11,31 @@ export const REQUIRED_EXTERNAL_DATA_SOURCES = [
 	"hltb"
 ] as const satisfies readonly ExternalDataSource[];
 
+export const EXTERNAL_ID_LOOKUP_SOURCES = [
+	"hltb",
+	"opencritic",
+	"steam",
+	"metacritic"
+] as const;
+
+export type ExternalIdLookupSource =
+	(typeof EXTERNAL_ID_LOOKUP_SOURCES)[number];
+
+export const EXTERNAL_ID_LOOKUP_BATCH_SIZE = 200;
+
+export const EXTERNAL_ID_RESOLVER_NAME = "wikidata";
+
+const POSITIVE_INTEGER_ID_PATTERN = /^[1-9]\d*$/;
+// Lowercase words joined by hyphens: "hades", "the-witcher-3-wild-hunt"
+const METACRITIC_SLUG_PATTERN = /^[a-z0-9]+(?:-+[a-z0-9]+)*$/;
+
+export const EXTERNAL_ID_PATTERNS: Record<ExternalIdLookupSource, RegExp> = {
+	hltb: POSITIVE_INTEGER_ID_PATTERN,
+	opencritic: POSITIVE_INTEGER_ID_PATTERN,
+	steam: POSITIVE_INTEGER_ID_PATTERN,
+	metacritic: METACRITIC_SLUG_PATTERN
+};
+
 export const EXTERNAL_DATA_THROTTLE_SUFFIXES = [
 	"_RATE_LIMITED",
 	"_BLOCKED"

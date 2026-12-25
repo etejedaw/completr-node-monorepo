@@ -26,6 +26,14 @@ export type HltbLookup =
 	| { status: "matched"; detail: HltbSourceDetail; isNewMatch: boolean }
 	| { status: "not_found" | "ambiguous" };
 
+export type ExternalIdResolution =
+	| {
+			status: "resolved";
+			externalId: string;
+			matchedBy: "rawg_slug" | "label";
+	  }
+	| { status: "not_found" | "ambiguous" };
+
 export type HltbIdResolution =
 	| { status: "resolved"; hltbId: string; matchedBy: "rawg_slug" | "label" }
 	| { status: "not_found" | "ambiguous" };

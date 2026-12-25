@@ -1,11 +1,12 @@
+import { releaseYearGap } from "./release-year-gap.util";
+
 const MAX_RELEASE_YEAR_GAP = 1;
 
 export function isReleaseYearMismatch(
 	gameReleaseAt: Date | string | null | undefined,
 	detailReleaseYear: number | null
 ) {
-	if (!gameReleaseAt || detailReleaseYear === null) return false;
-	const gameYear = new Date(gameReleaseAt).getUTCFullYear();
-	if (!Number.isFinite(gameYear)) return false;
-	return Math.abs(gameYear - detailReleaseYear) > MAX_RELEASE_YEAR_GAP;
+	return (
+		releaseYearGap(gameReleaseAt, detailReleaseYear) > MAX_RELEASE_YEAR_GAP
+	);
 }
