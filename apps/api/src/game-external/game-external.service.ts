@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Op, type Transaction } from "sequelize";
 
 import { rethrowSequelizeError } from "../common/errors/sequelize-error.mapper";
@@ -152,4 +154,25 @@ export async function createMany(
 			unique: gameExternalServiceError.uniqueConstraintError
 		});
 	}
+}
+
+export async function createMissing(
+	rows: readonly {
+		gameId: string;
+		source: ExternalSource;
+		externalId: string;
+	}[],
+	transaction?: Transaction
+) {
+	if (rows.length === 0) return [];
+	const identifiedRows = rows.map(row => ({ id: randomUUID(), ...row }));
+	await GameExternal.bulkCreate(identifiedRows, {
+		validate: true,
+		ignoreDuplicates: true,
+		transaction
+	});
+	return GameExternal.findAll({
+		where: { id: identifiedRows.map(row => row.id) },
+		transaction
+	});
 }
