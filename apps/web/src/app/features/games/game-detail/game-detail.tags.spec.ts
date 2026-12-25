@@ -140,6 +140,14 @@ describe("GameDetail tags", () => {
 			}))
 		);
 		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe = vi.fn();
+				unobserve = vi.fn();
+				disconnect = vi.fn();
+			}
+		);
+		vi.stubGlobal(
 			"IntersectionObserver",
 			class {
 				constructor(
