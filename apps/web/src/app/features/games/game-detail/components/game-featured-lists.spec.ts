@@ -8,7 +8,7 @@ const list = (overrides: Partial<FeaturedList>): FeaturedList => ({
 	id: "l1",
 	name: "Cozy games",
 	isOfficial: false,
-	completed: false,
+	progress: { completed: 0, total: 5 },
 	owner: { username: "ada" },
 	...overrides
 });
@@ -67,13 +67,33 @@ describe("GameFeaturedLists", () => {
 
 	it("shows the description, the owner and the completion mark when present", () => {
 		const element = render([
-			list({ description: "Relaxing picks", completed: true })
+			list({
+				description: "Relaxing picks",
+				progress: { completed: 4, total: 4 }
+			})
 		]);
 
 		expect(element.textContent).toContain("Relaxing picks");
 		expect(element.textContent).toContain("by @ada");
 		expect(element.textContent).toContain("You completed it");
 	});
+
+	it.each([
+		{ progress: { completed: 1, total: 1 } },
+		{ progress: { completed: 3, total: 3 } },
+		{ progress: { completed: 3, total: 4 } },
+		{ progress: { completed: 0, total: 0 } },
+		{ progress: null },
+		{ progress: undefined }
+	])(
+		"keeps the list without the completion mark for $progress",
+		({ progress }) => {
+			const element = render([list({ progress })]);
+
+			expect(element.textContent).toContain("Cozy games");
+			expect(element.textContent).not.toContain("You completed it");
+		}
+	);
 
 	it("omits the optional parts when they are missing", () => {
 		const element = render([list({ owner: null })]);

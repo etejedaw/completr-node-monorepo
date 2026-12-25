@@ -41,7 +41,7 @@ export interface GameListsMembership {
 		name: string;
 		description?: string;
 		isOfficial: boolean;
-		completed: boolean;
+		progress?: { completed: number; total: number } | null;
 		owner: { username: string } | null;
 	}[];
 	myLists: {

@@ -7,6 +7,7 @@ import {
 import { RouterLink } from "@angular/router";
 
 import { UiBadge } from "../../../../shared/ui";
+import { earnsCompletionMedal } from "../../../../shared/utils/list-completion";
 import { type FeaturedList } from "./game-featured-lists.model";
 
 @Component({
@@ -65,7 +66,7 @@ import { type FeaturedList } from "./game-featured-lists.model";
 										>by &#64;{{ list.owner.username }}</span
 									>
 								}
-								@if (list.completed) {
+								@if (hasCompletionMedal(list)) {
 									<span
 										class="inline-flex items-center gap-0.5 text-success font-semibold"
 									>
@@ -95,4 +96,11 @@ export class GameFeaturedLists {
 			(a, b) => Number(b.isOfficial) - Number(a.isOfficial)
 		)
 	);
+
+	protected hasCompletionMedal({ progress }: FeaturedList): boolean {
+		return (
+			!!progress &&
+			earnsCompletionMedal(progress.completed, progress.total)
+		);
+	}
 }
