@@ -150,13 +150,58 @@ describe("ListCard", () => {
 			expect(element.textContent).toContain("Completed");
 		});
 
-		it("rounds to a whole percent before checking for completion", () => {
-			const element = render({
-				...baseList,
-				progress: { completed: 999, total: 1000 }
-			});
+		it.each([
+			{ completed: 1, total: 1 },
+			{ completed: 3, total: 3 },
+			{ completed: 3, total: 4 },
+			{ completed: 999, total: 1000 }
+		])(
+			"keeps the counter and bar without the medal at $completed of $total",
+			({ completed, total }) => {
+				const element = render({
+					...baseList,
+					progress: { completed, total }
+				});
 
+				expect(element.textContent).not.toContain("Completed");
+				expect(element.textContent).toContain(`${completed}/${total}`);
+				expect(element.querySelector("ui-progress")).not.toBeNull();
+			}
+		);
+
+		it.each([
+			{ completed: 4, total: 4 },
+			{ completed: 5, total: 4 }
+		])(
+			"flags the list as completed at $completed of $total",
+			({ completed, total }) => {
+				const element = render({
+					...baseList,
+					progress: { completed, total }
+				});
+
+				expect(element.textContent).toContain("Completed");
+			}
+		);
+
+		it("removes the medal when a completed list drops to three games", () => {
+			const fixture = TestBed.createComponent(ListCard);
+			const element = fixture.nativeElement as HTMLElement;
+			fixture.componentRef.setInput("list", {
+				...baseList,
+				progress: { completed: 4, total: 4 }
+			});
+			fixture.detectChanges();
 			expect(element.textContent).toContain("Completed");
+
+			fixture.componentRef.setInput("list", {
+				...baseList,
+				progress: { completed: 3, total: 3 }
+			});
+			fixture.detectChanges();
+
+			expect(element.textContent).not.toContain("Completed");
+			expect(element.textContent).toContain("3/3");
 		});
 
 		it("hides progress for an empty list or missing progress", () => {

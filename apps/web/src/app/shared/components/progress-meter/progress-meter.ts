@@ -6,6 +6,7 @@ import {
 } from "@angular/core";
 
 import { UiProgress } from "../../ui";
+import { earnsCompletionMedal } from "../../utils/list-completion";
 
 @Component({
 	selector: "app-progress-meter",
@@ -19,7 +20,7 @@ import { UiProgress } from "../../ui";
 			<span
 				class="flex items-center gap-1.5 font-semibold text-fg tabular-nums"
 			>
-				@if (isComplete()) {
+				@if (hasCompletionMedal()) {
 					<span class="inline-flex items-center gap-0.5 text-success">
 						<span aria-hidden="true" class="material-icons text-sm"
 							>military_tech</span
@@ -44,7 +45,7 @@ export class ProgressMeter {
 	readonly completed = input.required<number>();
 	readonly total = input.required<number>();
 
-	protected readonly isComplete = computed(
-		() => this.total() > 0 && this.completed() >= this.total()
+	protected readonly hasCompletionMedal = computed(() =>
+		earnsCompletionMedal(this.completed(), this.total())
 	);
 }

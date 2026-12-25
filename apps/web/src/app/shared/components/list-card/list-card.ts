@@ -8,6 +8,7 @@ import { type Params, RouterLink } from "@angular/router";
 
 import { GameArtPipe } from "../../pipes/game-art";
 import { UiProgress } from "../../ui";
+import { earnsCompletionMedal } from "../../utils/list-completion";
 import { GamePoster } from "../game-poster/game-poster";
 import { type ListCardList } from "./list-card.model";
 
@@ -59,7 +60,7 @@ const COLLAGE_SIZE = 4;
 						Official
 					</span>
 				}
-				@if (progress()?.percent === 100) {
+				@if (progress()?.hasCompletionMedal) {
 					<span
 						class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-bold uppercase tracking-[0.16em] bg-canvas/70 backdrop-blur-md text-success"
 					>
@@ -148,7 +149,11 @@ export class ListCard {
 		if (!progress || progress.total === 0) return null;
 		return {
 			...progress,
-			percent: Math.round((progress.completed / progress.total) * 100)
+			percent: Math.round((progress.completed / progress.total) * 100),
+			hasCompletionMedal: earnsCompletionMedal(
+				progress.completed,
+				progress.total
+			)
 		};
 	});
 }
