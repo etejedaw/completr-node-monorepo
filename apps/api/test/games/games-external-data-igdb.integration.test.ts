@@ -458,11 +458,21 @@ void describe("POST /games/:id/external-data/refresh — IGDB failures", () => {
 		assert.equal(await ExternalDataAttempt.count(), 0);
 	});
 
-	for (const code of [
-		"IGDB_AUTH_ERROR",
-		"IGDB_DISABLED",
-		"IGDB_PARSE_ERROR"
-	]) {
+	void it("records a parse error as a failed attempt of the game", async () => {
+		const game = await createCatalogGame("Hades", { code: "x" });
+		registerIgdbOnly(
+			fakeIgdb({ search: () => providerError("IGDB_PARSE_ERROR") })
+		);
+
+		const response = await refresh(game.id, ["igdb"]);
+
+		assert.deepEqual(response.body.data.results, [
+			failedWith("IGDB_PARSE_ERROR")
+		]);
+		assert.equal((await igdbState(game.id)).attempt, "failed");
+	});
+
+	for (const code of ["IGDB_AUTH_ERROR", "IGDB_DISABLED"]) {
 		void it(`answers failed ${code} without holding the game back`, async () => {
 			const game = await createCatalogGame("Hades", { code: "x" });
 			registerIgdbOnly(fakeIgdb({ search: () => providerError(code) }));
@@ -709,7 +719,7 @@ void describe("POST /admin/jobs/populate-external-data — IGDB", () => {
 		"IGDB_AUTH_ERROR",
 		"IGDB_DISABLED"
 	]) {
-		void it(`stops at once on ${code} and keeps what was already saved`, async () => {
+		void it(`pauses IGDB on ${code} and keeps what was already saved`, async () => {
 			await completeGame("Hades");
 			await completeGame("Celeste");
 			let calls = 0;
@@ -736,8 +746,11 @@ void describe("POST /admin/jobs/populate-external-data — IGDB", () => {
 
 			const job = await runJob();
 
-			assert.equal(job.status, "failed");
-			assert.match(job.result ?? "", new RegExp(`Stopped: ${code}$`));
+			assert.equal(job.status, "completed");
+			assert.match(
+				job.result ?? "",
+				new RegExp(`\\. IGDB paused: ${code}\\.`)
+			);
 			assert.match(job.result ?? "", /Processed: 2/);
 			assert.match(job.result ?? "", /IGDB scores updated: 1/);
 			const saved = await GameScore.count({ where: { source: "igdb" } });
@@ -749,7 +762,7 @@ void describe("POST /admin/jobs/populate-external-data — IGDB", () => {
 		});
 	}
 
-	void it("stops after three IGDB request errors in a row", async () => {
+	void it("pauses IGDB after three request errors in a row", async () => {
 		for (const title of ["Alpha", "Beta", "Gamma", "Delta"])
 			await completeGame(title);
 		registerFakes({
@@ -762,10 +775,10 @@ void describe("POST /admin/jobs/populate-external-data — IGDB", () => {
 
 		const job = await runJob();
 
-		assert.equal(job.status, "failed");
+		assert.equal(job.status, "completed");
 		assert.match(
 			job.result ?? "",
-			/Processed: 3, .*IGDB not found: 0, ambiguous: 0, no data: 0, failed: 3\. Stopped: IGDB_REQUEST_ERROR \(3 failures in a row\)$/
+			/Processed: 3, .*IGDB not found: 0, ambiguous: 0, no data: 0, failed: 3\. IGDB paused: IGDB_REQUEST_ERROR \(3 failures in a row\)\. Skipped with their sources paused: 1$/
 		);
 	});
 

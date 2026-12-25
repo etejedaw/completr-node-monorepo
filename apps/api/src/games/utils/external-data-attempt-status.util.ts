@@ -1,8 +1,8 @@
 import { type ExternalDataAttemptStatus } from "../../external-data-attempts/external-data-attempt.model";
 import {
+	EXTERNAL_DATA_THROTTLE_SUFFIXES,
 	EXTERNAL_DATA_UNRECORDED_FAILURE_CODES,
-	EXTERNAL_DATA_UNRECORDED_FAILURE_PREFIX,
-	EXTERNAL_DATA_UNRECORDED_FAILURE_SUFFIXES
+	EXTERNAL_DATA_UNRECORDED_FAILURE_PREFIX
 } from "../games.constants";
 import { type ExternalDataResult } from "../games-external-data.interface";
 
@@ -13,7 +13,7 @@ function isFailureOutsideTheGame(errorCode: string | null) {
 			errorCode
 		) ||
 		errorCode.startsWith(EXTERNAL_DATA_UNRECORDED_FAILURE_PREFIX) ||
-		EXTERNAL_DATA_UNRECORDED_FAILURE_SUFFIXES.some(suffix =>
+		EXTERNAL_DATA_THROTTLE_SUFFIXES.some(suffix =>
 			errorCode.endsWith(suffix)
 		)
 	);

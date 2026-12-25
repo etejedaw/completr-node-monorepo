@@ -1,6 +1,18 @@
 export const REWIND_FREEZE_SCHEDULE = "*/10 * * * *";
 export const REWIND_FREEZE_SCHEDULER_NAME = "rewind-freeze";
 
+export const NIGHTLY_EXTERNAL_DATA_SCHEDULE = "0 4 * * *";
+export const NIGHTLY_EXTERNAL_DATA_TIMEZONE = "America/Santiago";
+export const NIGHTLY_EXTERNAL_DATA_SCHEDULER_NAME = "nightly-external-data";
+export const NIGHTLY_EXTERNAL_DATA_GAMES_LIMIT = 200;
+
+const MINUTE_MS = 60 * 1000;
+
+export const NIGHTLY_EXTERNAL_DATA_RETRY_DELAYS_MS = [
+	30 * MINUTE_MS,
+	60 * MINUTE_MS
+] as const;
+
 export const JOB_TYPES = {
 	populateRawg: "populate_rawg",
 	populateExternalData: "populate_external_data",
@@ -22,6 +34,23 @@ export const MIN_COMMUNITY_SAMPLE_SIZE = 2;
 export const RAWG_POPULATE_REQUEST_INTERVAL_MS = 1100;
 
 export const MAX_CONSECUTIVE_TRANSIENT_FAILURES = 3;
+
+export const EXTERNAL_DATA_SOURCE_LABELS = {
+	metacritic: "Metacritic",
+	hltb: "HLTB",
+	igdb: "IGDB"
+} as const;
+
+export const HLTB_ID_LOOKUP_LABEL = "HLTB ID lookup";
+
+export const TEMPORARY_FAILURE_SUFFIXES = [
+	"_TIMEOUT",
+	"_REQUEST_ERROR"
+] as const;
+
+export const WIKIDATA_PARSE_ERROR = "WIKIDATA_PARSE_ERROR";
+
+export const FIRST_SERVER_ERROR_STATUS = 500;
 
 export const INTERRUPTED_JOB_RESULT =
 	"Interrupted: the API restarted before the job finished";

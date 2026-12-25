@@ -117,6 +117,8 @@ function report(fields: {
 	igdbUpdated?: number;
 	igdb?: [number, number, number, number];
 	hltbIdLookupPaused?: { reason: string; skippedWithoutId: number };
+	paused?: string[];
+	skippedPaused?: number;
 }) {
 	const [mcNotFound, mcAmbiguous, mcNoData, mcFailed] = fields.mc ?? [
 		0, 0, 0, 0
@@ -135,6 +137,12 @@ function report(fields: {
 		...(fields.hltbIdLookupPaused
 			? [
 					`HLTB ID lookup paused: ${fields.hltbIdLookupPaused.reason}, HLTB skipped without ID: ${fields.hltbIdLookupPaused.skippedWithoutId}`
+				]
+			: []),
+		...(fields.paused
+			? [
+					...fields.paused,
+					`Skipped with their sources paused: ${fields.skippedPaused ?? 0}`
 				]
 			: [])
 	].join(". ");
@@ -443,72 +451,246 @@ void describe("POST /admin/jobs/populate-external-data — outcomes", () => {
 		assert.deepEqual(hltb.calls, ["celeste", "hades"]);
 	});
 
-	for (const suffix of ["RATE_LIMITED", "BLOCKED", "PARSE_ERROR"]) {
-		void it(`stops at once on METACRITIC_${suffix} and keeps what was already saved`, async () => {
+	for (const suffix of ["RATE_LIMITED", "BLOCKED"]) {
+		void it(`pauses Metacritic on METACRITIC_${suffix} and keeps going with the other sources`, async () => {
 			await createCatalogGame("Alpha");
 			const failing = await createCatalogGame("Bravo");
-			await createCatalogGame("Charlie");
-			const metacritic = fakeMetacritic(slug => {
-				if (slug === "alpha") return scorePage("alpha", "Alpha", 80);
-				if (slug === "bravo")
-					return providerError(`METACRITIC_${suffix}`);
-				return scorePage("charlie", "Charlie", 70);
+			const last = await createCatalogGame("Charlie");
+			await linkExternal(last.id, "hltb", "c");
+			const metacritic = fakeMetacritic(slug =>
+				slug === "alpha"
+					? scorePage("alpha", "Alpha", 80)
+					: providerError(`METACRITIC_${suffix}`)
+			);
+			registerFakes({
+				metacritic,
+				hltb: hltbPages([hltbDetail({ id: "c", mainStoryHours: 5 })])
 			});
-			registerFakes({ metacritic, hltb: hltbPages([]) });
 
 			const job = await runJob();
 
-			assert.equal(job.status, "failed");
+			assert.equal(job.status, "completed");
 			assert.ok(job.completedAt);
 			assert.equal(
 				job.result,
-				`${report({
+				report({
 					candidates: 3,
-					processed: 2,
+					processed: 3,
 					mcUpdated: 1,
+					hltbUpdated: 1,
 					mc: [0, 0, 0, 1],
-					hltb: [2, 0, 0, 0]
-				})}. Stopped: METACRITIC_${suffix}`
+					hltb: [2, 0, 0, 0],
+					paused: [`Metacritic paused: METACRITIC_${suffix}`]
+				})
 			);
 			assert.deepEqual(metacritic.calls, ["alpha", "bravo"]);
+			assert.equal(await attemptOf(failing.id, "metacritic"), null);
+			assert.equal(await attemptOf(last.id, "metacritic"), null);
 			assert.equal(
-				await GameScore.count({ where: { source: "metacritic" } }),
-				1
-			);
-			assert.equal(
-				await GameScore.count({
-					where: { gameId: failing.id, source: "metacritic" }
-				}),
-				0
+				(await GameTime.findOne({ where: { gameId: last.id } }))
+					?.duration,
+				5
 			);
 		});
 	}
 
-	void it("stops on HLTB_BLOCKED after saving the Metacritic score of the same game", async () => {
-		const game = await createCatalogGame("Alpha");
-		await linkExternal(game.id, "hltb", "a");
-		await createCatalogGame("Bravo");
-		const metacritic = metacriticPages([
-			scorePage("alpha", "Alpha", 80),
-			scorePage("bravo", "Bravo", 70)
-		]);
+	void it("pauses HLTB on HLTB_BLOCKED and keeps saving Metacritic scores", async () => {
+		const hltbIds = ["a", "b"];
+		for (const title of ["Alpha", "Bravo"]) {
+			const game = await createCatalogGame(title);
+			await linkExternal(game.id, "hltb", hltbIds.shift() as string);
+		}
+		const hltb = fakeHltb(() => providerError("HLTB_BLOCKED"));
 		registerFakes({
-			metacritic,
-			hltb: fakeHltb(() => providerError("HLTB_BLOCKED"))
+			metacritic: metacriticPages([
+				scorePage("alpha", "Alpha", 80),
+				scorePage("bravo", "Bravo", 70)
+			]),
+			hltb
 		});
 
 		const job = await runJob();
 
-		assert.equal(job.status, "failed");
-		assert.match(job.result ?? "", /Stopped: HLTB_BLOCKED$/);
-		assert.deepEqual(metacritic.calls, ["alpha"]);
+		assert.equal(job.status, "completed");
+		assert.match(job.result ?? "", /\. HLTB paused: HLTB_BLOCKED\./);
+		assert.deepEqual(hltb.calls, ["a"]);
 		assert.equal(
-			(
-				await GameScore.findOne({
-					where: { gameId: game.id, source: "metacritic" }
-				})
-			)?.score,
-			80
+			await GameScore.count({ where: { source: "metacritic" } }),
+			2
+		);
+	});
+
+	void it("treats an isolated parse error as an attempt of that game and keeps asking", async () => {
+		const strange = await createCatalogGame("Alpha");
+		await createCatalogGame("Bravo");
+		const metacritic = fakeMetacritic(slug =>
+			slug === "alpha"
+				? providerError("METACRITIC_PARSE_ERROR")
+				: scorePage("bravo", "Bravo", 70)
+		);
+		registerFakes({ metacritic, hltb: hltbPages([]) });
+
+		const first = await runJob();
+		const second = await runJob();
+
+		assert.equal(first.status, "completed");
+		assert.equal(
+			first.result,
+			report({
+				candidates: 2,
+				processed: 2,
+				mcUpdated: 1,
+				mc: [0, 0, 0, 1],
+				hltb: [2, 0, 0, 0]
+			})
+		);
+		assert.equal(
+			(await attemptOf(strange.id, "metacritic"))?.status,
+			"failed"
+		);
+		assert.equal(second.status, "completed");
+		assert.deepEqual(metacritic.calls, ["alpha", "bravo"]);
+	});
+
+	void it("pauses a source after three parse errors in a row", async () => {
+		for (const title of ["Alpha", "Bravo", "Charlie", "Delta"])
+			await createCatalogGame(title);
+		const metacritic = fakeMetacritic(() =>
+			providerError("METACRITIC_PARSE_ERROR")
+		);
+		registerFakes({ metacritic, hltb: hltbPages([]) });
+
+		const job = await runJob();
+
+		assert.equal(job.status, "completed");
+		assert.match(
+			job.result ?? "",
+			/Metacritic paused: METACRITIC_PARSE_ERROR \(3 failures in a row\)/
+		);
+		assert.equal(metacritic.calls.length, 3);
+	});
+
+	void it("fails once every source is paused and asks nothing else", async () => {
+		for (const [title, hltbId] of [
+			["Alpha", "a"],
+			["Bravo", "b"]
+		] as const) {
+			const game = await createCatalogGame(title);
+			await linkExternal(game.id, "hltb", hltbId);
+		}
+		const metacritic = fakeMetacritic(() =>
+			providerError("METACRITIC_BLOCKED")
+		);
+		const hltb = fakeHltb(() => providerError("HLTB_RATE_LIMITED"));
+		const igdb = fakeIgdb({
+			search: () => providerError("IGDB_AUTH_ERROR")
+		});
+		registerFakes({ metacritic, hltb, igdb });
+
+		const job = await runJob();
+
+		assert.equal(job.status, "failed");
+		assert.equal(
+			job.result,
+			`${report({
+				candidates: 2,
+				processed: 1,
+				igdbUpdated: 0,
+				mc: [0, 0, 0, 1],
+				hltb: [0, 0, 0, 1],
+				igdb: [0, 0, 0, 1],
+				paused: [
+					"Metacritic paused: METACRITIC_BLOCKED",
+					"HLTB paused: HLTB_RATE_LIMITED",
+					"IGDB paused: IGDB_AUTH_ERROR"
+				]
+			})}. Stopped: every source is paused`
+		);
+		assert.deepEqual(metacritic.calls, ["alpha"]);
+		assert.deepEqual(hltb.calls, ["a"]);
+	});
+
+	void it("skips the games that only wait for a paused source without spending the limit", async () => {
+		for (const title of ["Alpha", "Bravo", "Charlie"]) {
+			const game = await createCatalogGame(title);
+			await createGameTime(game.id, "hltb", 10);
+			await createGameScore(game.id, "igdb", 80);
+		}
+		await createCatalogGame("Delta");
+		const lastProcessed = await createCatalogGame("Echo");
+		const beyondLimit = await createCatalogGame("Foxtrot");
+		const metacritic = fakeMetacritic(() =>
+			providerError("METACRITIC_BLOCKED")
+		);
+		registerFakes({ metacritic, hltb: hltbPages([]) });
+
+		const job = await runJob({ limit: "3" });
+
+		assert.equal(job.status, "completed");
+		assert.equal(
+			job.result,
+			report({
+				candidates: 6,
+				processed: 3,
+				igdbUpdated: 2,
+				mc: [0, 0, 0, 1],
+				hltb: [2, 0, 0, 0],
+				paused: ["Metacritic paused: METACRITIC_BLOCKED"],
+				skippedPaused: 2
+			})
+		);
+		assert.deepEqual(metacritic.calls, ["alpha"]);
+		assert.equal(await ExternalDataAttempt.count(), 2);
+		assert.ok(await attemptOf(lastProcessed.id, "hltb"));
+		assert.equal(await attemptOf(beyondLimit.id, "hltb"), null);
+	});
+
+	void it("does not spend the limit on games that only wait for the paused HLTB ID lookup", async () => {
+		for (const title of ["Alpha", "Bravo", "Charlie"]) {
+			const game = await createCatalogGame(title);
+			await createGameScore(game.id, "metacritic", 70);
+			await createGameScore(game.id, "igdb", 80);
+		}
+		await createCatalogGame("Delta");
+		const metacritic = metacriticPages([scorePage("delta", "Delta", 90)]);
+		registerFakes({
+			metacritic,
+			hltb: hltbPages([]),
+			wikidata: fakeWikidata(() => providerError("WIKIDATA_BLOCKED"))
+		});
+
+		const job = await runJob({ limit: "2" });
+
+		assert.equal(job.status, "completed");
+		assert.match(job.result ?? "", /Candidates: 4, Processed: 2,/);
+		assert.match(job.result ?? "", /HLTB skipped without ID: 3$/);
+		assert.deepEqual(metacritic.calls, ["delta"]);
+	});
+
+	void it("reaches the whole catalog over several nights while a source stays blocked", async () => {
+		for (const title of ["Alpha", "Bravo", "Charlie", "Delta", "Echo"])
+			await createCatalogGame(title);
+		const metacritic = fakeMetacritic(() =>
+			providerError("METACRITIC_BLOCKED")
+		);
+		registerFakes({ metacritic, hltb: hltbPages([]) });
+
+		const scoredPerNight: number[] = [];
+		for (let night = 0; night < 4; night++) {
+			const job = await runJob({ limit: "2" });
+			assert.equal(job.status, "completed");
+			scoredPerNight.push(
+				await GameScore.count({ where: { source: "igdb" } })
+			);
+		}
+
+		assert.deepEqual(scoredPerNight, [2, 3, 4, 5]);
+		assert.equal(metacritic.calls.length, 4);
+		assert.equal(
+			await ExternalDataAttempt.count({
+				where: { source: "metacritic" }
+			}),
+			0
 		);
 	});
 
@@ -539,7 +721,7 @@ void describe("POST /admin/jobs/populate-external-data — outcomes", () => {
 		);
 	});
 
-	void it("stops after three transient failures in a row from the same source", async () => {
+	void it("pauses a source after three transient failures in a row", async () => {
 		for (const title of ["Alpha", "Bravo", "Charlie", "Delta"])
 			await createCatalogGame(title);
 		const metacritic = fakeMetacritic(() =>
@@ -549,15 +731,18 @@ void describe("POST /admin/jobs/populate-external-data — outcomes", () => {
 
 		const job = await runJob();
 
-		assert.equal(job.status, "failed");
+		assert.equal(job.status, "completed");
 		assert.equal(
 			job.result,
-			`${report({
+			report({
 				candidates: 4,
-				processed: 3,
+				processed: 4,
 				mc: [0, 0, 0, 3],
-				hltb: [3, 0, 0, 0]
-			})}. Stopped: METACRITIC_TIMEOUT (3 failures in a row)`
+				hltb: [4, 0, 0, 0],
+				paused: [
+					"Metacritic paused: METACRITIC_TIMEOUT (3 failures in a row)"
+				]
+			})
 		);
 		assert.equal(metacritic.calls.length, 3);
 	});
@@ -730,6 +915,47 @@ void describe("POST /admin/jobs/populate-external-data — cancellation", () => 
 		);
 		assert.deepEqual(metacritic.calls, ["alpha"]);
 	});
+
+	void it("keeps the pause in the result of a job cancelled after it", async () => {
+		await createCatalogGame("Alpha");
+		await createCatalogGame("Bravo");
+		await createCatalogGame("Charlie");
+		const gate = deferred<ReturnType<typeof igdbGame>[]>();
+		const igdb = fakeIgdb({
+			search: title =>
+				title === "Bravo"
+					? gate.promise
+					: [igdbGame({ id: 1, name: title, rating: 80 })]
+		});
+		const metacritic = fakeMetacritic(() =>
+			providerError("METACRITIC_BLOCKED")
+		);
+		registerFakes({ metacritic, hltb: hltbPages([]), igdb });
+
+		const started = await startJob();
+		const jobId = started.body.data.job.id as string;
+		await eventually(async () =>
+			assert.ok(igdb.calls.some(call => call.includes("Bravo")))
+		);
+		await api()
+			.delete(`/admin/jobs/${jobId}`)
+			.set("Authorization", authorization)
+			.expect(204);
+		gate.resolve([igdbGame({ id: 2, name: "Bravo", rating: 80 })]);
+
+		const job = await eventually(async () => {
+			const current = await Job.findByPk(jobId);
+			assert.ok(current);
+			assert.ok(current.result?.startsWith("Cancelled."));
+			return current;
+		});
+		assert.equal(job.status, "cancelled");
+		assert.match(
+			job.result ?? "",
+			/Processed: 2,.*Metacritic paused: METACRITIC_BLOCKED/
+		);
+		assert.deepEqual(metacritic.calls, ["alpha"]);
+	});
 });
 
 void describe("POST /admin/jobs/populate-external-data — HLTB id through Wikidata", () => {
@@ -870,7 +1096,7 @@ void describe("POST /admin/jobs/populate-external-data — HLTB id through Wikid
 		);
 	});
 
-	void it("shows the HTTP status and the Retry-After that stopped the job", async () => {
+	void it("shows the HTTP status and the Retry-After that paused a source", async () => {
 		await createCatalogGame("Alpha");
 		registerFakes({
 			metacritic: fakeMetacritic(() =>
@@ -881,10 +1107,10 @@ void describe("POST /admin/jobs/populate-external-data — HLTB id through Wikid
 
 		const job = await runJob();
 
-		assert.equal(job.status, "failed");
+		assert.equal(job.status, "completed");
 		assert.match(
 			job.result ?? "",
-			/\. Stopped: METACRITIC_RATE_LIMITED \(HTTP 429, Retry-After 3600 s\)$/
+			/\. Metacritic paused: METACRITIC_RATE_LIMITED \(HTTP 429, Retry-After 3600 s\)\./
 		);
 	});
 
@@ -1040,7 +1266,7 @@ void describe("POST /admin/jobs/populate-external-data — recently attempted ga
 		);
 	});
 
-	for (const suffix of ["RATE_LIMITED", "BLOCKED", "PARSE_ERROR"]) {
+	for (const suffix of ["RATE_LIMITED", "BLOCKED"]) {
 		void it(`does not hold back a game that hit METACRITIC_${suffix} and starts the next run with it`, async () => {
 			const blocked = await createCatalogGame("Bravo");
 			await createGameTime(blocked.id, "hltb", 10);
@@ -1067,7 +1293,7 @@ void describe("POST /admin/jobs/populate-external-data — recently attempted ga
 			failing = false;
 			const second = await runJob();
 
-			assert.equal(first.status, "failed");
+			assert.equal(first.status, "completed");
 			assert.equal(await attemptOf(blocked.id, "metacritic"), null);
 			assert.equal(second.status, "completed");
 			assert.deepEqual(metacritic.calls, ["bravo", "bravo", "alpha"]);

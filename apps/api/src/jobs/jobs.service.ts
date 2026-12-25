@@ -1,4 +1,4 @@
-import { Op, type Transaction } from "sequelize";
+import { ConnectionError, Op, TimeoutError, type Transaction } from "sequelize";
 
 import * as backlogService from "../backlog/backlog.service";
 import { environmentConfig } from "../common/config/environment.config";
@@ -13,11 +13,8 @@ import * as gamePopularityService from "../game-popularity/game-popularity.servi
 import * as gameScoresService from "../game-scores/game-scores.service";
 import * as gameTimesService from "../game-times/game-times.service";
 import {
-	EXTERNAL_DATA_UNRECORDED_FAILURE_PREFIX,
-	EXTERNAL_DATA_UNRECORDED_FAILURE_SUFFIXES,
+	EXTERNAL_DATA_SOURCES,
 	HLTB_ID_LOOKUP_PAUSED,
-	IGDB_AUTH_ERROR,
-	IGDB_DISABLED,
 	REQUIRED_EXTERNAL_DATA_SOURCES
 } from "../games/games.constants";
 import * as gamesService from "../games/games.service";
@@ -33,24 +30,24 @@ import {
 	INTERRUPTED_JOB_RESULT,
 	JOB_TYPES,
 	JOBS_LIST_LIMIT,
-	MAX_CONSECUTIVE_TRANSIENT_FAILURES,
 	MIN_COMMUNITY_SAMPLE_RATIO,
 	MIN_COMMUNITY_SAMPLE_SIZE,
-	RAWG_POPULATE_REQUEST_INTERVAL_MS,
-	TALLY_KEY_BY_STATUS
+	RAWG_POPULATE_REQUEST_INTERVAL_MS
 } from "./jobs.constants";
 import {
 	type CommunityAggregate,
 	type ExternalDataFailureStreaks,
 	type ExternalDataJobReport,
-	type ExternalDataSourceTally,
+	type ExternalDataPauseNotice,
+	type ExternalDataRunOutcome,
 	type StartedJob
 } from "./jobs.interface";
+import { createExternalDataReport } from "./utils/create-external-data-report.util";
+import { describeExternalDataReport } from "./utils/describe-external-data-report.util";
 import { describeRewindFreezeReport } from "./utils/describe-rewind-freeze-report.util";
+import { tallyExternalDataResults } from "./utils/tally-external-data-results.util";
 
 const logger = new PinoLogger("Jobs");
-
-const EXTERNAL_DATA_STOP_CODES = [IGDB_AUTH_ERROR, IGDB_DISABLED];
 
 export async function findAll() {
 	return Job.findAll({
@@ -65,7 +62,7 @@ export async function findAll() {
 async function findOrCreateActiveJob(
 	type: string,
 	transaction: Transaction
-): Promise<StartedJob> {
+): Promise<Omit<StartedJob, "outcome">> {
 	await acquireAdvisoryLock(`jobs:${type}`, transaction);
 	const existing = await Job.findOne({
 		where: { type, status: { [Op.in]: ACTIVE_JOB_STATUSES } },
@@ -77,16 +74,18 @@ async function findOrCreateActiveJob(
 	return { job, started: true };
 }
 
-async function startJob(
+async function startJob<Outcome>(
 	type: string,
-	runner: (jobId: string) => Promise<void>
-): Promise<StartedJob> {
-	const startedJob = await sequelize.transaction(transaction =>
+	runner: (jobId: string) => Promise<Outcome>
+): Promise<StartedJob<Outcome>> {
+	const { job, started } = await sequelize.transaction(transaction =>
 		findOrCreateActiveJob(type, transaction)
 	);
-	if (startedJob.started)
-		runner(startedJob.job.id).catch(ignoreRunnerFailure);
-	return startedJob;
+	if (!started) return { job, started, outcome: null };
+
+	const outcome = runner(job.id);
+	outcome.catch(ignoreRunnerFailure);
+	return { job, started, outcome };
 }
 
 function ignoreRunnerFailure() {
@@ -227,6 +226,7 @@ async function settleRunningJob(
 			{ result },
 			{ where: { id: jobId, status: "cancelled" } }
 		);
+	return settled > 0;
 }
 
 async function reportRunningProgress(jobId: string, progress: string) {
@@ -236,164 +236,72 @@ async function reportRunningProgress(jobId: string, progress: string) {
 	);
 }
 
-function emptyTally(): ExternalDataSourceTally {
-	return { updated: 0, notFound: 0, ambiguous: 0, noData: 0, failed: 0 };
+function isTemporaryDatabaseFailure(error: unknown) {
+	return error instanceof ConnectionError || error instanceof TimeoutError;
 }
 
-function emptyExternalDataReport(
-	isIgdbTracked: boolean
-): ExternalDataJobReport {
+async function failExternalDataJob(
+	jobId: string,
+	report: ExternalDataJobReport,
+	stop: { reason: string; isRetryable: boolean; attemptedGames: number }
+): Promise<ExternalDataRunOutcome> {
+	logger.warn(JOB_TYPES.populateExternalData, "stopped", {
+		jobId,
+		stopReason: stop.reason
+	});
+	const summary = `${describeExternalDataReport(report)}. Stopped: ${stop.reason}`;
+	const settled = await settleRunningJob(jobId, "failed", summary);
 	return {
-		candidates: 0,
-		processed: 0,
-		skippedComplete: 0,
-		skippedRecentlyAttempted: 0,
-		metacritic: emptyTally(),
-		hltb: emptyTally(),
-		igdb: isIgdbTracked ? emptyTally() : null,
-		hltbIdLookupPausedReason: null,
-		hltbSkippedWithoutId: 0
+		status: settled ? "failed" : "cancelled",
+		attemptedGames: stop.attemptedGames,
+		isRetryable: settled && stop.isRetryable,
+		summary
 	};
 }
 
-function describeTally(label: string, tally: ExternalDataSourceTally) {
-	return `${label} not found: ${tally.notFound}, ambiguous: ${tally.ambiguous}, no data: ${tally.noData}, failed: ${tally.failed}`;
-}
-
-function describeHltbIdLookupPause(report: ExternalDataJobReport) {
-	return report.hltbIdLookupPausedReason === null
-		? []
-		: [
-				`HLTB ID lookup paused: ${report.hltbIdLookupPausedReason}, HLTB skipped without ID: ${report.hltbSkippedWithoutId}`
-			];
-}
-
-function describeIgdbUpdated(report: ExternalDataJobReport) {
-	return report.igdb ? `, IGDB scores updated: ${report.igdb.updated}` : "";
-}
-
-function describeExternalDataReport(report: ExternalDataJobReport) {
-	return [
-		`Candidates: ${report.candidates}, Processed: ${report.processed}, Metacritic scores updated: ${report.metacritic.updated}, HLTB durations updated: ${report.hltb.updated}${describeIgdbUpdated(report)}, Skipped complete: ${report.skippedComplete}, Skipped recently attempted: ${report.skippedRecentlyAttempted}`,
-		describeTally("Metacritic", report.metacritic),
-		describeTally("HLTB", report.hltb),
-		...(report.igdb ? [describeTally("IGDB", report.igdb)] : []),
-		...describeHltbIdLookupPause(report)
-	].join(". ");
-}
-
-function describeFailureDetail(result: ExternalDataResult) {
-	const details = [
-		...(result.httpStatus === undefined
-			? []
-			: [`HTTP ${result.httpStatus}`]),
-		...(result.retryAfterSeconds === undefined
-			? []
-			: [`Retry-After ${result.retryAfterSeconds} s`])
-	];
-	return details.length > 0 ? ` (${details.join(", ")})` : "";
-}
-
-function isStopFailure(errorCode: string) {
-	return (
-		EXTERNAL_DATA_STOP_CODES.includes(errorCode) ||
-		EXTERNAL_DATA_UNRECORDED_FAILURE_SUFFIXES.some(suffix =>
-			errorCode.endsWith(suffix)
-		)
-	);
-}
-
-function isHltbIdLookupFailure(errorCode: string) {
-	return errorCode.startsWith(EXTERNAL_DATA_UNRECORDED_FAILURE_PREFIX);
-}
-
-function failureReason(
-	result: ExternalDataResult,
-	errorCode: string,
-	streak: number
-) {
-	if (isStopFailure(errorCode))
-		return `${errorCode}${describeFailureDetail(result)}`;
-	if (streak >= MAX_CONSECUTIVE_TRANSIENT_FAILURES)
-		return `${errorCode} (${MAX_CONSECUTIVE_TRANSIENT_FAILURES} failures in a row)`;
-	return null;
-}
-
-function tallyExternalDataResults(
-	report: ExternalDataJobReport,
-	results: ExternalDataResult[],
-	streaks: ExternalDataFailureStreaks
-) {
-	let stopReason: string | null = null;
-	for (const result of results) {
-		if (result.errorCode === HLTB_ID_LOOKUP_PAUSED) {
-			report.hltbSkippedWithoutId++;
-			continue;
-		}
-
-		const tally = report[result.source];
-		if (tally) tally[TALLY_KEY_BY_STATUS[result.status]]++;
-		if (result.status !== "failed") {
-			streaks[result.source] = 0;
-			if (result.source === "hltb") streaks.wikidata = 0;
-			continue;
-		}
-
-		const errorCode = result.errorCode ?? "UNKNOWN_ERROR";
-		if (isHltbIdLookupFailure(errorCode)) {
-			streaks.wikidata++;
-			report.hltbIdLookupPausedReason ??= failureReason(
-				result,
-				errorCode,
-				streaks.wikidata
-			);
-			continue;
-		}
-
-		streaks[result.source]++;
-		stopReason ??= failureReason(result, errorCode, streaks[result.source]);
-	}
-	return stopReason;
-}
-
-async function stopExternalDataJob(
+async function completeExternalDataJob(
 	jobId: string,
 	report: ExternalDataJobReport,
-	stopReason: string
-) {
-	logger.warn(JOB_TYPES.populateExternalData, "stopped", {
-		jobId,
-		stopReason
-	});
-	await settleRunningJob(
-		jobId,
-		"failed",
-		`${describeExternalDataReport(report)}. Stopped: ${stopReason}`
+	summary: string
+): Promise<ExternalDataRunOutcome> {
+	const settled = await settleRunningJob(jobId, "completed", summary);
+	return {
+		status: settled ? "completed" : "cancelled",
+		attemptedGames: report.processed,
+		isRetryable: false,
+		summary
+	};
+}
+
+function warnAboutPauses(jobId: string, pauses: ExternalDataPauseNotice[]) {
+	for (const { label, reason } of pauses)
+		logger.warn(JOB_TYPES.populateExternalData, `${label} paused`, {
+			jobId,
+			reason
+		});
+}
+
+function waitedOnlyForHltbId(results: ExternalDataResult[]) {
+	return results.every(
+		({ errorCode }) => errorCode === HLTB_ID_LOOKUP_PAUSED
 	);
 }
 
-function warnIfHltbIdLookupJustPaused(
+async function runPopulateExternalData(
 	jobId: string,
-	report: ExternalDataJobReport,
-	wasPaused: boolean
-) {
-	if (wasPaused || report.hltbIdLookupPausedReason === null) return;
-	logger.warn(JOB_TYPES.populateExternalData, "HLTB ID lookup paused", {
-		jobId,
-		reason: report.hltbIdLookupPausedReason
-	});
-}
-
-async function runPopulateExternalData(jobId: string, limit?: number) {
-	const report = emptyExternalDataReport(
-		gamesService.isExternalDataSourceTracked("igdb")
+	limit = Number.POSITIVE_INFINITY
+): Promise<ExternalDataRunOutcome> {
+	const availableSources = EXTERNAL_DATA_SOURCES.filter(
+		gamesService.isExternalDataSourceTracked
 	);
+	const report = createExternalDataReport(availableSources.includes("igdb"));
 	const streaks: ExternalDataFailureStreaks = {
 		metacritic: 0,
 		hltb: 0,
 		igdb: 0,
 		wikidata: 0
 	};
+	let gamesInProgress = 0;
 
 	try {
 		const { candidates, completeCount, recentlyAttemptedCount } =
@@ -401,50 +309,62 @@ async function runPopulateExternalData(jobId: string, limit?: number) {
 		report.candidates = candidates.length;
 		report.skippedComplete = completeCount;
 		report.skippedRecentlyAttempted = recentlyAttemptedCount;
-
-		const toProcess = limit ? candidates.slice(0, limit) : candidates;
 		await reportRunningProgress(jobId, describeExternalDataReport(report));
-		for (const { game, sources } of toProcess) {
-			if (await isCancelled(jobId)) {
-				await settleRunningJob(
+
+		for (const { game, sources } of candidates) {
+			if (report.processed >= limit) break;
+			const activeSources = sources.filter(
+				source => !report.pauses[source]
+			);
+			if (activeSources.length === 0) {
+				report.skippedPaused++;
+				continue;
+			}
+			if (await isCancelled(jobId))
+				return await completeExternalDataJob(
 					jobId,
-					"completed",
+					report,
 					`Cancelled. ${describeExternalDataReport(report)}`
 				);
-				return;
-			}
 
-			const wasPaused = report.hltbIdLookupPausedReason !== null;
+			gamesInProgress = 1;
 			const results = await gamesService.refreshExternalDataForGame(
 				game,
-				sources,
-				{ resolveHltbId: !wasPaused }
+				activeSources,
+				{ resolveHltbId: report.hltbIdLookupPausedReason === null }
 			);
-			report.processed++;
+			gamesInProgress = 0;
+			if (!waitedOnlyForHltbId(results)) report.processed++;
 
-			const stopReason = tallyExternalDataResults(
-				report,
-				results,
-				streaks
+			warnAboutPauses(
+				jobId,
+				tallyExternalDataResults(report, results, streaks)
 			);
-			warnIfHltbIdLookupJustPaused(jobId, report, wasPaused);
-			if (stopReason) {
-				await stopExternalDataJob(jobId, report, stopReason);
-				return;
-			}
+			if (availableSources.every(source => report.pauses[source]))
+				return await failExternalDataJob(jobId, report, {
+					reason: "every source is paused",
+					isRetryable: Object.values(report.pauses).some(
+						pause => pause.isTemporary
+					),
+					attemptedGames: report.processed
+				});
 			await reportRunningProgress(
 				jobId,
 				describeExternalDataReport(report)
 			);
 		}
 
-		await settleRunningJob(
+		return await completeExternalDataJob(
 			jobId,
-			"completed",
+			report,
 			describeExternalDataReport(report)
 		);
 	} catch (error) {
-		await stopExternalDataJob(jobId, report, describeFailure(error));
+		return failExternalDataJob(jobId, report, {
+			reason: describeFailure(error),
+			isRetryable: isTemporaryDatabaseFailure(error),
+			attemptedGames: report.processed + gamesInProgress
+		});
 	}
 }
 
