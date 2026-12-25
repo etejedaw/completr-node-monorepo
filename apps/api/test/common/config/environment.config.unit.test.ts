@@ -125,6 +125,63 @@ void describe("EnvironmentConfigSchema", () => {
 	});
 });
 
+void describe("NIGHTLY_EXTERNAL_DATA_ENABLED", () => {
+	function isEnabled(environment: Record<string, string>) {
+		return EnvironmentConfigSchema.parse(environment)
+			.NIGHTLY_EXTERNAL_DATA_ENABLED;
+	}
+
+	void it("is on by default only in prod", () => {
+		assert.equal(isEnabled(validProductionEnvironment), true);
+		assert.equal(isEnabled({ NODE_ENV: "dev" }), false);
+		assert.equal(isEnabled({ NODE_ENV: "test" }), false);
+		assert.equal(isEnabled({}), false);
+	});
+
+	void it("treats an empty value as not set", () => {
+		const NIGHTLY_EXTERNAL_DATA_ENABLED = "";
+
+		assert.equal(
+			isEnabled({
+				...validProductionEnvironment,
+				NIGHTLY_EXTERNAL_DATA_ENABLED
+			}),
+			true
+		);
+		assert.equal(
+			isEnabled({ NODE_ENV: "dev", NIGHTLY_EXTERNAL_DATA_ENABLED }),
+			false
+		);
+	});
+
+	void it("obeys an explicit value in any environment", () => {
+		assert.equal(
+			isEnabled({
+				...validProductionEnvironment,
+				NIGHTLY_EXTERNAL_DATA_ENABLED: "false"
+			}),
+			false
+		);
+		assert.equal(
+			isEnabled({
+				NODE_ENV: "dev",
+				NIGHTLY_EXTERNAL_DATA_ENABLED: "true"
+			}),
+			true
+		);
+	});
+
+	void it("rejects garbage values", () => {
+		const result = EnvironmentConfigSchema.safeParse({
+			NIGHTLY_EXTERNAL_DATA_ENABLED: "maybe"
+		});
+
+		assert.deepEqual(failedPaths(result), [
+			"NIGHTLY_EXTERNAL_DATA_ENABLED"
+		]);
+	});
+});
+
 void describe("DatabaseConfigSchema", () => {
 	void it("keeps the local password default in dev and test", () => {
 		assert.equal(

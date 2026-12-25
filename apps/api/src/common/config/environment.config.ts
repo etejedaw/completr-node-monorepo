@@ -32,6 +32,10 @@ export const EnvironmentConfigSchema = z
 			value => value || undefined,
 			z.stringbool().default(true)
 		),
+		NIGHTLY_EXTERNAL_DATA_ENABLED: z.preprocess(
+			value => value || undefined,
+			z.stringbool().optional()
+		),
 		REWIND_TODAY: z.preprocess(
 			value => value || undefined,
 			z.iso.date().optional()
@@ -60,7 +64,10 @@ export const EnvironmentConfigSchema = z
 		...environment,
 		ACCESS_TOKEN_SECRET:
 			environment.ACCESS_TOKEN_SECRET ?? DEVELOPMENT_ACCESS_TOKEN_SECRET,
-		COOKIE_SECURE: environment.COOKIE_SECURE ?? false
+		COOKIE_SECURE: environment.COOKIE_SECURE ?? false,
+		NIGHTLY_EXTERNAL_DATA_ENABLED:
+			environment.NIGHTLY_EXTERNAL_DATA_ENABLED ??
+			environment.NODE_ENV === "prod"
 	}))
 	.readonly();
 
