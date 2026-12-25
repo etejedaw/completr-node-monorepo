@@ -37,6 +37,11 @@ const JOB_ACTIONS: JobAction[] = [
 		label: "Fill missing Metacritic & HLTB",
 		icon: "travel_explore"
 	},
+	{
+		type: "complete_external_ids",
+		label: "Find missing external links",
+		icon: "add_link"
+	},
 	{ type: "calculate_ratings", label: "Calculate Ratings", icon: "star" },
 	{
 		type: "calculate_durations",
@@ -112,6 +117,8 @@ export class AdminJobs implements OnInit {
 				this.jobsService.startPopulateRawg(POPULATE_RAWG_BATCH_SIZE),
 			populate_external_data: () =>
 				this.jobsService.startPopulateExternalData(),
+			complete_external_ids: () =>
+				this.jobsService.startCompleteExternalIds(),
 			calculate_ratings: () => this.jobsService.startCalculateRatings(),
 			calculate_durations: () =>
 				this.jobsService.startCalculateDurations()

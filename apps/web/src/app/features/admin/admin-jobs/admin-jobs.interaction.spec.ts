@@ -304,6 +304,22 @@ describe("AdminJobs interaction", () => {
 		expect(starts).toEqual(["/admin/jobs/populate-rawg?limit=2"]);
 	});
 
+	it("starts a single search of external links on a triple click", async () => {
+		await renderLoaded();
+		holdStarts = true;
+
+		await userEvent.tripleClick(
+			await jobItem("Find missing external links")
+		);
+		answerPending();
+		expect(heldStarts).toHaveLength(1);
+
+		holdStarts = false;
+		startResponse(heldStarts[0]);
+		await untilVisible(() => expectNoJobStarting());
+		expect(starts).toEqual(["/admin/jobs/complete-external-ids"]);
+	});
+
 	describe("filling missing Metacritic and HLTB data", () => {
 		const label = "Fill missing Metacritic & HLTB";
 
@@ -675,6 +691,7 @@ describe("AdminJobs interaction", () => {
 		for (const name of [
 			"Populate RAWG IDs",
 			"Fill missing Metacritic & HLTB",
+			"Find missing external links",
 			"Calculate Ratings",
 			"Calculate Durations"
 		]) {

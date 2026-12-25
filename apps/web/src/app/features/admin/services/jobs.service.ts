@@ -35,6 +35,14 @@ export class JobsService {
 			.pipe(map(res => res.data.job));
 	}
 
+	startCompleteExternalIds() {
+		return this.http
+			.post<{
+				data: { job: JobEntry };
+			}>(`${environment.apiUrl}/admin/jobs/complete-external-ids`, {})
+			.pipe(map(res => res.data.job));
+	}
+
 	startCalculateRatings() {
 		return this.http
 			.post<{

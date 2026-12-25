@@ -167,6 +167,7 @@ describe("admin services", () => {
 		});
 
 		it.each([
+			["startCompleteExternalIds", "complete-external-ids"],
 			["startCalculateRatings", "calculate-ratings"],
 			["startCalculateDurations", "calculate-durations"]
 		] as const)(
