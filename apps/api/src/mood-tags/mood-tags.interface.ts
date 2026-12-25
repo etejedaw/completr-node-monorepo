@@ -1,5 +1,6 @@
 import { type BulkSkippedItem } from "../common/interfaces/bulk-result.interface";
 import { type Game } from "../games/game.model";
+import { type MoodTagMeta } from "./mood-tag-meta.model";
 
 export interface TagIdentity {
 	tag: string;
@@ -72,9 +73,15 @@ export interface TaggedGame {
 	players: number;
 }
 
-export interface OwnTaggedGamesPage extends TagIdentity {
+export interface TaggedGamesSlice {
 	total: number;
 	games: Game[];
+}
+
+export interface OwnTaggedGamesPage extends TagIdentity, TaggedGamesSlice {}
+
+export interface FavoriteTaggedGamesPage extends TaggedGamesSlice {
+	favorite: MoodTagMeta;
 }
 
 export interface TaggedGamesPage extends TagIdentity {

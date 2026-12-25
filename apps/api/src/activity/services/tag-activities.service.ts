@@ -1,10 +1,8 @@
 import { literal, Op, QueryTypes, type Transaction } from "sequelize";
 
-import * as backlogService from "../../backlog/backlog.service";
 import { PinoLogger } from "../../common/logger/pino.logger";
 import { acquireAdvisoryLock } from "../../common/utils/acquire-advisory-lock.util";
 import { sequelize } from "../../database/sequelize.database";
-import * as gameShelfService from "../../game-shelf/game-shelf.service";
 import * as moodTagsService from "../../mood-tags/mood-tags.service";
 import { sectionVisibleToViewerSql } from "../../users/helpers/visibility.helper";
 import {
@@ -303,18 +301,12 @@ async function destroyActivitiesOf(
 	});
 }
 
-function gameVisibleToVisitorsSql(ownerIdSql: string, gameIdSql: string) {
-	const inLibrary = (publicOnly: boolean) =>
-		`(${backlogService.gameInBacklogSql(ownerIdSql, gameIdSql, publicOnly)} OR ${gameShelfService.gameInShelfSql(ownerIdSql, gameIdSql, publicOnly)})`;
-	return `(${inLibrary(true)} OR NOT ${inLibrary(false)})`;
-}
-
 export function tagActivityVisibleCondition(viewerId?: string) {
 	const ownerIdSql = '"Activity"."userId"';
 	const ownActivity = viewerId
 		? `${ownerIdSql} = ${sequelize.escape(viewerId)} OR `
 		: "";
-	const hasVisibleGame = `EXISTS (SELECT 1 FROM "ActivityTags" AS "visible_tag" INNER JOIN "ActivityTagGames" AS "visible_game" ON "visible_game"."activityTagId" = "visible_tag"."id" WHERE "visible_tag"."activityId" = "Activity"."id" AND ${gameVisibleToVisitorsSql(ownerIdSql, '"visible_game"."gameId"')})`;
+	const hasVisibleGame = `EXISTS (SELECT 1 FROM "ActivityTags" AS "visible_tag" INNER JOIN "ActivityTagGames" AS "visible_game" ON "visible_game"."activityTagId" = "visible_tag"."id" WHERE "visible_tag"."activityId" = "Activity"."id" AND ${moodTagsService.gameVisibleToVisitorsSql(ownerIdSql, '"visible_game"."gameId"')})`;
 	const ownerAllows = sectionVisibleToViewerSql("tag", viewerId, ownerIdSql);
 	return literal(
 		`("Activity"."type" <> '${GAMES_TAGGED_TYPE}' OR ${ownActivity}(${ownerAllows} AND ${hasVisibleGame}))`
@@ -343,7 +335,7 @@ export async function findTaggedGamesByActivity(
 			JOIN "Activities" AS "activity" ON "activity"."id" = "activityTag"."activityId"
 			JOIN "ActivityTagGames" AS "tagGame" ON "tagGame"."activityTagId" = "activityTag"."id"
 			WHERE "activityTag"."activityId" IN (:activityIds)
-				AND ("activity"."userId" = :viewerId OR ${gameVisibleToVisitorsSql('"activity"."userId"', '"tagGame"."gameId"')})
+				AND ("activity"."userId" = :viewerId OR ${moodTagsService.gameVisibleToVisitorsSql('"activity"."userId"', '"tagGame"."gameId"')})
 		)
 		SELECT "visibleGames"."activityId", "visibleGames"."gamesCount",
 			"game"."id", "game"."title", "game"."code", "game"."coverUrl", "game"."backgroundUrl"

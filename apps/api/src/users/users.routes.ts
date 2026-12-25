@@ -33,6 +33,8 @@ import { PlatinumsQuerySchema } from "../game-platinum/schemas/platinums-query.s
 import * as gameShelfController from "../game-shelf/game-shelf.controller";
 import gameShelfRouter from "../game-shelf/game-shelf.routes";
 import * as moodTagsController from "../mood-tags/mood-tags.controller";
+import { TagGamesQuerySchema } from "../mood-tags/schemas/tag-games-query.schema";
+import { UserTagParamsSchema } from "../mood-tags/schemas/user-tag-params.schema";
 import * as queueController from "../queue/queue.controller";
 import queueRouter from "../queue/queue.routes";
 import savedFiltersRouter from "../saved-filters/saved-filters.routes";
@@ -241,6 +243,18 @@ router.get(
 		requireVisibleProfileMiddleware("tag")
 	],
 	moodTagsController.getUserFavoriteTags
+);
+
+router.get(
+	"/users/:username/tags/:code/games",
+	[
+		authOptionalMiddleware,
+		rateLimiterMiddleware(publicLimiter),
+		validateSchemaMiddleware(UserTagParamsSchema, "params"),
+		validateSchemaMiddleware(TagGamesQuerySchema, "query"),
+		requireVisibleProfileMiddleware("tag")
+	],
+	moodTagsController.getUserFavoriteTagGames
 );
 
 router.post(

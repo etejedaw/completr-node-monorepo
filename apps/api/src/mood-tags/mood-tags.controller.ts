@@ -13,6 +13,7 @@ import { type ReplaceTagsDto } from "./dtos/replace-tags.dto";
 import { type UpdateTagDto } from "./dtos/update-tag.dto";
 import {
 	communityTagSerializer,
+	favoriteTaggedGamesPageSerializer,
 	favoriteTagSerializer,
 	gameCommunityTagSerializer,
 	ownTaggedGamesPageSerializer,
@@ -26,6 +27,7 @@ import { type SearchTagsQuery } from "./schemas/search-tags-query.schema";
 import { type TagCodeParams } from "./schemas/tag-code-params.schema";
 import { type TagGamesQuery } from "./schemas/tag-games-query.schema";
 import { type TagNameParams } from "./schemas/tag-name-params.schema";
+import { type UserTagParams } from "./schemas/user-tag-params.schema";
 import { toTagCode } from "./utils/to-tag-code.util";
 
 export async function putGameTags(request: Request, response: Response) {
@@ -170,6 +172,27 @@ export async function getUserFavoriteTags(
 	return response
 		.status(200)
 		.json({ data: { tags: favorites.map(favoriteTagSerializer) } });
+}
+
+export async function getUserFavoriteTagGames(
+	request: Request,
+	response: Response
+) {
+	const owner = request.locals.profileOwner as User;
+	const viewer = request.locals.user as RequestUser | undefined;
+	const params = request.locals.params as UserTagParams;
+	const query = request.locals.query as TagGamesQuery;
+
+	const page = await moodTagsService.findGamesByFavoriteTag(
+		owner.id,
+		params.code,
+		query,
+		viewer?.id !== owner.id
+	);
+
+	return response
+		.status(200)
+		.json({ data: favoriteTaggedGamesPageSerializer(page) });
 }
 
 export async function getGameCommunityTags(

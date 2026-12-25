@@ -36,6 +36,7 @@ import {
 	type AddedTagGames,
 	type CommunityTagStats,
 	type CommunityTagStatsRow,
+	type FavoriteTaggedGamesPage,
 	type GameCommunityTag,
 	type GameCommunityTagRow,
 	type OwnTaggedGamesPage,
@@ -44,6 +45,7 @@ import {
 	type TagDetails,
 	type TaggedGameIdRow,
 	type TaggedGamesPage,
+	type TaggedGamesSlice,
 	type TagIdentity,
 	type TotalRow,
 	type UserTagRow
@@ -321,31 +323,43 @@ export async function findTagsByUser(userId: string) {
 	);
 }
 
-export async function findGamesByOwnTag(
-	userId: string,
-	rawTag: string,
-	page: TagGamesQuery
-): Promise<OwnTaggedGamesPage> {
-	const { tag, code } = await findOwnTag(userId, rawTag);
+export function gameVisibleToVisitorsSql(
+	ownerIdSql: string,
+	gameIdSql: string
+) {
+	const inLibrary = (publicOnly: boolean) =>
+		`(${backlogService.gameInBacklogSql(ownerIdSql, gameIdSql, publicOnly)} OR ${gameShelfService.gameInShelfSql(ownerIdSql, gameIdSql, publicOnly)})`;
+	return `(${inLibrary(true)} OR NOT ${inLibrary(false)})`;
+}
 
-	const [total, rows] = await Promise.all([
-		UserGameTag.count({ where: { userId, code } }),
+async function findTaggedGames(
+	userId: string,
+	code: string,
+	page: TagGamesQuery,
+	publicOnly: boolean
+): Promise<TaggedGamesSlice> {
+	const onlyPublic = publicOnly
+		? `AND ${gameVisibleToVisitorsSql('"vote"."userId"', '"vote"."gameId"')}`
+		: "";
+	const taggedGamesFrom = `FROM "UserGameTags" AS "vote"
+		JOIN "Games" AS "game" ON "game"."id" = "vote"."gameId"
+		WHERE "vote"."userId" = :userId AND "vote"."code" = :code ${onlyPublic}`;
+	const replacements = {
+		userId,
+		code,
+		limit: page.limit,
+		offset: page.offset
+	};
+	const [totalRows, rows] = await Promise.all([
+		sequelize.query<TotalRow>(
+			`SELECT COUNT(*)::int AS "total" ${taggedGamesFrom}`,
+			{ replacements, type: QueryTypes.SELECT }
+		),
 		sequelize.query<TaggedGameIdRow>(
-			`SELECT "vote"."gameId"
-			FROM "UserGameTags" AS "vote"
-			JOIN "Games" AS "game" ON "game"."id" = "vote"."gameId"
-			WHERE "vote"."userId" = :userId AND "vote"."code" = :code
+			`SELECT "vote"."gameId" ${taggedGamesFrom}
 			ORDER BY "game"."title" ASC, "game"."id" ASC
 			LIMIT :limit OFFSET :offset`,
-			{
-				replacements: {
-					userId,
-					code,
-					limit: page.limit,
-					offset: page.offset
-				},
-				type: QueryTypes.SELECT
-			}
+			{ replacements, type: QueryTypes.SELECT }
 		)
 	]);
 
@@ -354,11 +368,44 @@ export async function findGamesByOwnTag(
 	);
 	const gameById = new Map(games.map(game => [game.id, game]));
 	return {
-		tag,
-		code,
-		total,
+		total: totalRows[0]?.total ?? 0,
 		games: rows.flatMap(row => gameById.get(row.gameId) ?? [])
 	};
+}
+
+export async function findGamesByOwnTag(
+	userId: string,
+	rawTag: string,
+	page: TagGamesQuery
+): Promise<OwnTaggedGamesPage> {
+	const { tag, code } = await findOwnTag(userId, rawTag);
+	const taggedGames = await findTaggedGames(userId, code, page, false);
+	return { tag, code, ...taggedGames };
+}
+
+export async function findGamesByFavoriteTag(
+	userId: string,
+	rawCode: string,
+	page: TagGamesQuery,
+	publicOnly: boolean
+): Promise<FavoriteTaggedGamesPage> {
+	const favorite = await MoodTagMeta.findOne({
+		where: {
+			userId,
+			code: toTagCode(rawCode),
+			favoriteOrder: { [Op.ne]: null }
+		},
+		attributes: ["tag", "code", "description", "icon", "color"]
+	});
+	if (!favorite) throw moodTagsServiceError.tagNotFoundError();
+
+	const taggedGames = await findTaggedGames(
+		userId,
+		favorite.code,
+		page,
+		publicOnly
+	);
+	return { favorite, ...taggedGames };
 }
 
 async function resolveUnlimitedTags(user: RequestUser) {

@@ -2,10 +2,12 @@ import { gameRatioSummarySerializer } from "../games/games.serializer";
 import { type MoodTagMeta } from "./mood-tag-meta.model";
 import {
 	type CommunityTagStats,
+	type FavoriteTaggedGamesPage,
 	type GameCommunityTag,
 	type OwnTaggedGamesPage,
 	type TaggedGame,
 	type TaggedGamesPage,
+	type TaggedGamesSlice,
 	type UserTagRow
 } from "./mood-tags.interface";
 
@@ -57,14 +59,20 @@ export function taggedGamesPageSerializer(page: TaggedGamesPage) {
 	};
 }
 
+function taggedGamesSliceSerializer(slice: TaggedGamesSlice) {
+	return {
+		total: slice.total,
+		games: slice.games.map(game =>
+			gameRatioSummarySerializer(game.get({ plain: true }))
+		)
+	};
+}
+
 export function ownTaggedGamesPageSerializer(page: OwnTaggedGamesPage) {
 	return {
 		tag: page.tag,
 		code: page.code,
-		total: page.total,
-		games: page.games.map(game =>
-			gameRatioSummarySerializer(game.get({ plain: true }))
-		)
+		...taggedGamesSliceSerializer(page)
 	};
 }
 
@@ -74,5 +82,15 @@ export function favoriteTagSerializer(meta: MoodTagMeta) {
 		code: meta.code,
 		icon: meta.icon,
 		color: meta.color
+	};
+}
+
+export function favoriteTaggedGamesPageSerializer(
+	page: FavoriteTaggedGamesPage
+) {
+	return {
+		...favoriteTagSerializer(page.favorite),
+		description: page.favorite.description,
+		...taggedGamesSliceSerializer(page)
 	};
 }
