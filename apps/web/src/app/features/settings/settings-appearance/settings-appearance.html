@@ -88,3 +88,31 @@
 		}
 	</div>
 </app-settings-panel>
+@if (canUseLargePages()) {
+<app-settings-panel
+	heading="Page size"
+	headingId="settings-page-size-heading"
+	description="How much of your own collections fits on each page."
+>
+	<ui-premium-badge
+		panelActions
+		interactive
+		label="Premium perk: larger pages"
+		[message]="'Your collections can show up to ' + largePageSize + ' per page.'"
+	/>
+	<app-settings-row
+		label="Larger pages"
+		[hint]="'On, your collections show ' + largePageSize + ' per page. Off, they go back to ' + pageSize + '.'"
+	>
+		<div class="flex md:justify-end">
+			<ui-switch
+				ariaLabel="Larger pages"
+				[checked]="largePagesEnabled()"
+				[disabled]="savingLargePages()"
+				(checkedChange)="setLargePages($event)"
+			/>
+		</div>
+	</app-settings-row>
+</app-settings-panel>
+}
+<app-gift-offer-card feature="pagination.extended" class="block empty:hidden" />

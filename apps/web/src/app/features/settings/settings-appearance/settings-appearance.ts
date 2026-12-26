@@ -3,25 +3,43 @@ import {
 	Component,
 	computed,
 	inject,
+	linkedSignal,
 	type OnInit,
 	signal
 } from "@angular/core";
 
 import { AuthService } from "../../../core/services/auth";
+import { OwnListPageSizeService } from "../../../core/services/own-list-page-size";
 import { ThemeService } from "../../../core/services/theme";
 import {
 	type ThemeId,
 	type ThemeOption
 } from "../../../core/services/theme.model";
 import { ToastService } from "../../../core/services/toast";
-import { UiPremiumBadge } from "../../../shared/ui";
+import { problemType } from "../../../core/utils/problem-details";
+import { GiftOfferCard } from "../../../shared/components/gift-offer-card/gift-offer-card";
+import {
+	LARGE_OWN_LIST_PAGE_SIZE,
+	OWN_LIST_PAGE_SIZE
+} from "../../../shared/constants/page-sizes";
+import { UiPremiumBadge, UiSwitch } from "../../../shared/ui";
+import { reportHttpFailure } from "../../../shared/utils/http-failure";
 import { SettingsPanel } from "../components/settings-panel";
+import { SettingsRow } from "../components/settings-row";
+
+const LARGE_PAGES_FORBIDDEN_ERROR = "USER_LARGE_PAGES_FORBIDDEN";
 
 @Component({
 	selector: "app-settings-appearance",
-	imports: [SettingsPanel, UiPremiumBadge],
+	imports: [
+		GiftOfferCard,
+		SettingsPanel,
+		SettingsRow,
+		UiPremiumBadge,
+		UiSwitch
+	],
 	templateUrl: "./settings-appearance.html",
-	host: { class: "contents" },
+	host: { class: "flex flex-col gap-6" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SettingsAppearance implements OnInit {
@@ -44,6 +62,15 @@ export class SettingsAppearance implements OnInit {
 			? this.catalog
 			: this.catalog.filter(theme => theme.tier === "free")
 	);
+
+	protected readonly canUseLargePages = inject(OwnListPageSizeService)
+		.canUseLargePages;
+	protected readonly largePagesEnabled = linkedSignal(
+		() => this.user()?.largePagesEnabled ?? true
+	);
+	protected readonly savingLargePages = signal(false);
+	protected readonly pageSize = OWN_LIST_PAGE_SIZE;
+	protected readonly largePageSize = LARGE_OWN_LIST_PAGE_SIZE;
 
 	ngOnInit() {
 		this.authService.loadUser().subscribe(res => {
@@ -91,6 +118,37 @@ export class SettingsAppearance implements OnInit {
 				} else {
 					this.toast.warning("Could not save theme.");
 				}
+			}
+		});
+	}
+
+	protected setLargePages(enabled: boolean) {
+		if (this.savingLargePages() || enabled === this.largePagesEnabled())
+			return;
+		this.largePagesEnabled.set(enabled);
+		this.savingLargePages.set(true);
+		this.authService.setLargePagesEnabled(enabled).subscribe({
+			next: () => {
+				this.savingLargePages.set(false);
+				this.toast.success(
+					`Your collections now show ${enabled ? this.largePageSize : this.pageSize} per page.`
+				);
+			},
+			error: (error: unknown) => {
+				this.savingLargePages.set(false);
+				this.largePagesEnabled.set(!enabled);
+				if (problemType(error) === LARGE_PAGES_FORBIDDEN_ERROR) {
+					this.toast.warning(
+						"Larger pages require a premium account."
+					);
+					this.authService.loadUser().subscribe();
+					return;
+				}
+				reportHttpFailure(
+					this.toast,
+					error,
+					"Could not save the page size."
+				);
 			}
 		});
 	}

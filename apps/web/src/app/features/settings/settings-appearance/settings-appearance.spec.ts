@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
+import { HttpErrorResponse } from "@angular/common/http";
 import { signal } from "@angular/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -13,6 +14,7 @@ import {
 	type ThemeOption
 } from "../../../core/services/theme.model";
 import { ToastService } from "../../../core/services/toast";
+import { GiftOffersService } from "../../../shared/components/gift-offer-card/gift-offers.service";
 import { SettingsAppearance } from "./settings-appearance";
 
 const premiumTheme: ThemeOption = {
@@ -28,15 +30,16 @@ describe("SettingsAppearance", () => {
 	const catalog = [...THEME_CATALOG, premiumTheme];
 	const grantedFeatures = signal<string[]>([]);
 	const loggedIn = signal(true);
-	const user = signal<{ theme: string | null } | null>(null);
+	const user = signal<{ largePagesEnabled: boolean } | null>(null);
 	const loadUser = vi.fn();
+	const setLargePagesEnabled = vi.fn();
 	const themeService = {
 		catalog,
 		currentId: vi.fn(),
 		setLocal: vi.fn(),
 		persist: vi.fn()
 	};
-	const toast = { success: vi.fn(), warning: vi.fn() };
+	const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
 
 	async function renderAppearance(
 		options: { stored?: ThemeId; serverTheme?: string | null } = {}
@@ -57,10 +60,15 @@ describe("SettingsAppearance", () => {
 						hasPremiumFeature: (feature: string) =>
 							grantedFeatures().includes(feature),
 						isLoggedIn: loggedIn.asReadonly(),
-						loadUser
+						loadUser,
+						setLargePagesEnabled
 					}
 				},
-				{ provide: ToastService, useValue: toast }
+				{ provide: ToastService, useValue: toast },
+				{
+					provide: GiftOffersService,
+					useValue: { listOffers: () => of([]) }
+				}
 			]
 		});
 	}
@@ -73,6 +81,7 @@ describe("SettingsAppearance", () => {
 		vi.clearAllMocks();
 		grantedFeatures.set([]);
 		loggedIn.set(true);
+		user.set(null);
 	});
 
 	it("lists the free themes and marks the stored one as selected", async () => {
@@ -243,5 +252,92 @@ describe("SettingsAppearance", () => {
 
 		expect(themeService.persist).toHaveBeenCalledWith("gold-rush");
 		expect(toast.success).toHaveBeenCalledWith("Gold Rush applied.");
+	});
+
+	describe("page size", () => {
+		const largePagesSwitch = () =>
+			screen.getByRole("switch", { name: "Larger pages" });
+
+		beforeEach(() => {
+			grantedFeatures.set(["pagination.extended"]);
+			user.set({ largePagesEnabled: true });
+		});
+
+		it("is hidden without access and marked as premium with it", async () => {
+			grantedFeatures.set(["themes.premium"]);
+			const { fixture } = await renderAppearance();
+			expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+
+			grantedFeatures.set(["pagination.extended"]);
+			fixture.detectChanges();
+
+			expect(largePagesSwitch()).toBeChecked();
+			expect(
+				screen.getByRole("button", {
+					name: "Premium perk: larger pages"
+				})
+			).toBeInTheDocument();
+		});
+
+		it("saves once when the switch is pressed repeatedly", async () => {
+			const typist = userEvent.setup();
+			const saved = new Subject<unknown>();
+			setLargePagesEnabled.mockReturnValue(saved);
+			const { fixture } = await renderAppearance();
+
+			await typist.dblClick(largePagesSwitch());
+			await typist.click(largePagesSwitch());
+
+			expect(setLargePagesEnabled).toHaveBeenCalledTimes(1);
+			expect(setLargePagesEnabled).toHaveBeenCalledWith(false);
+			user.set({ largePagesEnabled: false });
+			saved.next({});
+			fixture.detectChanges();
+			expect(largePagesSwitch()).not.toBeChecked();
+			expect(largePagesSwitch()).toBeEnabled();
+			expect(toast.success).toHaveBeenCalledWith(
+				"Your collections now show 100 per page."
+			);
+		});
+
+		it("goes back to the saved value when the request fails", async () => {
+			const typist = userEvent.setup();
+			const saved = new Subject<unknown>();
+			setLargePagesEnabled.mockReturnValue(saved);
+			const { fixture } = await renderAppearance();
+
+			await typist.click(largePagesSwitch());
+			expect(largePagesSwitch()).not.toBeChecked();
+			saved.error(new HttpErrorResponse({ status: 500 }));
+			fixture.detectChanges();
+
+			expect(largePagesSwitch()).toBeChecked();
+			expect(largePagesSwitch()).toBeEnabled();
+			expect(toast.error).toHaveBeenCalledWith(
+				"Could not save the page size."
+			);
+		});
+
+		it("refreshes the account when the access expired", async () => {
+			const typist = userEvent.setup();
+			setLargePagesEnabled.mockReturnValue(
+				throwError(
+					() =>
+						new HttpErrorResponse({
+							status: 403,
+							error: { type: "USER_LARGE_PAGES_FORBIDDEN" }
+						})
+				)
+			);
+			await renderAppearance();
+			loadUser.mockClear();
+
+			await typist.click(largePagesSwitch());
+
+			expect(toast.warning).toHaveBeenCalledWith(
+				"Larger pages require a premium account."
+			);
+			expect(loadUser).toHaveBeenCalledTimes(1);
+		});
 	});
 });
