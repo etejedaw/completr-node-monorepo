@@ -15,6 +15,7 @@ import { type Subscription } from "rxjs";
 import { ToastService } from "../../../core/services/toast";
 import { adminErrorMessage } from "../../../core/utils/admin-error-message";
 import { isToastedByErrorInterceptor } from "../../../core/utils/toasted-error-statuses";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiAlert,
 	UiBadge,
@@ -35,8 +36,6 @@ import { AdminDataRequestRejectDialog } from "../admin-data-request-reject-dialo
 import { type AdminDataRequest } from "../services/data-request-admin.model";
 import { DataRequestAdminService } from "../services/data-request-admin.service";
 import { type DataRequestStatusFilter } from "./admin-data-requests.model";
-
-const PAGE_SIZE = 20;
 
 const STATUS_FILTER_OPTIONS: readonly UiSegmentedOption<DataRequestStatusFilter>[] =
 	[
@@ -75,7 +74,7 @@ export class AdminDataRequests implements OnInit {
 	protected readonly typeDisplay = dataRequestTypeDisplay;
 	protected readonly statusBadge = dataRequestStatusBadge;
 	protected readonly daysRemainingBadge = daysRemainingBadge;
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly skeletonRows = [1, 2, 3];
 
 	protected readonly statusFilter =
@@ -109,7 +108,7 @@ export class AdminDataRequests implements OnInit {
 		this.listSubscription = this.dataRequestAdminService
 			.list({
 				status: status === "all" ? undefined : status,
-				limit: PAGE_SIZE,
+				limit: ADMIN_PAGE_SIZE,
 				offset: this.offset()
 			})
 			.subscribe({

@@ -20,6 +20,7 @@ import { AdminPremiumAccess } from "../../../shared/components/admin-premium-acc
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiActionMenu,
 	type UiActionMenuItem,
@@ -106,7 +107,7 @@ export class AdminUsers implements OnInit {
 	protected readonly query = signal("");
 	protected readonly search = signal("");
 	protected readonly offset = signal(0);
-	protected readonly limit = 50;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly isLoading = signal(true);
 	protected readonly loadFailed = signal(false);
 	protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];

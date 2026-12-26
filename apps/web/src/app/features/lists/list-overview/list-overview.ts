@@ -18,6 +18,7 @@ import { LibraryHero } from "../../../shared/components/library-hero/library-her
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
 import { ListCard } from "../../../shared/components/list-card/list-card";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
+import { SMALL_GRID_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { PremiumOnly } from "../../../shared/directives/premium-only";
 import {
 	UiAlert,
@@ -80,7 +81,7 @@ export class ListOverview implements OnInit {
 	protected readonly isSearching = signal(false);
 	protected readonly total = signal(0);
 	protected readonly offset = signal(0);
-	protected readonly limit = 25;
+	protected readonly limit = SMALL_GRID_PAGE_SIZE;
 	protected readonly skeletonRange = [0, 1, 2];
 	private readonly libraryPosters = injectLibraryPosters();
 	protected readonly heroPosters = computed(() => {

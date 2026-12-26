@@ -28,6 +28,7 @@ import {
 	type ProfileAccessError,
 	ProfileAccessState
 } from "../../../shared/components/profile-access-state/profile-access-state";
+import { COVER_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { UiButton, UiEmptyState } from "../../../shared/ui";
 
 @Component({
@@ -72,7 +73,7 @@ export class ProfileCollectionPage {
 	readonly emptyTitle = input("Nothing here yet");
 	readonly emptyText = input("");
 	readonly offset = input(0);
-	readonly limit = input(50);
+	readonly limit = input(COVER_PAGE_SIZE);
 	readonly query = model("");
 	readonly platform = model("");
 	readonly offsetChange = output<number>();

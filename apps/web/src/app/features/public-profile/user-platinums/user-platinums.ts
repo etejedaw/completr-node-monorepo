@@ -45,7 +45,7 @@ export class UserPlatinums {
 		(username, pagination) =>
 			this.libraryService.getUserPlatinums(username, pagination),
 		entry => entry.game,
-		{ limit: 100, platformOf: entry => entry.platform }
+		{ platformOf: entry => entry.platform }
 	);
 
 	constructor() {

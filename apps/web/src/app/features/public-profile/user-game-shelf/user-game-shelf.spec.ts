@@ -85,7 +85,7 @@ describe("UserGameShelf", () => {
 			await screen.findByRole("heading", { name: "Shelf" })
 		).toBeInTheDocument();
 		expect(getUserGameShelf).toHaveBeenCalledWith("ada", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getAllByText("Hades").length).toBeGreaterThan(0);

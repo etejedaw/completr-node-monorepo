@@ -14,6 +14,7 @@ import { type BacklogStatus, type Game } from "../../../core/models";
 import { CoverGrid } from "../../../shared/components/cover-grid/cover-grid";
 import { GameCoverCard } from "../../../shared/components/game-cover-card/game-cover-card";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
+import { SMALL_GRID_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiButton,
 	UiEmptyState,
@@ -27,8 +28,6 @@ import { injectBacklogQuickAdd } from "../../backlog/backlog-quick-add";
 import { injectFranchiseTracking } from "../franchise-tracking";
 import { FranchisesService } from "../franchises";
 import { type FranchiseDetail as FranchiseDetailData } from "../franchises.model";
-
-const PAGE_SIZE = 24;
 
 @Component({
 	selector: "app-franchise-detail",
@@ -50,7 +49,7 @@ export class FranchiseDetail {
 	private readonly route = inject(ActivatedRoute);
 	private readonly franchisesService = inject(FranchisesService);
 
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = SMALL_GRID_PAGE_SIZE;
 
 	private readonly code = toSignal(
 		this.route.paramMap.pipe(map(params => params.get("code") ?? "")),
@@ -66,7 +65,7 @@ export class FranchiseDetail {
 		params: () => ({ code: this.code(), offset: this.offset() }),
 		stream: ({ params }) =>
 			this.franchisesService.getFranchiseByCode(params.code, {
-				limit: PAGE_SIZE,
+				limit: SMALL_GRID_PAGE_SIZE,
 				offset: params.offset
 			})
 	});

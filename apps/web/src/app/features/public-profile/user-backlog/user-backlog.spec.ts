@@ -92,7 +92,7 @@ describe("UserBacklog", () => {
 
 		expect(await screen.findAllByText("Hades")).not.toHaveLength(0);
 		expect(getUserBacklog).toHaveBeenCalledWith("ada", {
-			limit: 50,
+			limit: 48,
 			offset: 0,
 			sort_by: "createdAt",
 			sort_order: "desc"

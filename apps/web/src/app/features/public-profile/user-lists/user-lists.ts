@@ -22,6 +22,7 @@ import { LibraryToolbar } from "../../../shared/components/library-toolbar/libra
 import { ListCard } from "../../../shared/components/list-card/list-card";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
 import { ProfileAccessState } from "../../../shared/components/profile-access-state/profile-access-state";
+import { SMALL_GRID_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiButton,
 	UiEmptyState,
@@ -46,7 +47,6 @@ import {
 	type ProfileListsTab
 } from "./user-lists-tab";
 
-const PAGE_SIZE = 24;
 const SEARCH_DEBOUNCE_MS = 300;
 const HERO_POSTER_COUNT = 12;
 const EMPTY_PAGE: PublicListsPage = { items: [], total: 0 };
@@ -87,7 +87,7 @@ export class UserLists {
 	protected readonly username =
 		this.route.snapshot.paramMap.get("username") ?? "";
 	protected readonly backLink = profileBackLink(this.username);
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = SMALL_GRID_PAGE_SIZE;
 	protected readonly skeletonRange = [0, 1, 2, 3, 4, 5];
 
 	protected readonly tab = toSignal(
@@ -123,7 +123,7 @@ export class UserLists {
 			offset: this.offset()
 		}),
 		stream: ({ params: { tab, search, offset } }) =>
-			this.fetchPage(tab, { limit: PAGE_SIZE, offset, search })
+			this.fetchPage(tab, { limit: SMALL_GRID_PAGE_SIZE, offset, search })
 	});
 
 	private readonly totals = rxResource({
@@ -162,7 +162,10 @@ export class UserLists {
 	private readonly inRangeOffset = computed(() => {
 		const page = this.page();
 		if (!page || page.items.length > 0 || this.offset() === 0) return null;
-		return Math.max(0, Math.ceil(page.total / PAGE_SIZE) - 1) * PAGE_SIZE;
+		return (
+			Math.max(0, Math.ceil(page.total / SMALL_GRID_PAGE_SIZE) - 1) *
+			SMALL_GRID_PAGE_SIZE
+		);
 	});
 
 	protected readonly isLoading = computed(

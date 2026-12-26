@@ -92,7 +92,7 @@ describe("UserQueue", () => {
 			await screen.findByRole("heading", { name: "Up Next" })
 		).toBeInTheDocument();
 		expect(getUserQueue).toHaveBeenCalledWith("ada", {
-			limit: 100,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getByText(/games in their queue/)).toHaveTextContent(

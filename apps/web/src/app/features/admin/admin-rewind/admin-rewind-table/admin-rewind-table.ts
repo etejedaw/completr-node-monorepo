@@ -21,6 +21,7 @@ import { debounceTime, Subject, type Subscription } from "rxjs";
 import { ToastService } from "../../../../core/services/toast";
 import { LibraryToolbar } from "../../../../shared/components/library-toolbar/library-toolbar";
 import { PageSearch } from "../../../../shared/components/page-search/page-search";
+import { ADMIN_PAGE_SIZE } from "../../../../shared/constants/page-sizes";
 import {
 	UiAlert,
 	UiBadge,
@@ -51,7 +52,6 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300;
 const NO_AI_ACCESS_ERROR = "REWIND_NO_AI_ACCESS";
-const PAGE_SIZE = 50;
 
 const ACCESS_KIND_BADGES: Record<AdminRewindAccessKind, AccessKindBadge> = {
 	none: { label: "No AI", tone: "neutral", icon: "remove" },
@@ -86,7 +86,7 @@ export class AdminRewindTable {
 	readonly years = input.required<readonly number[]>();
 	readonly defaultYear = input<number | null>(null);
 
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly skeletonRows = [1, 2, 3, 4, 5];
 	protected readonly year = linkedSignal<number | null>(
 		() => this.defaultYear() ?? this.years()[0] ?? null

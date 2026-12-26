@@ -98,7 +98,7 @@ describe("UserPlatinums", () => {
 			await screen.findByRole("heading", { name: "Platinums" })
 		).toBeInTheDocument();
 		expect(getUserPlatinums).toHaveBeenCalledWith("ada", {
-			limit: 100,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getAllByText("Astro Bot").length).toBeGreaterThan(0);

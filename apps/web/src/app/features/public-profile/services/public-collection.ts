@@ -12,6 +12,7 @@ import {
 	countByPlatform,
 	matchesPlatform
 } from "../../../shared/components/platform-filter/platform-filter";
+import { COVER_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { hasLoadFailedOf, profileAccessErrorOf } from "./profile-access-error";
 import {
@@ -33,7 +34,7 @@ export function injectPublicCollection<T>(
 		platformOf?: (item: T) => CollectionPlatform | null | undefined;
 	} = {}
 ) {
-	const limit = options.limit ?? 50;
+	const limit = options.limit ?? COVER_PAGE_SIZE;
 	const platformOf = options.platformOf;
 	const route = inject(ActivatedRoute);
 	const authService = inject(AuthService);

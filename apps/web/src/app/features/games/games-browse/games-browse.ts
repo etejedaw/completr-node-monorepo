@@ -46,6 +46,7 @@ import {
 	ONLINE_SEARCH_UNAVAILABLE_TITLE,
 	onlineSourceLabel
 } from "../../../shared/constants/online-search";
+import { COVER_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiBottomSheet,
 	UiButton,
@@ -167,7 +168,7 @@ export class GamesBrowse implements OnInit {
 	protected readonly filteredGames = signal<Game[]>([]);
 	protected readonly filteredTotal = signal(0);
 	protected readonly filteredOffset = signal(0);
-	protected readonly filteredLimit = 50;
+	protected readonly filteredLimit = COVER_PAGE_SIZE;
 	protected readonly isLoadingFiltered = signal(false);
 	protected readonly activeFiltersCount = computed(() => {
 		let n = 0;

@@ -1,6 +1,7 @@
 import { computed, signal } from "@angular/core";
 
 import { type OwnTagGame } from "../../core/services/mood-tags.model";
+import { SMALL_GRID_PAGE_SIZE } from "../constants/page-sizes";
 import { gameArtUrl } from "./game-art";
 import { injectLatestLoader } from "./inject-latest-loader";
 import {
@@ -9,7 +10,6 @@ import {
 	type TagGamesStatus
 } from "./inject-tag-games-pager.model";
 
-const PAGE_SIZE = 24;
 const HERO_POSTERS = 8;
 
 function appendNewGames<Game extends OwnTagGame>(
@@ -56,18 +56,21 @@ export function injectTagGamesPager<
 		total.set(0);
 		loadingMore.set(false);
 		loadMoreFailed.set(false);
-		firstPage.load(options.fetch(key, { limit: PAGE_SIZE, offset: 0 }), {
-			next: page => {
-				games.set(page.games);
-				total.set(page.total);
-				status.set("ready");
-				options.onOpened?.(page);
-			},
-			error: error => {
-				status.set("error");
-				options.onFailed?.(error);
+		firstPage.load(
+			options.fetch(key, { limit: SMALL_GRID_PAGE_SIZE, offset: 0 }),
+			{
+				next: page => {
+					games.set(page.games);
+					total.set(page.total);
+					status.set("ready");
+					options.onOpened?.(page);
+				},
+				error: error => {
+					status.set("error");
+					options.onFailed?.(error);
+				}
 			}
-		});
+		);
 	};
 
 	const reload = () => {
@@ -81,7 +84,7 @@ export function injectTagGamesPager<
 		loadMoreFailed.set(false);
 		nextPage.load(
 			options.fetch(openedKey, {
-				limit: PAGE_SIZE,
+				limit: SMALL_GRID_PAGE_SIZE,
 				offset: games().length
 			}),
 			{

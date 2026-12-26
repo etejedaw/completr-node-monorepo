@@ -28,6 +28,7 @@ import { LibraryToolbar } from "../../../shared/components/library-toolbar/libra
 import { PageSearch } from "../../../shared/components/page-search/page-search";
 import { ProfileAccessState } from "../../../shared/components/profile-access-state/profile-access-state";
 import { UnfollowConfirmDialog } from "../../../shared/components/unfollow-confirm-dialog/unfollow-confirm-dialog";
+import { SMALL_GRID_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiButton,
 	UiEmptyState,
@@ -46,7 +47,6 @@ import {
 
 export type ConnectionKind = "followers" | "following";
 
-const PAGE_SIZE = 24;
 const SEARCH_DEBOUNCE_MS = 300;
 const EMPTY_PAGE: ConnectionsPage = { users: [], total: 0 };
 
@@ -93,7 +93,7 @@ export class UserConnections {
 	protected readonly query = signal("");
 	protected readonly search = signal("");
 	protected readonly offset = signal(0);
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = SMALL_GRID_PAGE_SIZE;
 	protected readonly skeletonRange = [0, 1, 2, 3, 4, 5];
 
 	private readonly searchChanges = new Subject<string>();
@@ -105,7 +105,7 @@ export class UserConnections {
 			offset: this.offset()
 		}),
 		stream: ({ params: { username, search, offset } }) => {
-			const query = { limit: PAGE_SIZE, offset, search };
+			const query = { limit: SMALL_GRID_PAGE_SIZE, offset, search };
 			return this.kind === "followers"
 				? this.socialService.getFollowers(username, query)
 				: this.socialService.getFollowing(username, query);
@@ -139,7 +139,10 @@ export class UserConnections {
 	private readonly inRangeOffset = computed(() => {
 		const page = this.page();
 		if (!page || page.users.length > 0 || this.offset() === 0) return null;
-		return Math.max(0, Math.ceil(page.total / PAGE_SIZE) - 1) * PAGE_SIZE;
+		return (
+			Math.max(0, Math.ceil(page.total / SMALL_GRID_PAGE_SIZE) - 1) *
+			SMALL_GRID_PAGE_SIZE
+		);
 	});
 
 	protected readonly isLoading = computed(

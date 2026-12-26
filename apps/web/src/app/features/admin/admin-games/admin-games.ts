@@ -40,6 +40,7 @@ import { GamePoster } from "../../../shared/components/game-poster/game-poster";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { GameArtPipe } from "../../../shared/pipes/game-art";
 import {
 	UiActionMenu,
@@ -143,7 +144,7 @@ export class AdminGames implements OnInit {
 	];
 	protected readonly searchQuery = signal("");
 	protected readonly offset = signal(0);
-	protected readonly limit = 50;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly noScores = signal(false);
 	protected readonly noTimes = signal(false);
 	protected readonly noPlatforms = signal(false);

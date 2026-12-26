@@ -85,7 +85,7 @@ describe("UserWishlist", () => {
 			await screen.findByRole("heading", { name: "Wanted" })
 		).toBeInTheDocument();
 		expect(getUserWishlist).toHaveBeenCalledWith("ada", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getAllByText("Hades").length).toBeGreaterThan(0);

@@ -15,8 +15,6 @@ import { QueueBrowser } from "../../queue/queue-browser/queue-browser";
 import { injectPublicCollection } from "../services/public-collection";
 import { PublicLibraryService } from "../services/public-library.service";
 
-const QUEUE_PAGE_SIZE = 100;
-
 @Component({
 	selector: "app-user-queue",
 	imports: [
@@ -36,8 +34,7 @@ export class UserQueue {
 	protected readonly collection = injectPublicCollection<QueueEntry>(
 		(username, pagination) =>
 			this.libraryService.getUserQueue(username, pagination),
-		entry => entry.backlog.game,
-		{ limit: QUEUE_PAGE_SIZE }
+		entry => entry.backlog.game
 	);
 	protected readonly backLink = computed(() =>
 		profileBackLink(this.collection.username())

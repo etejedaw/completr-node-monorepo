@@ -12,6 +12,7 @@ import { type Subscription } from "rxjs";
 
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiBadge,
 	UiButton,
@@ -81,7 +82,7 @@ export class AdminAudit implements OnInit {
 	protected readonly offset = signal(0);
 	protected readonly isLoading = signal(true);
 	protected readonly loadFailed = signal(false);
-	protected readonly limit = 50;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly actionFilter = signal<string>("");
 	protected readonly targetTypeFilter = signal<string>("");
 	protected readonly actionOptions = toPickerOptions(

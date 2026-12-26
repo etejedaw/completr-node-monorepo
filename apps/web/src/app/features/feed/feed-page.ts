@@ -17,6 +17,7 @@ import { avatarRing } from "../../core/utils/premium";
 import { LibraryHero } from "../../shared/components/library-hero/library-hero";
 import { type LibraryHeroPoster } from "../../shared/components/library-hero/library-hero.model";
 import { LibraryToolbar } from "../../shared/components/library-toolbar/library-toolbar";
+import { FEED_PAGE_SIZE } from "../../shared/constants/page-sizes";
 import { PremiumOnly } from "../../shared/directives/premium-only";
 import {
 	UiAvatar,
@@ -38,7 +39,6 @@ import { type ActivityDayGroup } from "./feed-page.model";
 
 const DAY_MS = 86_400_000;
 const ACTIVITY_NOT_FOUND_STATUS = 404;
-const FEED_PAGE_SIZE = 25;
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en", { weekday: "long" });
 const DATE_FORMAT = new Intl.DateTimeFormat("en", {
 	month: "short",

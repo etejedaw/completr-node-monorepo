@@ -22,6 +22,7 @@ import { AuthService } from "../../../core/services/auth";
 import { GamesService } from "../../../core/services/games";
 import { type OnlineGameSearchResult } from "../../../core/services/games.model";
 import { ViewportService } from "../../../core/services/viewport";
+import { COVER_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { ListsService } from "../../lists/lists";
 import { GamesBrowse } from "./games-browse";
 
@@ -88,7 +89,7 @@ describe("GamesBrowse", () => {
 	function filteredCalls() {
 		return getGames.mock.calls
 			.map(([query]) => query as Record<string, unknown>)
-			.filter(query => query["limit"] === 50);
+			.filter(query => query["limit"] === COVER_PAGE_SIZE);
 	}
 
 	function lastFiltered() {
@@ -179,8 +180,10 @@ describe("GamesBrowse", () => {
 		getGames
 			.mockReset()
 			.mockImplementation((query: Record<string, unknown>) => {
-				if (query["limit"] === 50)
-					return of({ data: { ...filtered, limit: 50, offset: 0 } });
+				if (query["limit"] === COVER_PAGE_SIZE)
+					return of({
+						data: { ...filtered, limit: COVER_PAGE_SIZE, offset: 0 }
+					});
 				if (query["genre"])
 					return of({
 						data: {
@@ -368,8 +371,10 @@ describe("GamesBrowse", () => {
 
 		it("tries another genre when the first one has no games", async () => {
 			getGames.mockImplementation((query: Record<string, unknown>) => {
-				if (query["limit"] === 50)
-					return of({ data: { ...filtered, limit: 50, offset: 0 } });
+				if (query["limit"] === COVER_PAGE_SIZE)
+					return of({
+						data: { ...filtered, limit: COVER_PAGE_SIZE, offset: 0 }
+					});
 				if (query["genre"] === "rpg")
 					return of({
 						data: { games: [], total: 0, limit: 16, offset: 0 }
@@ -826,7 +831,7 @@ describe("GamesBrowse", () => {
 				await screen.findByRole("heading", { name: "RPG games" })
 			).toBeInTheDocument();
 			expect(lastFiltered()).toEqual({
-				limit: 50,
+				limit: COVER_PAGE_SIZE,
 				offset: 0,
 				sort_by: "createdAt",
 				sort_order: "desc",
@@ -881,7 +886,7 @@ describe("GamesBrowse", () => {
 
 			await waitFor(() =>
 				expect(lastFiltered()).toEqual({
-					limit: 50,
+					limit: COVER_PAGE_SIZE,
 					offset: 0,
 					sort_by: "createdAt",
 					sort_order: "desc",
@@ -960,7 +965,12 @@ describe("GamesBrowse", () => {
 			);
 			expect(screen.getByLabelText("Loading games")).toBeInTheDocument();
 			pending.next({
-				data: { games: [game("f1")], total: 1, limit: 50, offset: 0 }
+				data: {
+					games: [game("f1")],
+					total: 1,
+					limit: COVER_PAGE_SIZE,
+					offset: 0
+				}
 			});
 			expect(await screen.findByText("Game f1")).toBeInTheDocument();
 			expect(screen.getByRole("status")).toHaveTextContent("1 game ·");
@@ -1149,7 +1159,7 @@ describe("GamesBrowse", () => {
 			await userEvent.click(chip("RPG"));
 
 			await screen.findByRole("heading", { name: "RPG games" });
-			expect(screen.getByText("1–50 of 120")).toBeInTheDocument();
+			expect(screen.getByText("1–48 of 120")).toBeInTheDocument();
 			expect(
 				screen.getByRole("button", { name: "Previous page" })
 			).toBeDisabled();
@@ -1169,7 +1179,10 @@ describe("GamesBrowse", () => {
 			);
 
 			expect(filteredCalls()).toContainEqual(
-				expect.objectContaining({ offset: 50, genres: "rpg" })
+				expect.objectContaining({
+					offset: COVER_PAGE_SIZE,
+					genres: "rpg"
+				})
 			);
 		});
 
@@ -1183,10 +1196,11 @@ describe("GamesBrowse", () => {
 				screen.getByRole("button", { name: "Next page" })
 			);
 
-			expect(
-				await screen.findByText("51–100 of 120")
-			).toBeInTheDocument();
-			expect(lastFiltered()).toMatchObject({ offset: 50, genres: "rpg" });
+			expect(await screen.findByText("49–96 of 120")).toBeInTheDocument();
+			expect(lastFiltered()).toMatchObject({
+				offset: COVER_PAGE_SIZE,
+				genres: "rpg"
+			});
 			expect(
 				screen.getByRole("button", { name: "Previous page" })
 			).toBeEnabled();
@@ -1237,7 +1251,7 @@ describe("GamesBrowse", () => {
 			});
 
 			expect(lastFiltered()).toEqual({
-				limit: 50,
+				limit: COVER_PAGE_SIZE,
 				offset: 0,
 				sort_by: "title",
 				sort_order: "asc",

@@ -27,6 +27,7 @@ import {
 } from "../../../shared/components/profile-access-state/profile-access-state";
 import { ViewModeToggle } from "../../../shared/components/view-mode-toggle/view-mode-toggle";
 import { type ViewModeOption } from "../../../shared/components/view-mode-toggle/view-mode-toggle.model";
+import { COVER_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiButton,
 	UiOptionPicker,
@@ -42,8 +43,6 @@ import { gameArtUrl } from "../../../shared/utils/game-art";
 import { BacklogTable } from "../../backlog/components/backlog-table/backlog-table";
 import { profileAccessErrorOf } from "../services/profile-access-error";
 import { PublicLibraryService } from "../services/public-library.service";
-
-const PAGE_SIZE = 50;
 
 const SHAREABLE_FILTER_KEYS = [
 	"platform_id",
@@ -148,7 +147,7 @@ export class UserBacklog implements OnInit {
 	protected readonly error = signal<ProfileAccessError | null>(null);
 	protected readonly pointer = inject(PointerService);
 	protected readonly activeStatus = signal("");
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = COVER_PAGE_SIZE;
 	protected readonly skeletonRange = [0, 1, 2, 3, 4, 5];
 	protected readonly flippedEntryIds = signal<Set<string>>(new Set());
 	protected readonly heroPosters = computed(() =>

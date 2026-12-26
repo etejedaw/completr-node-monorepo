@@ -88,7 +88,7 @@ describe("UserReviews", () => {
 		expect(await screen.findByText("Great loop")).toBeInTheDocument();
 		expect(screen.getByText("Tough but fair")).toBeInTheDocument();
 		expect(getUserReviews).toHaveBeenCalledWith("ada", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(

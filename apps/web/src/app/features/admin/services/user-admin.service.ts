@@ -5,6 +5,7 @@ import { map } from "rxjs";
 import { environment } from "../../../../environments/environment";
 import { type User } from "../../../core/models";
 import { buildHttpParams } from "../../../core/utils/http-params";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { SUPPRESS_VALIDATION_TOAST } from "../../../shared/utils/validation-errors";
 import {
 	type AdminUser,
@@ -31,7 +32,7 @@ export class UserAdminService {
 			.pipe(map(res => res.data.user));
 	}
 
-	listUsers(limit = 50, offset = 0, q = "") {
+	listUsers(limit = ADMIN_PAGE_SIZE, offset = 0, q = "") {
 		const params = buildHttpParams({ limit, offset, search: q.trim() });
 		return this.http
 			.get<{

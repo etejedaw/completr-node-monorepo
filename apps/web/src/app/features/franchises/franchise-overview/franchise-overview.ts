@@ -13,6 +13,7 @@ import { debounceTime, distinctUntilChanged, map } from "rxjs";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
+import { SMALL_GRID_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiButton,
 	UiEmptyState,
@@ -27,7 +28,6 @@ import { injectFranchiseTracking } from "../franchise-tracking";
 import { FranchisesService } from "../franchises";
 import { type FranchisePage } from "../franchises.model";
 
-const PAGE_SIZE = 24;
 const SEARCH_DEBOUNCE_MS = 300;
 const SKELETON_CARD_COUNT = 6;
 
@@ -52,7 +52,7 @@ const SKELETON_CARD_COUNT = 6;
 export class FranchiseOverview {
 	private readonly franchisesService = inject(FranchisesService);
 
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = SMALL_GRID_PAGE_SIZE;
 	protected readonly skeletonRange = Array.from(
 		{ length: SKELETON_CARD_COUNT },
 		(_, index) => index
@@ -78,7 +78,7 @@ export class FranchiseOverview {
 		stream: ({ params }) =>
 			this.franchisesService.getFranchises({
 				search: params.search || undefined,
-				limit: PAGE_SIZE,
+				limit: SMALL_GRID_PAGE_SIZE,
 				offset: params.offset
 			})
 	});

@@ -16,6 +16,7 @@ import { ToastService } from "../../../core/services/toast";
 import { LibraryHero } from "../../../shared/components/library-hero/library-hero";
 import { LibraryToolbar } from "../../../shared/components/library-toolbar/library-toolbar";
 import { PageSearch } from "../../../shared/components/page-search/page-search";
+import { ADMIN_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiActionMenu,
 	type UiActionMenuItem,
@@ -38,7 +39,6 @@ import { type AdminFranchiseModalData } from "../admin-franchise-modal/admin-fra
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_MAX_LENGTH = 100;
-const PAGE_SIZE = 50;
 
 @Component({
 	selector: "app-admin-franchises",
@@ -76,7 +76,7 @@ export class AdminFranchises implements OnInit {
 	protected readonly query = signal("");
 	protected readonly search = signal("");
 	protected readonly offset = signal(0);
-	protected readonly limit = PAGE_SIZE;
+	protected readonly limit = ADMIN_PAGE_SIZE;
 	protected readonly rowMenuItems: UiActionMenuItem[] = [
 		{ id: "edit", label: "Edit franchise", icon: "edit" },
 		{

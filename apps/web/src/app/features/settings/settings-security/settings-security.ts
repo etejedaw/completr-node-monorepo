@@ -23,6 +23,7 @@ import {
 } from "../../../core/utils/password-policy";
 import { problemType } from "../../../core/utils/problem-details";
 import { PasswordRules } from "../../../shared/components/password-rules/password-rules";
+import { SESSIONS_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import {
 	UiBadge,
 	UiButton,
@@ -37,7 +38,6 @@ import { SettingsPanel } from "../components/settings-panel";
 import { SettingsRow } from "../components/settings-row";
 import { currentSessionFirst, describeDevice, timeAgo } from "./session-device";
 
-const SESSIONS_PAGE_SIZE = 10;
 const CURRENT_PASSWORD_MAX_LENGTH = 128;
 const INVALID_CURRENT_PASSWORD = "AUTH_INVALID_CURRENT_PASSWORD";
 const EMPTY_PASSWORDS = {

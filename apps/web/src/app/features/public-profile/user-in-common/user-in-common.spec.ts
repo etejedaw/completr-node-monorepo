@@ -105,7 +105,7 @@ describe("UserInCommon", () => {
 
 		expect(await screen.findAllByText("Hades")).not.toHaveLength(0);
 		expect(getComparison).toHaveBeenCalledWith("grace", "completed", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getByText(/you both completed/)).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe("UserInCommon", () => {
 		);
 
 		expect(getComparison).toHaveBeenCalledWith("grace", "not_started", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(await screen.findAllByText("Celeste")).not.toHaveLength(0);

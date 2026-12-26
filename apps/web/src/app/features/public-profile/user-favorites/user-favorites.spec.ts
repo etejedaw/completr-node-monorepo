@@ -85,7 +85,7 @@ describe("UserFavorites", () => {
 			await screen.findByRole("heading", { name: "Favorites" })
 		).toBeInTheDocument();
 		expect(getUserFavorites).toHaveBeenCalledWith("ada", {
-			limit: 50,
+			limit: 48,
 			offset: 0
 		});
 		expect(screen.getAllByText("Hades").length).toBeGreaterThan(0);
