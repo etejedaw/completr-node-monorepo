@@ -163,6 +163,12 @@
 	}
 </app-library-hero>
 
+<app-list-summary-strip
+	[items]="current.items"
+	[scoreSource]="current.scoreSource"
+	[durationSource]="current.durationSource"
+/>
+
 @if (showComparisonBanner()) {
 <div
 	role="status"
