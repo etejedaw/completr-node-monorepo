@@ -57,10 +57,11 @@ npm workspaces. Cada app tiene su `package.json`; el lockfile, el tooling (ESLin
 | ---------------------- | ----------------------------------------------------------------- |
 | `apps/api`             | Backend, migraciones, scripts, `docker-compose.yml` de desarrollo |
 | `apps/web`             | Frontend Angular, config de nginx                                 |
-| `apps/landing`         | Landing Astro (sitio público y changelog para usuarios), nginx    |
+| `apps/landing`         | Landing Astro (sitio público y changelog para usuarios), Worker   |
 | `docs/`                | Documentación técnica de las apps y el changelog único            |
 | `.claude/skills/`      | Skills del proyecto                                               |
-| `captain-definition-*` | Deploy de cada app                                                |
+| `captain-definition-*` | Deploy de la API y la web en CapRover                             |
+| `.github/workflows/`   | Deploy de la landing en Cloudflare Workers                        |
 
 Los scripts están en el `package.json` de la raíz y de cada app. Si un script o un CLI hace la tarea (instalar una dependencia, crear una migración), se usa ese y no se edita a mano: ver [`docs/context/conventions.md`](docs/context/conventions.md#scripts-y-clis-antes-que-edición-a-mano).
 
