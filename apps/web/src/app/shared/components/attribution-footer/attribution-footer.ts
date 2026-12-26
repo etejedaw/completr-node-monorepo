@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
+import { environment } from "../../../../environments/environment";
+
 const DATA_SOURCES = [
 	{ name: "RAWG.io", url: "https://rawg.io" },
 	{ name: "HowLongToBeat", url: "https://howlongtobeat.com" },
@@ -37,6 +39,15 @@ const FOOTER_LINK_CLASSES =
 					</li>
 				}
 				<li>
+					<a
+						[href]="landingUrl"
+						target="_blank"
+						rel="noopener noreferrer"
+						[class]="linkClasses"
+						>completr.app</a
+					>
+				</li>
+				<li>
 					<a routerLink="/privacy" [class]="linkClasses"
 						>Privacy Policy</a
 					>
@@ -48,6 +59,7 @@ const FOOTER_LINK_CLASSES =
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AttributionFooter {
+	protected readonly landingUrl = environment.landingUrl;
 	protected readonly dataSources = DATA_SOURCES;
 	protected readonly linkClasses = FOOTER_LINK_CLASSES;
 }

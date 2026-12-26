@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
+import { environment } from "../../../environments/environment";
 import {
 	FEEDBACK_EMAIL,
 	InfoPageLinks
@@ -62,6 +63,7 @@ export class AboutPage {
 	protected readonly posters = injectLibraryPosters();
 	protected readonly dataSources = DATA_SOURCES;
 	protected readonly stack = STACK;
+	protected readonly landingUrl = environment.landingUrl;
 	protected readonly repositoryUrl = REPOSITORY_URL;
 	protected readonly issuesUrl = `${REPOSITORY_URL}/issues`;
 	protected readonly feedbackEmail = FEEDBACK_EMAIL;
