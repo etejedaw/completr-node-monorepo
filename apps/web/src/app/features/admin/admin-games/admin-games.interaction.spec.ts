@@ -1143,15 +1143,20 @@ describe("AdminGames interaction", () => {
 		it("resets search, status and chips with a single click", async () => {
 			const user = userEvent.setup();
 			await renderLoaded();
+			const untilNoMatchesFor = (param: string) =>
+				untilVisible(() => {
+					expect(lastQuery().has(param)).toBe(true);
+					expect(
+						screen.getByText("No games match these filters.")
+					).toBeInTheDocument();
+				});
 
 			await user.type(searchBox(), "zzz");
+			await untilNoMatchesFor("search");
 			await user.click(statusOption("All"));
+			await untilNoMatchesFor("include_inactive");
 			await applyMissing(user, ["No scores"]);
-			await untilVisible(() =>
-				expect(
-					screen.getByText("No games match these filters.")
-				).toBeInTheDocument()
-			);
+			await untilNoMatchesFor("no_scores");
 
 			await user.click(
 				screen.getByRole("button", { name: "Clear filters" })
