@@ -12,32 +12,36 @@ import { earnsCompletionMedal } from "../../utils/list-completion";
 	selector: "app-progress-meter",
 	imports: [UiProgress],
 	template: `
-		<div class="flex items-center justify-between gap-3 text-xs">
-			<span
-				class="font-semibold uppercase tracking-[0.14em] text-fg-muted"
-				>{{ label() }}</span
-			>
-			<span
-				class="flex items-center gap-1.5 font-semibold text-fg tabular-nums"
-			>
-				@if (hasCompletionMedal()) {
-					<span class="inline-flex items-center gap-0.5 text-success">
-						<span aria-hidden="true" class="material-icons text-sm"
-							>military_tech</span
-						>
-						Completed
-					</span>
-				}
-				{{ completed() }}/{{ total() }}
-			</span>
+		<div class="flex flex-1 min-w-0 flex-col gap-1.5">
+			<div class="flex items-center justify-between gap-3 text-xs">
+				<span
+					class="font-semibold uppercase tracking-[0.14em] text-fg-muted"
+					>{{ label() }}</span
+				>
+				<span
+					class="flex items-center gap-1.5 font-semibold text-fg tabular-nums"
+				>
+					@if (hasCompletionMedal()) {
+						<span class="text-success">Completed</span>
+					}
+					{{ completed() }}/{{ total() }}
+				</span>
+			</div>
+			<ui-progress
+				[value]="completed()"
+				[max]="total() || 1"
+				indicatorClass="bg-gradient-to-r from-brand to-success"
+			/>
 		</div>
-		<ui-progress
-			[value]="completed()"
-			[max]="total() || 1"
-			indicatorClass="bg-gradient-to-r from-brand to-success"
-		/>
+		@if (hasCompletionMedal()) {
+			<span
+				aria-hidden="true"
+				class="material-icons shrink-0 -my-3 -mx-2 text-5xl text-success"
+				>military_tech</span
+			>
+		}
 	`,
-	host: { class: "flex flex-col gap-1.5" },
+	host: { class: "flex items-center gap-3" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProgressMeter {
