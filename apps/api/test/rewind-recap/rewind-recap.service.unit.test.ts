@@ -7,7 +7,10 @@ import { iaProvider } from "../../src/ia/ia.provider";
 import { type RewindAiRecap } from "../../src/rewind/rewind.interface";
 import { buildRewindRecapInstructions } from "../../src/rewind-recap/rewind-recap.prompt";
 import { generateRewindAiRecap } from "../../src/rewind-recap/rewind-recap.service";
-import { RewindAiRecapSchema } from "../../src/rewind-recap/schemas/rewind-ai-recap.schema";
+import {
+	RewindAiRecapLastResortSchema,
+	RewindAiRecapSchema
+} from "../../src/rewind-recap/schemas/rewind-ai-recap.schema";
 import { finishedRun } from "../rewind/rewind-run.builder";
 import { captureRejection } from "../unit-helpers/mocks";
 import { buildRecapInput } from "./rewind-recap.fixtures";
@@ -48,7 +51,9 @@ void describe("generateRewindAiRecap", () => {
 
 		assert.deepEqual(recap, RECAP);
 		assert.equal(generateJson.mock.callCount(), 1);
-		const [schema, request] = generateJson.mock.calls[0]?.arguments ?? [];
+		const [schema, request, lastResortSchema] =
+			generateJson.mock.calls[0]?.arguments ?? [];
+		assert.equal(lastResortSchema, RewindAiRecapLastResortSchema);
 		assert.equal(schema, RewindAiRecapSchema);
 		assert.equal(request?.schemaName, "rewind_ai_recap");
 		assert.equal(request?.maxTokens, 3000);

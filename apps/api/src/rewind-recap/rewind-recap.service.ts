@@ -4,7 +4,10 @@ import { type RewindAiRecap } from "../rewind/rewind.interface";
 import { resolveCurrentRewindDay } from "../rewind/utils/resolve-current-rewind-day.util";
 import { type RewindRecapInput } from "./rewind-recap.interface";
 import { buildRewindRecapInstructions } from "./rewind-recap.prompt";
-import { RewindAiRecapSchema } from "./schemas/rewind-ai-recap.schema";
+import {
+	RewindAiRecapLastResortSchema,
+	RewindAiRecapSchema
+} from "./schemas/rewind-ai-recap.schema";
 import { buildRewindRecapContent } from "./utils/build-rewind-recap-content.util";
 import { fixSpanishImperativeAccents } from "./utils/fix-spanish-imperative-accents.util";
 
@@ -46,10 +49,14 @@ export async function generateRewindAiRecap(
 	input: RewindRecapInput
 ): Promise<RewindAiRecap> {
 	const today = resolveCurrentRewindDay();
-	const recap = await iaProvider.generateJson(RewindAiRecapSchema, {
-		...REWIND_AI_RECAP_REQUEST,
-		instructions: buildRewindRecapInstructions(input.language),
-		content: buildRewindRecapContent(input, today)
-	});
+	const recap = await iaProvider.generateJson(
+		RewindAiRecapSchema,
+		{
+			...REWIND_AI_RECAP_REQUEST,
+			instructions: buildRewindRecapInstructions(input.language),
+			content: buildRewindRecapContent(input, today)
+		},
+		RewindAiRecapLastResortSchema
+	);
 	return cleanRecap(recap, input.language);
 }
