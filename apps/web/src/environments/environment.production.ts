@@ -1,5 +1,7 @@
+import { productionApiUrl } from "./production-api-url";
+
 export const environment = {
 	production: true,
-	apiUrl: "https://api.completr.app",
+	apiUrl: productionApiUrl(window.location.hostname),
 	landingUrl: "https://www.completr.app"
 };
