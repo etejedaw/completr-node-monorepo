@@ -39,7 +39,8 @@ docs: |-
           "premiumFeatures": ["themes.premium", "activity.feed-filters"],
           "name": "John Doe",
           "bio": "Gamer since 1990",
-          "avatarUrl": "https://example.com/avatar.png"
+          "avatarUrl": "https://example.com/avatar.png",
+          "largePagesEnabled": true
         }
       }
     }

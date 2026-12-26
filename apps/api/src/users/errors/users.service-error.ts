@@ -44,6 +44,13 @@ export function themeForbiddenError() {
 	});
 }
 
+export function largePagesForbiddenError() {
+	return new ServiceError("USER_LARGE_PAGES_FORBIDDEN", {
+		...BASE_OPTIONS,
+		raw: undefined
+	});
+}
+
 export function deleteForbiddenError(rawError?: unknown) {
 	return new ServiceError("USER_DELETE_FORBIDDEN", {
 		...BASE_OPTIONS,

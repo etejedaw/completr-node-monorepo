@@ -63,6 +63,7 @@ function accountSection(user: User) {
 		avatarUrl: user.avatarUrl ?? null,
 		role: user.role,
 		theme: user.theme,
+		largePagesEnabled: user.largePagesEnabled,
 		isActive: user.isActive,
 		createdAt: user.createdAt,
 		updatedAt: user.updatedAt

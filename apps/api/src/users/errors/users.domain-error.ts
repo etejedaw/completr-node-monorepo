@@ -47,6 +47,15 @@ export function userThemeForbidden(context?: Record<string, unknown>) {
 	);
 }
 
+export function userLargePagesForbidden(context?: Record<string, unknown>) {
+	return new DomainError(
+		MODULE_NAME,
+		"USER_LARGE_PAGES_FORBIDDEN",
+		"Changing the page size requires a premium account",
+		context
+	);
+}
+
 export function userDeleteForbidden(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,

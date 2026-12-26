@@ -3,6 +3,7 @@ import { type IncludeOptions, Op, type Transaction } from "sequelize";
 import { rethrowSequelizeError } from "../../common/errors/sequelize-error.mapper";
 import { buildTextSearchWhere } from "../../common/utils/text-search.util";
 import { sequelize } from "../../database/sequelize.database";
+import { resolvePremiumAccess } from "../../premium-access/services/premium-access.service";
 import { USER_CARD_ATTRS } from "../constants/user-attrs.constants";
 import {
 	ADMIN_USERS_DEFAULT_LIMIT,
@@ -126,6 +127,13 @@ export async function updateUser(
 		!(await canUseTheme(updateUserDto.theme, user))
 	) {
 		throw usersServiceError.themeForbiddenError();
+	}
+
+	if (
+		updateUserDto.largePagesEnabled !== undefined &&
+		!(await resolvePremiumAccess(user, "pagination.extended")).allowed
+	) {
+		throw usersServiceError.largePagesForbiddenError();
 	}
 
 	const disabledFollowRequests =

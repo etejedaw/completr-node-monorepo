@@ -31,6 +31,7 @@ class User extends Model {
 	declare tagVisibility: VisibilityLevel;
 	declare acceptFollowRequests: boolean;
 	declare theme: string;
+	declare largePagesEnabled: boolean;
 	declare isActive: boolean;
 	declare createdAt: Date;
 	declare updatedAt: Date;
@@ -92,6 +93,11 @@ User.init(
 		theme: {
 			type: DataTypes.STRING(50),
 			defaultValue: DEFAULT_THEME
+		},
+		largePagesEnabled: {
+			type: DataTypes.BOOLEAN,
+			allowNull: false,
+			defaultValue: true
 		},
 		isActive: {
 			type: DataTypes.BOOLEAN,

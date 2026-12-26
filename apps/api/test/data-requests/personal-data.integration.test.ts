@@ -99,6 +99,7 @@ void describe("GET /admin/users/:userId/data-export", () => {
 		assert.ok(body.meta.dataSource);
 
 		assert.equal(body.account.email, owner.email);
+		assert.equal(body.account.largePagesEnabled, true);
 		assert.equal(body.privacySettings.profileVisibility, "public");
 		assert.equal(body.privacySettings.tagVisibility, "public");
 		assert.equal(

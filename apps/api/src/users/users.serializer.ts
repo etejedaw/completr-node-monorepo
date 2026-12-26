@@ -45,6 +45,7 @@ export function userMeSerializer(
 		...pickVisibilityLevels(user),
 		acceptFollowRequests: user.acceptFollowRequests,
 		theme: user.theme,
+		largePagesEnabled: user.largePagesEnabled,
 		createdAt: user.createdAt
 	};
 }

@@ -29,6 +29,9 @@ export function usersServiceToDomainMapper(
 	if (error.code === "USER_THEME_FORBIDDEN")
 		return userDomainError.userThemeForbidden(context);
 
+	if (error.code === "USER_LARGE_PAGES_FORBIDDEN")
+		return userDomainError.userLargePagesForbidden(context);
+
 	if (error.code === "USER_DELETE_FORBIDDEN")
 		return userDomainError.userDeleteForbidden(context);
 

@@ -49,6 +49,12 @@ describeModuleErrors({
 			message: "This theme requires a premium account"
 		},
 		{
+			serviceCode: "USER_LARGE_PAGES_FORBIDDEN",
+			module: "User Module",
+			code: "USER_LARGE_PAGES_FORBIDDEN",
+			message: "Changing the page size requires a premium account"
+		},
+		{
 			serviceCode: "USER_DELETE_FORBIDDEN",
 			module: "User Module",
 			code: "USER_DELETE_FORBIDDEN",
@@ -70,6 +76,7 @@ describeDomainToHttpMapper({
 		{ code: "USER_VALIDATION_ERROR", status: 400 },
 		{ code: "USER_PRIVATE", status: 403 },
 		{ code: "USER_THEME_FORBIDDEN", status: 403 },
+		{ code: "USER_LARGE_PAGES_FORBIDDEN", status: 403 },
 		{ code: "USER_ALREADY_EXISTS", status: 409 },
 		{ code: "USER_DELETE_FORBIDDEN", status: 409 }
 	]
