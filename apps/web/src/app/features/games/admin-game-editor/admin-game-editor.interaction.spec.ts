@@ -3055,32 +3055,31 @@ describe("AdminGameEditor interaction", () => {
 		it("adds rows up to 50 and removes them down to one", async () => {
 			await renderEdit();
 			const dialog = await openCompilation("Mark as compilation");
-			const add = () =>
-				within(dialog).getByRole("button", { name: "Add item" });
+			const add = within(dialog).getByRole("button", {
+				name: "Add item"
+			});
+			const searchFields = () =>
+				dialog.querySelectorAll(
+					'input[aria-label="Search existing game"]'
+				);
+			const removeFirst = () =>
+				dialog.querySelector<HTMLButtonElement>(
+					'button[aria-label="Remove item 1"]'
+				)!;
 
 			for (let i = 0; i < 50; i++) {
-				if (add().hasAttribute("disabled")) break;
-				await userEvent.click(add());
+				if (add.hasAttribute("disabled")) break;
+				await userEvent.click(add);
 			}
-			expect(
-				within(dialog).getAllByRole("textbox", {
-					name: "Search existing game"
-				})
-			).toHaveLength(50);
-			expect(add()).toBeDisabled();
+			expect(searchFields()).toHaveLength(50);
+			expect(add).toBeDisabled();
 
-			for (let i = 0; i < 49; i++)
-				await userEvent.click(
-					within(dialog).getByRole("button", {
-						name: "Remove item 1"
-					})
-				);
+			for (let i = 0; i < 49; i++) await userEvent.click(removeFirst());
 
-			expect(
-				within(dialog).getByRole("button", { name: "Remove item 1" })
-			).toBeDisabled();
-			expect(add()).toBeEnabled();
-		}, 30000);
+			expect(searchFields()).toHaveLength(1);
+			expect(removeFirst()).toBeDisabled();
+			expect(add).toBeEnabled();
+		});
 
 		it("removes a middle row and keeps the others in order", async () => {
 			await renderEdit();
