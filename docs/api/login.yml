@@ -46,7 +46,7 @@ docs: |-
 
     ### Response (200)
 
-    Sets cookie `refresh_token` with attributes `HttpOnly; SameSite=Lax; Path=/auth; Max-Age=30d` (and `Secure` in production, plus `Domain=.completr.app` when the request reaches the API through `completr.app`).
+    Sets cookie `refresh_token` with attributes `HttpOnly; SameSite=Lax; Path=/auth; Max-Age=30d` (and `Secure; Domain=.completr.app` in production).
 
     ```json
     {
