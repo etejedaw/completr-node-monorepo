@@ -27,7 +27,7 @@ jobs:
             - run: npm run test -w apps/landing
             - run: npm run build -w apps/landing
               env:
-                  PUBLIC_CONTACT_ENDPOINT: ${{ secrets.PUBLIC_CONTACT_ENDPOINT }}
+                  PUBLIC_CONTACT_ENDPOINT: ${{ vars.PUBLIC_CONTACT_ENDPOINT }}
             - run: npm run deploy -w apps/landing
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

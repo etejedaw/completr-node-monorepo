@@ -22,7 +22,7 @@ export function connectSources(securityHeaders) {
 
 export function contactEndpointProblem(endpoint, securityHeaders) {
 	if (!endpoint)
-		return `${CONTACT_ENDPOINT_VARIABLE} is not set. The beta signup form needs it at build time (repository secret ${CONTACT_ENDPOINT_VARIABLE} in the deploy workflow).`;
+		return `${CONTACT_ENDPOINT_VARIABLE} is not set. The beta signup form needs it at build time (repository variable ${CONTACT_ENDPOINT_VARIABLE} in the deploy workflow).`;
 	let origin;
 	try {
 		origin = new URL(endpoint).origin;
