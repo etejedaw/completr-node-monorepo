@@ -19,6 +19,14 @@ docs: |-
     **Authentication:** Bearer token required.
     **Rate Limit:** 50 requests per minute.
 
+    ### Query Params
+
+    | Param | Type | Required | Description |
+    |-------|------|----------|-------------|
+    | limit | int | No | Max items per page (1–150; above 100 needs access to the `pagination.extended` premium feature, otherwise 402 `PAGE_SIZE_PREMIUM`). Without it every view is returned |
+    | offset | int | No | Items to skip (>= 0) |
+    | search | string | No | 1–100 characters, matched against the view |
+
     ### Response (200)
 
     ```json

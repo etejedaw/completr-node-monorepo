@@ -57,7 +57,7 @@ void describe("GameShelfQuerySchema", () => {
 			false
 		);
 		assert.equal(
-			GameShelfQuerySchema.safeParse({ limit: "101" }).success,
+			GameShelfQuerySchema.safeParse({ limit: "151" }).success,
 			false
 		);
 		assert.equal(

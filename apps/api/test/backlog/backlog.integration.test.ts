@@ -727,7 +727,7 @@ void describe("GET /users/me/backlog", () => {
 	for (const [description, query] of [
 		["an unknown status", { status: "paused" }],
 		["an unknown sort field", { sort_by: "popularity" }],
-		["a limit above 100", { limit: 101 }]
+		["a limit above 150", { limit: 151 }]
 	] as const) {
 		void it(`rejects ${description} with 422 COMMON_SCHEMA_INVALID`, async () => {
 			const owner = await createUserWithSession();
