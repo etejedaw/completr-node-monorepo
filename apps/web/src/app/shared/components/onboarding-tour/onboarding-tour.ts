@@ -1,11 +1,14 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
+	input,
 	output,
 	signal
 } from "@angular/core";
 
-import { NAV_SECTIONS } from "../../../layout/nav-sections";
+import { type UserRole } from "../../../core/models/user.model";
+import { NAV_SECTIONS, visibleNavSections } from "../../../layout/nav-sections";
 import { type NavItem } from "../../../layout/nav-sections.model";
 import { UiButton, UiDialog } from "../../ui";
 import { type SectionItem, type Step } from "./onboarding-tour.model";
@@ -20,6 +23,7 @@ const NAV_ITEMS = new Map<string, NavItem>(
 function tourItem(route: string, hint: string): SectionItem {
 	const nav = NAV_ITEMS.get(route);
 	return {
+		route,
 		icon: nav?.icon ?? "circle",
 		name: nav?.label ?? route,
 		hint,
@@ -27,16 +31,56 @@ function tourItem(route: string, hint: string): SectionItem {
 	};
 }
 
+const STEPS: readonly Step[] = [
+	{
+		icon: "collections_bookmark",
+		heading: "Your library",
+		tagline: "Where your games live",
+		items: [
+			tourItem(
+				"/backlog",
+				"Every game you've played, are playing, or want to play"
+			),
+			tourItem("/queue", "Your priority queue"),
+			tourItem("/game-shelf", "What you own"),
+			tourItem("/wishlist", "Wishlist for future buys")
+		]
+	},
+	{
+		icon: "explore",
+		heading: "Discover",
+		tagline: "Find your next game",
+		items: [
+			tourItem("/games", "Full game catalog"),
+			tourItem("/lists", "Curated picks"),
+			tourItem("/franchises", "Sagas to track"),
+			tourItem("/feed", "What your friends are playing")
+		]
+	}
+];
+
+function stepsFor(role: UserRole | undefined): Step[] {
+	const visibleRoutes = new Set(
+		visibleNavSections(role).flatMap(section =>
+			section.items.map(item => item.route)
+		)
+	);
+	return STEPS.map(step => ({
+		...step,
+		items: step.items.filter(item => visibleRoutes.has(item.route))
+	})).filter(step => step.items.length > 0);
+}
+
 @Component({
 	selector: "app-onboarding-tour",
 	imports: [UiButton, UiDialog],
 	template: `
-		@let step = steps[index()];
+		@let step = steps()[index()];
 		<ui-dialog
 			size="sm"
 			[icon]="step.icon"
 			[eyebrow]="
-				'Welcome · Step ' + (index() + 1) + ' of ' + steps.length
+				'Welcome · Step ' + (index() + 1) + ' of ' + steps().length
 			"
 			[heading]="step.heading"
 			[subheading]="step.tagline"
@@ -48,9 +92,9 @@ function tourItem(route: string, hint: string): SectionItem {
 				aria-label="Tour progress"
 				[attr.aria-valuenow]="index() + 1"
 				aria-valuemin="1"
-				[attr.aria-valuemax]="steps.length"
+				[attr.aria-valuemax]="steps().length"
 			>
-				@for (_ of steps; track $index) {
+				@for (_ of steps(); track $index) {
 					<span
 						class="block h-1.5 rounded-full transition-all motion-reduce:transition-none"
 						[class]="
@@ -89,7 +133,7 @@ function tourItem(route: string, hint: string): SectionItem {
 			</ul>
 
 			<ng-container dialogFooter>
-				@if (index() === steps.length - 1) {
+				@if (index() === steps().length - 1) {
 					<button
 						uiButton
 						variant="ghost"
@@ -125,7 +169,7 @@ function tourItem(route: string, hint: string): SectionItem {
 						Back
 					</button>
 				}
-				@if (index() < steps.length - 1) {
+				@if (index() < steps().length - 1) {
 					<button
 						uiButton
 						variant="primary"
@@ -150,44 +194,25 @@ function tourItem(route: string, hint: string): SectionItem {
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OnboardingTour {
-	protected readonly index = signal(0);
-	protected readonly steps: Step[] = [
-		{
-			icon: "collections_bookmark",
-			heading: "Your library",
-			tagline: "Where your games live",
-			items: [
-				tourItem(
-					"/backlog",
-					"Every game you've played, are playing, or want to play"
-				),
-				tourItem("/queue", "Your priority queue"),
-				tourItem("/game-shelf", "What you own"),
-				tourItem("/wishlist", "Wishlist for future buys")
-			]
-		},
-		{
-			icon: "explore",
-			heading: "Discover",
-			tagline: "Find your next game",
-			items: [
-				tourItem("/games", "Full game catalog"),
-				tourItem("/lists", "Curated picks"),
-				tourItem("/franchises", "Sagas to track"),
-				tourItem("/feed", "What your friends are playing")
-			]
-		}
-	];
+	readonly role = input<UserRole>();
+
+	private readonly requestedIndex = signal(0);
+	protected readonly steps = computed(() => stepsFor(this.role()));
+	protected readonly index = computed(() =>
+		Math.min(this.requestedIndex(), this.steps().length - 1)
+	);
 
 	readonly done = output<void>();
 	readonly skip = output<void>();
 	readonly seeFullGuide = output<void>();
 
 	protected next() {
-		this.index.update(i => Math.min(i + 1, this.steps.length - 1));
+		this.requestedIndex.set(
+			Math.min(this.index() + 1, this.steps().length - 1)
+		);
 	}
 
 	protected prev() {
-		this.index.update(i => Math.max(i - 1, 0));
+		this.requestedIndex.set(Math.max(this.index() - 1, 0));
 	}
 }

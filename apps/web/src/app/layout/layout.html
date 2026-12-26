@@ -12,7 +12,7 @@
 			[class.!px-0]="railMode()"
 		>
 			<a
-				routerLink="/feed"
+				[routerLink]="homeRoute()"
 				class="flex items-center no-underline hover:opacity-90 min-w-0"
 				aria-label="Completr home"
 			>
@@ -146,7 +146,7 @@
 		>
 			<div class="h-full flex items-center gap-3 px-[var(--page-pad-x)]">
 				<a
-					routerLink="/feed"
+					[routerLink]="homeRoute()"
 					class="md:hidden flex items-center gap-2 min-h-[44px] no-underline shrink-0"
 					aria-label="Completr home"
 				>
@@ -247,7 +247,7 @@
 	aria-label="Primary"
 >
 	<ul class="list-none m-0 p-0 grid grid-cols-5 h-[var(--tabbar-height)]">
-		@for (tab of primaryTabs; track tab.route) {
+		@for (tab of primaryTabs(); track tab.route) {
 		<li class="flex">
 			<a
 				[routerLink]="tab.route"
@@ -433,6 +433,7 @@
 
 @if (onboarding.isOpen()) {
 <app-onboarding-tour
+	[role]="user()?.role"
 	(done)="dismissOnboarding(true)"
 	(skip)="dismissOnboarding(true)"
 	(seeFullGuide)="goToHelp()"

@@ -1,4 +1,5 @@
 export interface SectionItem {
+	route: string;
 	icon: string;
 	name: string;
 	hint: string;

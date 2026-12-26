@@ -1,5 +1,9 @@
 import { type UserRole } from "../core/models/user.model";
-import { type NavAccess, type NavSection } from "./nav-sections.model";
+import {
+	type NavAccess,
+	type NavItem,
+	type NavSection
+} from "./nav-sections.model";
 
 export const NAV_ACTIVE_CLASSES =
 	"!text-fg !bg-brand-subtle [&_.nav-icon]:!opacity-100 [&_.nav-indicator]:!h-5";
@@ -232,8 +236,31 @@ function resolveHeading(
 	return section.heading;
 }
 
+const ADMIN_SECTION_IDS = ["admin", "discover", "more"];
+const ADMIN_TAB_ROUTES = [
+	"/admin/users",
+	"/admin/games",
+	"/admin/reports",
+	"/games"
+];
+const MEMBER_TAB_ROUTES = ["/feed", "/backlog", "/queue", "/games"];
+
+function sectionsFor(role: UserRole | undefined): readonly NavSection[] {
+	if (role !== "admin") return NAV_SECTIONS;
+	return ADMIN_SECTION_IDS.flatMap(id =>
+		NAV_SECTIONS.filter(section => section.id === id)
+	);
+}
+
+export function primaryTabs(role: UserRole | undefined): NavItem[] {
+	const items = NAV_SECTIONS.flatMap(section => section.items);
+	const routes = role === "admin" ? ADMIN_TAB_ROUTES : MEMBER_TAB_ROUTES;
+	return routes.flatMap(route => items.filter(item => item.route === route));
+}
+
 export function visibleNavSections(role: UserRole | undefined): NavSection[] {
-	return NAV_SECTIONS.filter(section => canAccess(section.access, role))
+	return sectionsFor(role)
+		.filter(section => canAccess(section.access, role))
 		.map(section => ({
 			...section,
 			heading: resolveHeading(section, role),

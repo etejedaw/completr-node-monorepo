@@ -25,6 +25,7 @@ import { AuthService } from "../core/services/auth";
 import { OnboardingService } from "../core/services/onboarding";
 import { StorageService } from "../core/services/storage";
 import { ToastService } from "../core/services/toast";
+import { homeLinkFor } from "../core/utils/home-route";
 import { avatarRing } from "../core/utils/premium";
 import { elevatedRoleBadge } from "../core/utils/role-badge";
 import { AppLogo } from "../shared/components/app-logo/app-logo";
@@ -40,8 +41,11 @@ import {
 	UiSeparator,
 	UiToastContainer
 } from "../shared/ui";
-import { NAV_ACTIVE_CLASSES, visibleNavSections } from "./nav-sections";
-import { type NavItem } from "./nav-sections.model";
+import {
+	NAV_ACTIVE_CLASSES,
+	primaryTabs,
+	visibleNavSections
+} from "./nav-sections";
 import { PageScroller } from "./page-scroller/page-scroller";
 import { SearchPalette } from "./search-palette/search-palette";
 import { SkipLink } from "./skip-link/skip-link";
@@ -50,33 +54,6 @@ const SIDEBAR_COLLAPSED_KEY = "completr.sidebar.collapsed";
 const USER_LOAD_RETRIES = 2;
 const USER_LOAD_RETRY_DELAY_MS = 1500;
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023px)";
-
-const PRIMARY_TABS: readonly NavItem[] = [
-	{
-		route: "/feed",
-		icon: "dynamic_feed",
-		label: "Feed",
-		iconColorClass: "text-nav-feed"
-	},
-	{
-		route: "/backlog",
-		icon: "list_alt",
-		label: "My Games",
-		iconColorClass: "text-nav-backlog"
-	},
-	{
-		route: "/queue",
-		icon: "playlist_play",
-		label: "Up Next",
-		iconColorClass: "text-nav-queue"
-	},
-	{
-		route: "/games",
-		icon: "sports_esports",
-		label: "Browse",
-		iconColorClass: "text-nav-browse"
-	}
-];
 
 function matchesRoute(url: string, route: string): boolean {
 	return url === route || url.startsWith(route + "/");
@@ -142,20 +119,28 @@ export class Layout implements OnInit {
 		this.navSections().filter(section => section.pinnedToBottom)
 	);
 
-	protected readonly primaryTabs = PRIMARY_TABS;
+	protected readonly homeRoute = computed(() =>
+		homeLinkFor(this.user()?.role)
+	);
+	protected readonly primaryTabs = computed(() =>
+		primaryTabs(this.user()?.role)
+	);
 	protected readonly onFeed = computed(() =>
 		matchesRoute(this.currentUrl(), "/feed")
 	);
 	protected readonly moreActive = computed(() => {
 		const url = this.currentUrl();
-		return !PRIMARY_TABS.some(tab => matchesRoute(url, tab.route));
+		return !this.primaryTabs().some(tab => matchesRoute(url, tab.route));
 	});
 	protected readonly sheetSections = computed(() =>
 		this.navSections()
 			.map(section => ({
 				...section,
 				items: section.items.filter(
-					item => !PRIMARY_TABS.some(tab => tab.route === item.route)
+					item =>
+						!this.primaryTabs().some(
+							tab => tab.route === item.route
+						)
 				)
 			}))
 			.filter(section => section.items.length > 0)
@@ -243,7 +228,8 @@ export class Layout implements OnInit {
 	}
 
 	private maybeStartOnboarding() {
-		if (!this.user()) return;
+		const user = this.user();
+		if (!user || user.role === "admin") return;
 		this.onboarding.maybeStartForFirstTime();
 	}
 
