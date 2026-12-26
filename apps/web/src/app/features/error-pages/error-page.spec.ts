@@ -13,13 +13,17 @@ import { NotFound } from "./not-found";
 
 describe("ErrorPage", () => {
 	const isLoggedIn = signal(false);
+	const currentUser = signal<{ role: string } | null>(null);
 	const historyLength = vi.spyOn(window.history, "length", "get");
 
 	async function renderNotFound() {
 		const result = await render(NotFound, {
 			providers: [
 				provideRouter([]),
-				{ provide: AuthService, useValue: { isLoggedIn } }
+				{
+					provide: AuthService,
+					useValue: { isLoggedIn, user: currentUser }
+				}
 			]
 		});
 		const back = vi
@@ -33,6 +37,7 @@ describe("ErrorPage", () => {
 
 	beforeEach(() => {
 		isLoggedIn.set(false);
+		currentUser.set(null);
 		historyLength.mockReturnValue(5);
 	});
 
@@ -54,6 +59,7 @@ describe("ErrorPage", () => {
 
 	it("offers the app links to a signed in user", async () => {
 		isLoggedIn.set(true);
+		currentUser.set({ role: "user" });
 		await renderNotFound();
 
 		expect(
@@ -62,6 +68,27 @@ describe("ErrorPage", () => {
 		expect(
 			screen.queryByRole("link", { name: /sign in/i })
 		).not.toBeInTheDocument();
+	});
+
+	it("switches from the neutral home to the admin home when the role arrives", async () => {
+		const user = userEvent.setup();
+		isLoggedIn.set(true);
+		historyLength.mockReturnValue(1);
+		const { result, navigate } = await renderNotFound();
+
+		expect(screen.getByRole("link", { name: /go home/i })).toHaveAttribute(
+			"href",
+			"/"
+		);
+
+		currentUser.set({ role: "admin" });
+		result.fixture.detectChanges();
+
+		expect(
+			screen.getByRole("link", { name: /go to users/i })
+		).toHaveAttribute("href", "/admin/users");
+		await user.click(screen.getByRole("button", { name: /go back/i }));
+		expect(navigate).toHaveBeenCalledWith("/admin/users");
 	});
 
 	it("goes back once on a double click when there is history", async () => {

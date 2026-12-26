@@ -2,13 +2,27 @@ import { DOCUMENT, Location } from "@angular/common";
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	inject,
 	input
 } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 
 import { AuthService } from "../../core/services/auth";
+import {
+	ADMIN_HOME,
+	homeLinkFor,
+	MEMBER_HOME,
+	SELF_RESOLVING_HOME
+} from "../../core/utils/home-route";
 import { UiButton, UiEyebrow } from "../../shared/ui";
+import { type HomeAction } from "./error-page.model";
+
+const HOME_ACTIONS: Record<string, HomeAction> = {
+	[MEMBER_HOME]: { icon: "dynamic_feed", label: "Go to Feed" },
+	[ADMIN_HOME]: { icon: "people", label: "Go to Users" },
+	[SELF_RESOLVING_HOME]: { icon: "home", label: "Go home" }
+};
 
 @Component({
 	selector: "app-error-page",
@@ -54,15 +68,15 @@ import { UiButton, UiEyebrow } from "../../shared/ui";
 					<a
 						uiButton
 						variant="primary"
-						routerLink="/feed"
+						[routerLink]="home().route"
 						class="max-sm:min-h-[44px]"
 					>
 						<span
 							aria-hidden="true"
 							class="material-icons text-base"
-							>dynamic_feed</span
+							>{{ home().icon }}</span
 						>
-						Go to Feed
+						{{ home().label }}
 					</a>
 					<a
 						uiButton
@@ -115,7 +129,13 @@ export class ErrorPage {
 	private readonly router = inject(Router);
 	private readonly document = inject(DOCUMENT);
 
-	protected readonly isLoggedIn = inject(AuthService).isLoggedIn;
+	private readonly auth = inject(AuthService);
+
+	protected readonly isLoggedIn = this.auth.isLoggedIn;
+	protected readonly home = computed(() => {
+		const route = homeLinkFor(this.auth.user()?.role);
+		return { route, ...HOME_ACTIONS[route] };
+	});
 
 	readonly code = input.required<string>();
 	readonly icon = input.required<string>();
@@ -125,6 +145,9 @@ export class ErrorPage {
 	protected goBack() {
 		const history = this.document.defaultView?.history;
 		if (history && history.length > 1) this.location.back();
-		else this.router.navigateByUrl(this.isLoggedIn() ? "/feed" : "/login");
+		else
+			this.router.navigateByUrl(
+				this.isLoggedIn() ? this.home().route : "/login"
+			);
 	}
 }
