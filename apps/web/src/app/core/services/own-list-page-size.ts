@@ -1,5 +1,4 @@
-import { computed, inject, Injectable, linkedSignal } from "@angular/core";
-import { catchError, EMPTY } from "rxjs";
+import { computed, inject, Injectable } from "@angular/core";
 
 import {
 	LARGE_OWN_LIST_PAGE_SIZE,
@@ -14,23 +13,9 @@ export class OwnListPageSizeService {
 	readonly canUseLargePages = computed(() =>
 		this.auth.hasPremiumFeature("pagination.extended")
 	);
-	private readonly largePagesRejected = linkedSignal<boolean, boolean>({
-		source: this.canUseLargePages,
-		computation: () => false
-	});
 	readonly size = computed(() =>
-		this.canUseLargePages() &&
-		this.auth.user()?.largePagesEnabled !== false &&
-		!this.largePagesRejected()
+		this.canUseLargePages() && this.auth.user()?.largePagesEnabled !== false
 			? LARGE_OWN_LIST_PAGE_SIZE
 			: OWN_LIST_PAGE_SIZE
 	);
-
-	rejectLargePages() {
-		this.largePagesRejected.set(true);
-		this.auth
-			.loadUser()
-			.pipe(catchError(() => EMPTY))
-			.subscribe();
-	}
 }

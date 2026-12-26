@@ -64,7 +64,7 @@ export const GIFT_OFFER_COPY: Record<GiftOfferFeature, GiftOfferCopy> = {
 	"pagination.extended": {
 		title: "Larger pages, on us",
 		shortTitle: "Larger pages",
-		description: "See up to 150 games per page in your own collections."
+		description: "See up to 100 games per page in your own collections."
 	},
 	"rewind.premium": {
 		title: "Premium Rewind, on us",

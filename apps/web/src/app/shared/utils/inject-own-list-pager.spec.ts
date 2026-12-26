@@ -16,6 +16,10 @@ import { environment } from "../../../environments/environment";
 import { type User } from "../../core/models";
 import { AuthService } from "../../core/services/auth";
 import { ThemeService } from "../../core/services/theme";
+import {
+	LARGE_OWN_LIST_PAGE_SIZE as LARGE,
+	OWN_LIST_PAGE_SIZE as SMALL
+} from "../constants/page-sizes";
 import { injectLatestLoader } from "./inject-latest-loader";
 import { injectOwnListPager } from "./inject-own-list-pager";
 
@@ -96,13 +100,6 @@ describe("injectOwnListPager", () => {
 		answerUser(user);
 	}
 
-	function rejectPageSize(req: TestRequest) {
-		req.flush(
-			{ type: "PAGE_SIZE_PREMIUM" },
-			{ status: 402, statusText: "Payment Required" }
-		);
-	}
-
 	function createHost() {
 		const fixture = TestBed.createComponent(PagerHost);
 		fixture.detectChanges();
@@ -110,9 +107,9 @@ describe("injectOwnListPager", () => {
 	}
 
 	it.each([
-		["with access", account(), 150],
-		["with the option off", account({ largePagesEnabled: false }), 100],
-		["without access", FREE_ACCOUNT, 100]
+		["with access", account(), LARGE],
+		["with the option off", account({ largePagesEnabled: false }), SMALL],
+		["without access", FREE_ACCOUNT, SMALL]
 	])("requests the page size of an account %s", (_case, user, limit) => {
 		signIn(user);
 		const { host } = createHost();
@@ -133,7 +130,7 @@ describe("injectOwnListPager", () => {
 		answerUser(account());
 		fixture.detectChanges();
 
-		expectList(150, 0).flush(["a"]);
+		expectList(LARGE, 0).flush(["a"]);
 		fixture.detectChanges();
 		httpTesting.expectNone(req => req.url === LIST_URL);
 		expect(host.rows()).toEqual(["a"]);
@@ -149,7 +146,7 @@ describe("injectOwnListPager", () => {
 		answerUser(account());
 		fixture.detectChanges();
 
-		expectList(150, 0).flush([]);
+		expectList(LARGE, 0).flush([]);
 	});
 
 	it("still loads the list when the user cannot be loaded", () => {
@@ -161,86 +158,35 @@ describe("injectOwnListPager", () => {
 			.expectOne(USER_URL)
 			.flush(null, { status: 503, statusText: "Unavailable" });
 
-		expectList(100, 0).flush([]);
+		expectList(SMALL, 0).flush([]);
 	});
 
-	it("goes back to 100 without skipping rows when the access expired", () => {
+	it("goes back to the free size when the access ends, and grows when it returns", () => {
 		signIn(account());
 		const { fixture, host } = createHost();
+		host.goTo(100);
+		expectList(LARGE, 100).flush([]);
 
-		host.goTo(150);
-		rejectPageSize(expectList(150, 150));
+		signIn(FREE_ACCOUNT);
 		fixture.detectChanges();
-		const retry = expectList(100, 100);
-		answerUser(FREE_ACCOUNT);
-		fixture.detectChanges();
-		retry.flush(["row 101"]);
-		fixture.detectChanges();
-
+		expectList(SMALL, 100).flush(["row 101"]);
 		expect(host.rows()).toEqual(["row 101"]);
-		expect(host.loader.failed()).toBe(false);
-		expect(host.pager.limit()).toBe(100);
-	});
-
-	it("does not loop when the account still claims the access the API rejects", () => {
-		signIn(account());
-		const { fixture, host } = createHost();
-
-		host.load();
-		rejectPageSize(expectList(150, 0));
-		answerUser(account());
-		fixture.detectChanges();
-		rejectPageSize(expectList(100, 0));
-		fixture.detectChanges();
-
-		expect(host.loader.failed()).toBe(true);
-		host.load();
-		expectList(100, 0).flush([]);
-	});
-
-	it("uses 150 again when the access comes back", () => {
-		signIn(account());
-		const { fixture, host } = createHost();
-		host.load();
-		rejectPageSize(expectList(150, 0));
-		answerUser(FREE_ACCOUNT);
-		expectList(100, 0).flush([]);
-		fixture.detectChanges();
 
 		signIn(account());
 		fixture.detectChanges();
-
-		expectList(150, 0).flush([]);
+		expectList(LARGE, 100).flush([]);
 	});
 
-	it.each([
-		[account({ largePagesEnabled: false }), 150, 100, 100],
-		[account({ largePagesEnabled: false }), 300, 100, 300]
-	])(
-		"reloads an open list on the page that holds its first row when the size shrinks",
-		(user, offset, limit, expectedOffset) => {
-			signIn(account());
-			const { fixture, host } = createHost();
-			host.goTo(offset);
-			expectList(150, offset).flush([]);
-
-			signIn(user);
-			fixture.detectChanges();
-
-			expectList(limit, expectedOffset).flush([]);
-		}
-	);
-
-	it("moves to a valid page when the size grows", () => {
+	it("moves to the page that holds the first visible row when the size grows", () => {
 		signIn(account({ largePagesEnabled: false }));
 		const { fixture, host } = createHost();
-		host.goTo(200);
-		expectList(100, 200).flush([]);
+		host.goTo(150);
+		expectList(SMALL, 150).flush([]);
 
 		signIn(account());
 		fixture.detectChanges();
 
-		expectList(150, 150).flush([]);
+		expectList(LARGE, 100).flush([]);
 	});
 
 	it("passes any other error through without retrying", () => {
@@ -248,12 +194,12 @@ describe("injectOwnListPager", () => {
 		const { host } = createHost();
 
 		host.load();
-		expectList(150, 0).flush(null, {
+		expectList(LARGE, 0).flush(null, {
 			status: 500,
 			statusText: "Server Error"
 		});
 
 		expect(host.loader.failed()).toBe(true);
-		expect(host.pager.limit()).toBe(150);
+		expect(host.pager.limit()).toBe(LARGE);
 	});
 });

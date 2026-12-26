@@ -296,7 +296,7 @@ describe("SettingsAppearance", () => {
 			expect(largePagesSwitch()).not.toBeChecked();
 			expect(largePagesSwitch()).toBeEnabled();
 			expect(toast.success).toHaveBeenCalledWith(
-				"Your collections now show 100 per page."
+				"Your collections now show 50 per page."
 			);
 		});
 

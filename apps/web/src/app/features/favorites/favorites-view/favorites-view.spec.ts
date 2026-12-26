@@ -12,7 +12,7 @@ import { MoodTagsService } from "../../../core/services/mood-tags";
 import { GiftOffersService } from "../../../shared/components/gift-offer-card/gift-offers.service";
 import { FavoritesView } from "./favorites-view";
 
-const FAVORITES = Array.from({ length: 130 }, (_, index) => ({
+const FAVORITES = Array.from({ length: 80 }, (_, index) => ({
 	id: `f${index}`,
 	position: index + 1,
 	game: { id: `g${index}`, code: `game-${index}`, title: `Game ${index}` }
@@ -84,7 +84,7 @@ describe("FavoritesView", () => {
 		fixture.detectChanges();
 
 		expect(favoritesService.load).toHaveBeenLastCalledWith(
-			expect.objectContaining({ limit: 100, offset: 0 })
+			expect.objectContaining({ limit: 50, offset: 0 })
 		);
 		expect(findButton("Done")).toBeUndefined();
 		expect(findButton("Reorder")).toBeDisabled();

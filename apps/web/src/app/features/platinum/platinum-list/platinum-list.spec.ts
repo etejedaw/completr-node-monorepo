@@ -99,7 +99,7 @@ describe("PlatinumList", () => {
 			await screen.findByRole("heading", { name: "Platinums" })
 		).toBeInTheDocument();
 		expect(platinumService.getMine).toHaveBeenCalledWith({
-			limit: 100,
+			limit: 50,
 			offset: 0,
 			search: undefined
 		});
@@ -171,16 +171,16 @@ describe("PlatinumList", () => {
 		).toBeInTheDocument();
 	});
 
-	it("removes the 150 platinums of a large page in a single request", async () => {
+	it("removes the 100 platinums of a large page in a single request", async () => {
 		const typist = userEvent.setup();
-		const many = Array.from({ length: 150 }, (_, index) => ({
+		const many = Array.from({ length: 100 }, (_, index) => ({
 			...PLATINUMS[0],
 			id: `p${index}`,
 			game: { ...PLATINUMS[0].game, id: `g${index}` }
 		}));
 		localStorage.setItem("completr.platinums.viewMode", "hardcore");
 		platinumService.getMine.mockReturnValue(
-			of({ data: { platinums: many, total: 150 } })
+			of({ data: { platinums: many, total: 100 } })
 		);
 		platinumService.bulk.mockReturnValue(
 			of({ action: "delete", succeeded: [], skipped: [] })
