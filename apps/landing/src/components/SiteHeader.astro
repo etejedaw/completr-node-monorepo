@@ -1,4 +1,5 @@
 ---
+import { PUBLIC_APP_URL } from "astro:env/client";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 import {
@@ -23,6 +24,7 @@ const copy = {
 			{ section: "#open-source", label: "Código" },
 			{ section: "#changelog", label: "Novedades" }
 		],
+		signIn: "Iniciar sesión",
 		cta: "Pedir invitación",
 		ctaShort: "Pedir acceso"
 	},
@@ -35,6 +37,7 @@ const copy = {
 			{ section: "#open-source", label: "Code" },
 			{ section: "#changelog", label: "What's new" }
 		],
+		signIn: "Sign in",
 		cta: "Request an invite",
 		ctaShort: "Get an invite"
 	}
@@ -71,7 +74,7 @@ const languageLinks = locales
 			>
 		</a>
 
-		<ul class="hidden md:flex items-center gap-1 m-0 p-0 list-none">
+		<ul class="hidden lg:flex items-center gap-1 m-0 p-0 list-none">
 			{
 				t.links.map(link => (
 					<li>
@@ -105,6 +108,12 @@ const languageLinks = locales
 					</a>
 				))
 			}
+			<a
+				href={PUBLIC_APP_URL}
+				class="hidden sm:inline-flex items-center min-h-[44px] px-3 rounded-xl text-sm font-medium whitespace-nowrap text-[var(--color-fg-secondary)] no-underline transition-colors hover:text-[var(--color-fg)] hover:bg-[var(--color-surface)]"
+			>
+				{t.signIn}
+			</a>
 			<a
 				href={`${homeUrl}#beta-signup`}
 				class="btn-primary text-sm whitespace-nowrap"

@@ -3,6 +3,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
+import { appUrlEnv } from "./app-url-env.mjs";
 import { contactEndpointCheck } from "./contact-endpoint-check.mjs";
 
 // matches "https://www.completr.app/", ".../es/gracias/" and ".../en/404/"
@@ -20,6 +21,7 @@ export default defineConfig({
 		}
 	},
 	integrations: [
+		appUrlEnv(),
 		contactEndpointCheck(),
 		sitemap({
 			i18n: {

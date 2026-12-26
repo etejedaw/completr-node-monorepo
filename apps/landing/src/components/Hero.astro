@@ -1,4 +1,6 @@
 ---
+import { PUBLIC_APP_URL } from "astro:env/client";
+
 import backlogDesktop from "../assets/screenshots/backlog-completed-desktop.webp";
 import queueMobile from "../assets/screenshots/queue-mobile.webp";
 import { type Locale, toLocale } from "../i18n/locales";
@@ -14,6 +16,8 @@ const copy = {
 		leadStart: "Completr ordena tu backlog con el",
 		leadEnd: "y te recomienda el siguiente.",
 		invite: "Acceso por invitación.",
+		haveAccount: "¿Ya tienes cuenta?",
+		signIn: "Iniciar sesión",
 		promises: [
 			{ icon: "devices", label: "Web y celular" },
 			{ icon: "code", label: "Código abierto" },
@@ -30,6 +34,8 @@ const copy = {
 		leadStart: "Completr sorts your backlog with the",
 		leadEnd: "and recommends what's next.",
 		invite: "Invite-only access.",
+		haveAccount: "Already have an account?",
+		signIn: "Sign in",
 		promises: [
 			{ icon: "devices", label: "Web and mobile" },
 			{ icon: "code", label: "Open source" },
@@ -95,6 +101,14 @@ const t = copy[lang];
 				<div class="[&_form]:mx-0 [&_p]:text-left">
 					<BetaSignupForm />
 				</div>
+				<p class="sm:hidden m-0 text-sm text-[var(--color-fg-muted)]">
+					{t.haveAccount}{" "}
+					<a
+						href={PUBLIC_APP_URL}
+						class="inline-flex items-center min-h-[44px] font-semibold text-[var(--color-fg-secondary)] underline underline-offset-4 transition-colors hover:text-[var(--color-brand)]"
+						>{t.signIn}</a
+					>
+				</p>
 			</div>
 
 			<ul

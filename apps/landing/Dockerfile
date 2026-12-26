@@ -7,6 +7,7 @@ RUN npm ci -w apps/landing --ignore-scripts
 FROM deps AS builder
 ARG PUBLIC_CONTACT_ENDPOINT
 ENV PUBLIC_CONTACT_ENDPOINT=$PUBLIC_CONTACT_ENDPOINT
+ARG PUBLIC_APP_URL
 COPY apps/landing ./apps/landing
 RUN npm run build -w apps/landing
 
