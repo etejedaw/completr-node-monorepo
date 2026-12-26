@@ -1,10 +1,7 @@
-import { inject } from "@angular/core";
-import { type CanActivateFn, Router } from "@angular/router";
+import { type CanActivateFn } from "@angular/router";
+import { map } from "rxjs";
 
-import { AuthService } from "../services/auth";
+import { redirectToHome } from "./home-redirect";
 
-export const guestGuard: CanActivateFn = () => {
-	const auth = inject(AuthService);
-	const router = inject(Router);
-	return auth.token() ? router.createUrlTree(["/backlog"]) : true;
-};
+export const guestGuard: CanActivateFn = () =>
+	redirectToHome("/backlog").pipe(map(home => home ?? true));

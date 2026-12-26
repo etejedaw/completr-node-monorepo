@@ -7,9 +7,9 @@ import { betaSignupRedirectGuard } from "./core/guards/beta-signup-redirect.guar
 import { guestGuard } from "./core/guards/guest.guard";
 import { guestMatch } from "./core/guards/guest.match";
 import { moderatorGuard } from "./core/guards/moderator.guard";
+import { rootRedirect } from "./core/guards/root-redirect";
 import { selfProfileRedirect } from "./core/guards/self-profile-redirect.guard";
 import { tokenQueryGuard } from "./core/guards/token-query.guard";
-import { AuthService } from "./core/services/auth";
 
 const privacyRoute = {
 	path: "privacy",
@@ -179,7 +179,7 @@ export const routes: Routes = [
 	{
 		path: "",
 		pathMatch: "full",
-		redirectTo: () => (inject(AuthService).token() ? "/feed" : "/login")
+		redirectTo: rootRedirect
 	},
 	{
 		path: "",
@@ -193,7 +193,6 @@ export const routes: Routes = [
 		canActivate: [authGuard],
 		loadComponent: () => import("./layout/layout").then(m => m.Layout),
 		children: [
-			{ path: "", redirectTo: "feed", pathMatch: "full" },
 			...publicProfileRoutes,
 			privacyRoute,
 			{

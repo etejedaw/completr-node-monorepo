@@ -98,6 +98,34 @@ describe("route guards", () => {
 
 			expect(urlOf(await run(guestGuard))).toBe("/backlog");
 		});
+
+		it("sends an admin to their home once the role is known", async () => {
+			token = "t";
+			loadedUser = { role: "admin" };
+
+			expect(urlOf(await run(guestGuard))).toBe("/admin/users");
+			expect(urlOf(await run(guestGuard))).toBe("/admin/users");
+			expect(loadUser).toHaveBeenCalledTimes(1);
+		});
+
+		it("sends to the backlog when the user cannot be loaded", async () => {
+			token = "t";
+			loadUser.mockReturnValue(
+				throwError(() => new HttpErrorResponse({ status: 503 }))
+			);
+
+			expect(urlOf(await run(guestGuard))).toBe("/backlog");
+		});
+
+		it("lets the visitor in when the session turns out to be expired", async () => {
+			token = "stale";
+			loadUser.mockImplementation(() => {
+				token = null;
+				return throwError(() => new HttpErrorResponse({ status: 401 }));
+			});
+
+			expect(await run(guestGuard)).toBe(true);
+		});
 	});
 
 	describe("guestMatch", () => {
@@ -256,6 +284,15 @@ describe("route guards", () => {
 			token = "t";
 
 			expect(urlOf(await run(betaSignupRedirectGuard))).toBe("/backlog");
+		});
+
+		it("redirects a logged-in admin to their home", async () => {
+			token = "t";
+			loadedUser = { role: "admin" };
+
+			expect(urlOf(await run(betaSignupRedirectGuard))).toBe(
+				"/admin/users"
+			);
 		});
 
 		it("sends anonymous visitors to the beta signup page and blocks the route", async () => {
