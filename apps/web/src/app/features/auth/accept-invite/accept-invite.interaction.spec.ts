@@ -23,6 +23,13 @@ import { AcceptInvite } from "./accept-invite";
 class BacklogLanding {}
 
 @Component({
+	selector: "app-admin-landing",
+	template: `<h1>Manage users</h1>`,
+	changeDetection: ChangeDetectionStrategy.OnPush
+})
+class AdminLanding {}
+
+@Component({
 	selector: "app-login-landing",
 	template: `<h1>Sign in page</h1>`,
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -67,7 +74,8 @@ describe("Accept invite interaction", () => {
 			routes: [
 				{ path: "accept-invite", component: AcceptInvite },
 				{ path: "login", component: LoginLanding },
-				{ path: "backlog", component: BacklogLanding }
+				{ path: "backlog", component: BacklogLanding },
+				{ path: "admin/users", component: AdminLanding }
 			],
 			initialRoute
 		});
@@ -335,6 +343,27 @@ describe("Accept invite interaction", () => {
 		).toBeInTheDocument();
 		expect(TestBed.inject(Router).url).toBe("/backlog");
 		expect(localStorage.getItem("access_token")).not.toBeNull();
+	});
+
+	it("lands an invited admin on their home after an impatient double click", async () => {
+		const user = userEvent.setup();
+		await renderReady();
+
+		await fillForm(user);
+		await user.dblClick(
+			screen.getByRole("button", { name: /create account/i })
+		);
+		httpTesting.expectOne(`${api}/invitations/accept`).flush({
+			data: { access_token: "access-1", session_id: "session-1" }
+		});
+		httpTesting
+			.expectOne(`${api}/users/me`)
+			.flush({ data: { user: { ...signedInUser, role: "admin" } } });
+
+		expect(
+			await screen.findByRole("heading", { name: "Manage users" })
+		).toBeInTheDocument();
+		expect(TestBed.inject(Router).url).toBe("/admin/users");
 	});
 
 	it("still lands on the backlog when loading the user fails", async () => {

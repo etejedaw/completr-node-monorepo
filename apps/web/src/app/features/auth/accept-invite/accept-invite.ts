@@ -28,6 +28,7 @@ import {
 	USERNAME_PATTERN,
 	USERNAME_PATTERN_MESSAGE
 } from "../../../core/utils/account-fields";
+import { homeRouteFor } from "../../../core/utils/home-route";
 import {
 	failedPasswordRules,
 	PASSWORD_MAX_LENGTH
@@ -165,9 +166,13 @@ export class AcceptInvite implements OnInit {
 			.acceptInvitation({ token: this.token, username, name, password })
 			.subscribe({
 				next: () => {
+					const enterApp = () =>
+						this.router.navigateByUrl(
+							homeRouteFor(this.auth.user()?.role, "/backlog")
+						);
 					this.auth.loadUser().subscribe({
-						next: () => this.router.navigateByUrl("/backlog"),
-						error: () => this.router.navigateByUrl("/backlog")
+						next: enterApp,
+						error: enterApp
 					});
 				},
 				error: err => {

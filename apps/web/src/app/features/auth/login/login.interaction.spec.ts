@@ -53,7 +53,8 @@ describe("Login interaction", () => {
 			routes: [
 				{ path: "login", component: Login },
 				{ path: "backlog", component: BacklogLanding },
-				{ path: "queue", component: BacklogLanding }
+				{ path: "queue", component: BacklogLanding },
+				{ path: "admin/users", component: BacklogLanding }
 			],
 			initialRoute
 		});
@@ -166,6 +167,48 @@ describe("Login interaction", () => {
 			await screen.findByRole("heading", { name: "My backlog" })
 		).toBeInTheDocument();
 		expect(TestBed.inject(Router).url).toBe("/queue");
+	});
+
+	it.each([
+		["/login", "/admin/users"],
+		["/login?returnUrl=//evil.example", "/admin/users"],
+		["/login?returnUrl=/queue", "/queue"]
+	])("signs an admin in from %s to %s", async (initialRoute, home) => {
+		const user = userEvent.setup();
+		await renderLogin(initialRoute);
+
+		await user.type(screen.getByLabelText("Email"), "ada@example.com");
+		await user.type(screen.getByLabelText("Password"), "secret");
+		await user.dblClick(screen.getByRole("button", { name: /sign in/i }));
+
+		httpTesting.expectOne(`${api}/auth/login`).flush({
+			data: { access_token: "access-1", session_id: "session-1" }
+		});
+		httpTesting
+			.expectOne(`${api}/users/me`)
+			.flush({ data: { user: { ...signedInUser, role: "admin" } } });
+
+		await screen.findByRole("heading", { name: "My backlog" });
+		expect(TestBed.inject(Router).url).toBe(home);
+	});
+
+	it("still enters the app when the user cannot be loaded", async () => {
+		const user = userEvent.setup();
+		await renderLogin();
+
+		await user.type(screen.getByLabelText("Email"), "ada@example.com");
+		await user.type(screen.getByLabelText("Password"), "secret");
+		await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+		httpTesting.expectOne(`${api}/auth/login`).flush({
+			data: { access_token: "access-1", session_id: "session-1" }
+		});
+		httpTesting
+			.expectOne(`${api}/users/me`)
+			.flush(null, { status: 503, statusText: "Unavailable" });
+
+		await screen.findByRole("heading", { name: "My backlog" });
+		expect(TestBed.inject(Router).url).toBe("/backlog");
 	});
 
 	it("reveals the password on demand", async () => {

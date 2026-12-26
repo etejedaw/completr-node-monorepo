@@ -8,6 +8,7 @@ import { form, FormField, required } from "@angular/forms/signals";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
 import { AuthService } from "../../../core/services/auth";
+import { homeRouteFor } from "../../../core/utils/home-route";
 import { BETA_SIGNUP_URL } from "../../../shared/constants/beta-signup";
 import {
 	UiAlert,
@@ -64,10 +65,11 @@ export class Login {
 		const { email, password } = this.form().value();
 		this.auth.login({ email, password }).subscribe({
 			next: () => {
-				const target = this.resolveReturnUrl();
+				const enterApp = () =>
+					this.router.navigateByUrl(this.resolveReturnUrl());
 				this.auth.loadUser().subscribe({
-					next: () => this.router.navigateByUrl(target),
-					error: () => this.router.navigateByUrl(target)
+					next: enterApp,
+					error: enterApp
 				});
 			},
 			error: err => {
@@ -82,7 +84,7 @@ export class Login {
 		if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
 			return raw;
 		}
-		return "/backlog";
+		return homeRouteFor(this.auth.user()?.role, "/backlog");
 	}
 
 	private messageFor(err: { status?: number }): string {
