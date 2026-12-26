@@ -10,6 +10,7 @@ import {
 	type GenerateTextResult,
 	type IaModel
 } from "./ia.interface";
+import { type JsonOutcome } from "./ia.types";
 import { JsonRetrySession } from "./json-retry.session";
 
 const logger = new PinoLogger("IaProvider");
@@ -52,11 +53,12 @@ export class IaProvider {
 		if (invalidReason)
 			throw iaServiceError.invalidInputError(invalidReason);
 
+		const schemaName = request.schemaName.trim();
 		const modelRequest = {
 			...request,
 			instructions: request.instructions.trim(),
 			content: request.content.trim(),
-			schemaName: request.schemaName.trim()
+			schemaName
 		};
 
 		const session = new JsonRetrySession(schema, lastResortSchema);
@@ -64,33 +66,43 @@ export class IaProvider {
 		for (let attempt = 1; attempt <= JSON_ATTEMPTS; attempt++) {
 			const remainingMs = deadline - Date.now();
 			if (attempt > 1 && remainingMs < MIN_RETRY_BUDGET_MS) break;
-			const result = await this.model.generateJson({
-				...modelRequest,
-				...session.nextRequest,
-				timeoutMs: Math.min(
-					modelRequest.timeoutMs ?? remainingMs,
-					remainingMs
-				)
-			});
-			const outcome = session.receive(result);
-			if (outcome.ok) return outcome.data;
+			try {
+				const result = await this.model.generateJson({
+					...modelRequest,
+					...session.nextRequest,
+					timeoutMs: Math.min(
+						modelRequest.timeoutMs ?? remainingMs,
+						remainingMs
+					)
+				});
+				const outcome = session.receive(result);
+				if (outcome.ok) return outcome.data;
+			} catch (error) {
+				const settled = this.settleSession(session, schemaName);
+				if (settled.ok) return settled.data;
+				throw error;
+			}
 		}
+		const settled = this.settleSession(session, schemaName);
+		if (settled.ok) return settled.data;
+		throw iaServiceError.invalidOutputError({
+			schemaName,
+			failures: session.failures
+		});
+	}
+
+	private settleSession<T>(
+		session: JsonRetrySession<T>,
+		schemaName: string
+	): JsonOutcome<T> {
 		const lastResort = session.settle();
-		if (lastResort.ok) {
+		if (lastResort.ok)
 			logger.warn(
 				"generateJson",
 				"accepted with the last resort schema",
-				{
-					schemaName: modelRequest.schemaName,
-					exceeded: lastResort.exceeded
-				}
+				{ schemaName, exceeded: lastResort.exceeded }
 			);
-			return lastResort.data;
-		}
-		throw iaServiceError.invalidOutputError({
-			schemaName: modelRequest.schemaName,
-			failures: session.failures
-		});
+		return lastResort;
 	}
 
 	private findInvalidSchemaNameReason(schemaName: string): string | null {

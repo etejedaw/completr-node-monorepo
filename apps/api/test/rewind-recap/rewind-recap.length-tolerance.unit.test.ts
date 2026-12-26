@@ -147,6 +147,32 @@ void describe("rewind recap length tolerance", () => {
 		});
 	});
 
+	void it("keeps the tolerable reply when a retry times out or the provider goes down", async () => {
+		const warn = mock.method(PinoLogger.prototype, "warn");
+		const tolerable = { ...RECAP, headline: text(110) };
+		const { model, recap } = generate(tolerable, new Error("timeout"));
+
+		assert.deepEqual(await recap, tolerable);
+		assert.equal(model.requests.length, 2);
+		assert.equal(warn.mock.callCount(), 1);
+	});
+
+	void it("propagates the provider error when no reply was within the tolerance", async () => {
+		const outage = new Error("provider down");
+
+		assert.equal(await captureRejection(generate(outage).recap), outage);
+		assert.equal(
+			await captureRejection(
+				generate({ ...RECAP, headline: text(300) }, outage).recap
+			),
+			outage
+		);
+		assert.equal(
+			await captureRejection(generate("not json", outage).recap),
+			outage
+		);
+	});
+
 	void it("logs the tolerance without the texts", async () => {
 		const warn = mock.method(PinoLogger.prototype, "warn");
 
