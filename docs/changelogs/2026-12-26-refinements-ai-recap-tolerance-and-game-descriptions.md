@@ -4,7 +4,7 @@
 
 ## Summary
 
-Ajustes independientes. Un recap con IA se descartaba entero si un texto pasaba su límite por pocos caracteres, y en los reintentos el modelo solía repetir el mismo largo. Ahora, cuando ya no habrá más intentos, se acepta un exceso de hasta un 15 %. Por otro lado, RAWG a veces mezcla traducciones en una misma descripción, y ahora se guarda solo el bloque en inglés.
+Ajustes independientes. Un recap con IA se descartaba entero si un texto pasaba su límite por pocos caracteres, y en los reintentos el modelo solía repetir el mismo largo. Ahora, cuando ya no habrá más intentos, se acepta un exceso de hasta un 15 %. Por otro lado, RAWG a veces mezcla traducciones en una misma descripción, y ahora se guarda solo el bloque en inglés cuando los demás llevan el nombre de su idioma como encabezado. Las mezclas sin ese encabezado, como las que empiezan con un título de Steam traducido ("Infos zum Spiel"), quedan igual.
 
 ## Added
 
