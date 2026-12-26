@@ -140,6 +140,12 @@
 		}
 	</div>
 
+	<app-list-summary
+		[items]="current.items"
+		[scoreSource]="current.scoreSource"
+		[durationSource]="current.durationSource"
+	/>
+
 	@if (compareMode() && viewerListProgress() && current.progress) {
 	<div class="grid gap-3 sm:grid-cols-2 max-w-3xl">
 		<app-progress-meter
@@ -162,12 +168,6 @@
 	/>
 	}
 </app-library-hero>
-
-<app-list-summary-strip
-	[items]="current.items"
-	[scoreSource]="current.scoreSource"
-	[durationSource]="current.durationSource"
-/>
 
 @if (showComparisonBanner()) {
 <div

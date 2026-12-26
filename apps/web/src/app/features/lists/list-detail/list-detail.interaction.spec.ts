@@ -210,7 +210,6 @@ describe("ListDetail interaction", () => {
 		);
 
 		await waitFor(() => expect(summaryText()).toContain("22h"));
-		expect(summaryText()).toContain("1 of 1 game");
 
 		toast.pending.mock.lastCall![0].onUndo();
 

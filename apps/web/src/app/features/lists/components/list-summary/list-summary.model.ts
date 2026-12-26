@@ -4,5 +4,5 @@ export interface ListSummaryMetric {
 	format: string;
 	unit: string;
 	source: string;
-	coverage: string;
+	coverage: string | null;
 }

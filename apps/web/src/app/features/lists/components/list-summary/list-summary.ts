@@ -10,8 +10,7 @@ import {
 
 import { type ListItem } from "../../../../core/models";
 import { ScoreSourcesService } from "../../../../core/services/score-sources";
-import { UiEyebrow } from "../../../../shared/ui";
-import { type ListSummaryMetric } from "./list-summary-strip.model";
+import { type ListSummaryMetric } from "./list-summary.model";
 
 const DURATION_SOURCE_NAMES: Record<string, string> = {
 	hltb: "HLTB",
@@ -32,36 +31,45 @@ function sum(values: number[]): number {
 }
 
 @Component({
-	selector: "app-list-summary-strip",
-	imports: [DecimalPipe, UiEyebrow],
+	selector: "app-list-summary",
+	imports: [DecimalPipe],
 	template: `
 		@if (metrics().length > 0) {
 			<dl
 				aria-label="List summary"
-				class="m-0 mb-6 grid grid-flow-col auto-cols-fr rounded-card border border-line divide-x divide-line"
+				class="m-0 flex flex-wrap justify-between gap-x-4 gap-y-3 sm:justify-start sm:gap-x-8"
 			>
 				@for (metric of metrics(); track metric.label) {
-					<div class="min-w-0 flex flex-col gap-1.5 p-3 sm:px-4">
-						<dt uiEyebrow>{{ metric.label }}</dt>
+					<div
+						class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2"
+						[title]="metric.source"
+					>
+						<dt
+							class="order-2 text-xs sm:text-sm text-fg-secondary"
+						>
+							{{ metric.label }}
+							@if (metric.coverage) {
+								<span
+									class="block sm:inline text-xs text-fg-muted tabular-nums"
+									>({{ metric.coverage }})</span
+								>
+							}
+						</dt>
 						<dd
-							class="m-0 font-display text-xl sm:text-2xl font-bold leading-none text-fg tabular-nums break-words"
+							class="order-1 m-0 font-display text-xl sm:text-2xl font-bold leading-none text-fg tabular-nums"
 						>
 							{{ metric.value | number: metric.format
 							}}{{ metric.unit }}
-						</dd>
-						<dd class="m-0 text-xs text-fg-muted tabular-nums">
-							<span class="block">{{ metric.source }}</span>
-							<span class="block">{{ metric.coverage }}</span>
 						</dd>
 					</div>
 				}
 			</dl>
 		}
 	`,
-	host: { class: "block" },
+	host: { class: "block empty:hidden" },
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ListSummaryStrip implements OnInit {
+export class ListSummary implements OnInit {
 	private readonly scoreSourcesService = inject(ScoreSourcesService);
 
 	readonly items = input.required<readonly ListItem[]>();
@@ -97,12 +105,12 @@ export class ListSummaryStrip implements OnInit {
 		const shared = {
 			format: HOURS_FORMAT,
 			unit: "h",
-			source: this.durationSourceName(),
+			source: `Times from ${this.durationSourceName()}`,
 			coverage: this.coverage(durations.length)
 		};
 		return [
-			{ label: "Total time", value: total, ...shared },
-			{ label: "Avg time", value: total / durations.length, ...shared }
+			{ label: "to play it all", value: total, ...shared },
+			{ label: "per game", value: total / durations.length, ...shared }
 		];
 	}
 
@@ -111,18 +119,18 @@ export class ListSummaryStrip implements OnInit {
 		if (scores.length === 0) return [];
 		return [
 			{
-				label: "Avg score",
+				label: "avg score",
 				value: sum(scores) / scores.length,
 				format: SCORE_FORMAT,
 				unit: "",
-				source: this.scoreSourceName(),
+				source: `Scores from ${this.scoreSourceName()}`,
 				coverage: this.coverage(scores.length)
 			}
 		];
 	}
 
-	private coverage(counted: number): string {
+	private coverage(counted: number): string | null {
 		const total = this.items().length;
-		return `${counted} of ${total} ${total === 1 ? "game" : "games"}`;
+		return counted === total ? null : `${counted} of ${total} games`;
 	}
 }

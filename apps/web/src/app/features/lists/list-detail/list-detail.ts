@@ -40,7 +40,7 @@ import { gameArtUrl } from "../../../shared/utils/game-art";
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import { PendingRemovals } from "../../../shared/utils/pending-removals";
 import { injectBacklogQuickAdd } from "../../backlog/backlog-quick-add";
-import { ListSummaryStrip } from "../components/list-summary-strip/list-summary-strip";
+import { ListSummary } from "../components/list-summary/list-summary";
 import {
 	DuplicateListModal,
 	type DuplicateListModalResult
@@ -75,7 +75,7 @@ const LIST_ACTIONS: UiActionMenuItem[] = [
 		LibraryHero,
 		ListAddGame,
 		ListItemRow,
-		ListSummaryStrip,
+		ListSummary,
 		ProgressMeter,
 		UiButton,
 		UiEmptyState,
