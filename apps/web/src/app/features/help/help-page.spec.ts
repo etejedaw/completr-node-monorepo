@@ -16,6 +16,7 @@ import { HelpPage } from "./help-page";
 
 describe("HelpPage", () => {
 	const username = signal<string | undefined>(undefined);
+	const role = signal<string>("user");
 
 	async function renderHelp() {
 		const result = await render(HelpPage, {
@@ -27,7 +28,9 @@ describe("HelpPage", () => {
 					provide: AuthService,
 					useValue: {
 						user: () =>
-							username() ? { username: username() } : null
+							username()
+								? { username: username(), role: role() }
+								: null
 					}
 				}
 			]
@@ -40,6 +43,7 @@ describe("HelpPage", () => {
 
 	beforeEach(() => {
 		username.set(undefined);
+		role.set("user");
 		vi.stubGlobal(
 			"matchMedia",
 			vi.fn(() => ({
@@ -197,5 +201,20 @@ describe("HelpPage", () => {
 
 		expect(views).toHaveTextContent("View menu");
 		expect(views.textContent).not.toMatch(/\btab\b/);
+	});
+
+	it("offers the quick tour to everyone but admins", async () => {
+		username.set("ada");
+		const { detectChanges } = await renderHelp();
+		const tourButton = () =>
+			screen.queryByRole("button", { name: /Take the quick tour/ });
+
+		expect(tourButton()).toBeInTheDocument();
+		role.set("moderator");
+		detectChanges();
+		expect(tourButton()).toBeInTheDocument();
+		role.set("admin");
+		detectChanges();
+		expect(tourButton()).not.toBeInTheDocument();
 	});
 });

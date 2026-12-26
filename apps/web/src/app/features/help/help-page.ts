@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	inject
+} from "@angular/core";
 
+import { AuthService } from "../../core/services/auth";
 import { OnboardingService } from "../../core/services/onboarding";
 import { InfoPageLinks } from "../../shared/components/info-page-links/info-page-links";
 import { LibraryHero } from "../../shared/components/library-hero/library-hero";
@@ -53,6 +59,11 @@ const SECTIONS: readonly PageSection[] = [
 })
 export class HelpPage {
 	private readonly onboarding = inject(OnboardingService);
+	private readonly auth = inject(AuthService);
+
+	protected readonly canTakeTour = computed(
+		() => this.auth.user()?.role !== "admin"
+	);
 
 	protected readonly posters = injectLibraryPosters();
 	protected readonly sections = SECTIONS;

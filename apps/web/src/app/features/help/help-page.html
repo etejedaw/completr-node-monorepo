@@ -10,6 +10,7 @@
 		Runs, the ratio, scores and privacy, explained in one page. Read it top
 		to bottom or jump to what you need.
 	</p>
+	@if (canTakeTour()) {
 	<button
 		heroActions
 		uiButton
@@ -20,6 +21,7 @@
 		<span aria-hidden="true" class="material-icons text-base">tour</span>
 		Take the quick tour
 	</button>
+	}
 </app-library-hero>
 
 <app-library-toolbar class="lg:hidden">
