@@ -1,9 +1,9 @@
 import type z from "zod";
 
-import { OwnListQuerySchema } from "../../common/schemas/own-list-query.schema";
+import { PaginatedSearchQuerySchema } from "../../common/schemas/paginated-search-query.schema";
 import { MoodTagsFilterSchema } from "../../mood-tags/schemas/mood-tags-filter.schema";
 
-export const QueueQuerySchema = OwnListQuerySchema.unwrap()
+export const QueueQuerySchema = PaginatedSearchQuerySchema.unwrap()
 	.extend({ mood_tags: MoodTagsFilterSchema.optional() })
 	.readonly();
 

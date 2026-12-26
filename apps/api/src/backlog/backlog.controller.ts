@@ -34,7 +34,6 @@ import { type BacklogBulkQuery } from "./schemas/backlog-bulk-query.schema";
 import { type BacklogExportQuery } from "./schemas/backlog-export-query.schema";
 import { type BacklogIdParams } from "./schemas/backlog-id-params.schema";
 import { type BacklogQuery } from "./schemas/backlog-query.schema";
-import { type OwnBacklogQuery } from "./schemas/own-backlog-query.schema";
 
 export async function postBacklog(request: Request, response: Response) {
 	const registerBacklog = request.locals.body as RegisterBacklogDto;
@@ -62,7 +61,7 @@ export async function postBacklog(request: Request, response: Response) {
 
 export async function getMeBacklog(request: Request, response: Response) {
 	const user = request.locals.user as RequestUser;
-	const query = request.locals.query as OwnBacklogQuery;
+	const query = request.locals.query as BacklogQuery;
 
 	const { rows, total } = await backlogService.findBacklogByUserId(
 		user.id,

@@ -28,7 +28,7 @@ docs: |-
 
     | Param | Type | Required | Description |
     |-------|------|----------|-------------|
-    | limit | int | No | Max items per page (1–150; above 100 needs access to the `pagination.extended` premium feature) |
+    | limit | int | No | Max items per page (1–100) |
     | offset | int | No | Items to skip (>= 0) |
     | search | string | No | 1–100 characters, matched against the game title |
     | mood_tags | string | No | Comma-separated tags of the authenticated user (e.g. `cozy,short`). Normalized like the tags themselves (case, accents and spaces; duplicates and empty items are dropped) and limited to 1–10 tags. AND semantics: only entries whose game has every tag, as set by this user; other users' tags never count. Combines with `search` and pagination, and `total` counts the filtered entries |
@@ -53,6 +53,5 @@ docs: |-
     ### Errors
 
     - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
-    - 402 `PAGE_SIZE_PREMIUM` — `limit` above 100 without access to `pagination.extended`
     - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
     - 422 `COMMON_SCHEMA_INVALID` — `limit`, `offset` or `search` out of range, or `mood_tags` empty or with more than 10 tags

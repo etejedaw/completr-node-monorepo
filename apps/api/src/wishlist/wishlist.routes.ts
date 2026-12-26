@@ -4,7 +4,6 @@ import { authMiddleware } from "../auth/auth.middleware";
 import { userLimiter } from "../common/config/rate-limiter.config";
 import { exportFormatAccessMiddleware } from "../common/middlewares/export-format-access.middleware";
 import { exportFormatNegotiationMiddleware } from "../common/middlewares/export-format-negotiation.middleware";
-import { extendedPageAccessMiddleware } from "../common/middlewares/extended-page-access.middleware";
 import { rateLimiterMiddleware } from "../common/middlewares/rate-limiter.middleware";
 import { validateSchemaMiddleware } from "../common/middlewares/validate-schema.middleware";
 import { AddWishlistSchema } from "./schemas/add-wishlist.schema";
@@ -60,8 +59,7 @@ router.get(
 	[
 		authMiddleware("user", "premium", "moderator"),
 		rateLimiterMiddleware(userLimiter),
-		validateSchemaMiddleware(WishlistQuerySchema, "query"),
-		extendedPageAccessMiddleware
+		validateSchemaMiddleware(WishlistQuerySchema, "query")
 	],
 	wishlistController.getMeWishlist
 );

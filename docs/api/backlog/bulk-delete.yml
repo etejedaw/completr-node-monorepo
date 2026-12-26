@@ -45,7 +45,7 @@ docs: |-
 
     | Field | Type   | Required | Description |
     |-------|--------|----------|-------------|
-    | ids   | uuid[] | Yes      | 1 to 150 run ids |
+    | ids   | uuid[] | Yes      | 1 to 100 run ids |
 
     Duplicated ids are removed by the server (not an error). The whole batch runs in a single transaction. An id that does not exist or is not the user's never fails the batch: it goes to `skipped` with the code shown below.
 

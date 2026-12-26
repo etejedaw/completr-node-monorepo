@@ -5,7 +5,6 @@ import { authMiddleware } from "../auth/auth.middleware";
 import { userLimiter } from "../common/config/rate-limiter.config";
 import { exportFormatAccessMiddleware } from "../common/middlewares/export-format-access.middleware";
 import { exportFormatNegotiationMiddleware } from "../common/middlewares/export-format-negotiation.middleware";
-import { extendedPageAccessMiddleware } from "../common/middlewares/extended-page-access.middleware";
 import { rateLimiterMiddleware } from "../common/middlewares/rate-limiter.middleware";
 import { validateBulkBodyMiddleware } from "../common/middlewares/validate-bulk-body.middleware";
 import { validateSchemaMiddleware } from "../common/middlewares/validate-schema.middleware";
@@ -59,8 +58,7 @@ router.get(
 	[
 		authMiddleware("user", "premium", "moderator"),
 		rateLimiterMiddleware(userLimiter),
-		validateSchemaMiddleware(FavoritesQuerySchema, "query"),
-		extendedPageAccessMiddleware
+		validateSchemaMiddleware(FavoritesQuerySchema, "query")
 	],
 	favoritesController.getMeFavorites
 );

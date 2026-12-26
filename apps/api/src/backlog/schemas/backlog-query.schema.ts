@@ -1,6 +1,5 @@
 import z from "zod";
 
-import { MAX_PAGE_SIZE } from "../../common/constants/pagination.constants";
 import { MoodTagsFilterSchema } from "../../mood-tags/schemas/mood-tags-filter.schema";
 import { BACKLOG_STATUSES } from "../backlog.model";
 
@@ -63,7 +62,7 @@ export const BacklogQuerySchema = z
 		mood_tags: MoodTagsFilterSchema.optional(),
 		sort_by: z.enum(SORT_FIELDS).optional(),
 		sort_order: z.enum(["asc", "desc"]).optional(),
-		limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
+		limit: z.coerce.number().int().min(1).max(100).optional(),
 		offset: z.coerce.number().int().min(0).optional()
 	})
 	.readonly();

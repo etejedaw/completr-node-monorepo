@@ -31,15 +31,6 @@ export function exportFormatPremium(context?: Record<string, unknown>) {
 	);
 }
 
-export function pageSizePremium(context?: Record<string, unknown>) {
-	return new DomainError(
-		MODULE_NAME,
-		"PAGE_SIZE_PREMIUM",
-		"Pages of more than 100 items require a premium account",
-		context
-	);
-}
-
 export function exportFormatNotAcceptable(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,
