@@ -1,6 +1,7 @@
 import { type z } from "zod";
 
 import { apiKeysConfig } from "../common/config/api-keys.config";
+import { PinoLogger } from "../common/logger/pino.logger";
 import { DeepseekModel } from "./deepseek/deepseek.provider";
 import * as iaServiceError from "./errors/ia.service-error";
 import {
@@ -10,6 +11,8 @@ import {
 	type IaModel
 } from "./ia.interface";
 import { JsonRetrySession } from "./json-retry.session";
+
+const logger = new PinoLogger("IaProvider");
 
 const MAX_TEMPERATURE = 2;
 const JSON_ATTEMPTS = 3;
@@ -40,7 +43,8 @@ export class IaProvider {
 
 	async generateJson<T>(
 		schema: z.ZodType<T>,
-		request: GenerateJsonRequest
+		request: GenerateJsonRequest,
+		lastResortSchema?: z.ZodType<T>
 	): Promise<T> {
 		const invalidReason =
 			this.findInvalidReason(request) ??
@@ -55,7 +59,7 @@ export class IaProvider {
 			schemaName: request.schemaName.trim()
 		};
 
-		const session = new JsonRetrySession(schema);
+		const session = new JsonRetrySession(schema, lastResortSchema);
 		const deadline = Date.now() + JSON_TOTAL_BUDGET_MS;
 		for (let attempt = 1; attempt <= JSON_ATTEMPTS; attempt++) {
 			const remainingMs = deadline - Date.now();
@@ -70,6 +74,18 @@ export class IaProvider {
 			});
 			const outcome = session.receive(result);
 			if (outcome.ok) return outcome.data;
+		}
+		const lastResort = session.settle();
+		if (lastResort.ok) {
+			logger.warn(
+				"generateJson",
+				"accepted with the last resort schema",
+				{
+					schemaName: modelRequest.schemaName,
+					exceeded: lastResort.exceeded
+				}
+			);
+			return lastResort.data;
 		}
 		throw iaServiceError.invalidOutputError({
 			schemaName: modelRequest.schemaName,
