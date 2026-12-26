@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { AuditLog } from "../../src/audit/audit.model";
+import { PREMIUM_FEATURES } from "../../src/premium-access/premium-access.constants";
 import { PremiumGrant } from "../../src/premium-access/premium-grant.model";
 import { api } from "../helpers/app.helper";
 import { createUserWithSession } from "../helpers/auth.helper";
@@ -33,7 +34,10 @@ void describe("GET /admin/premium-features", () => {
 			.set("Authorization", admin.authorization);
 
 		assert.equal(response.status, 200);
-		assert.equal(response.body.data.features.length, 11);
+		assert.equal(
+			response.body.data.features.length,
+			PREMIUM_FEATURES.length
+		);
 		assert.ok(
 			response.body.data.features.every(
 				(feature: { feature: string }) => feature.feature !== "*"

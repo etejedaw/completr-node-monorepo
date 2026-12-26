@@ -58,6 +58,7 @@ const FEATURE_LABELS: Partial<Record<PremiumGrantFeature, string>> = {
 	"activity.feed-filters": "Activity feed filters",
 	"themes.premium": "Premium themes",
 	"export.json": "JSON export",
+	"pagination.extended": "Larger pages",
 	"rewind.premium": "Premium Rewind"
 };
 

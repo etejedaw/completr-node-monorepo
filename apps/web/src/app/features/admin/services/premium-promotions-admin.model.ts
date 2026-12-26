@@ -46,6 +46,7 @@ export const PREMIUM_PROMOTION_FEATURE_OPTIONS: PremiumPromotionFeatureOption[] 
 		{ feature: "activity.feed-filters", label: "Activity feed filters" },
 		{ feature: "themes.premium", label: "Premium themes" },
 		{ feature: "export.json", label: "JSON export" },
+		{ feature: "pagination.extended", label: "Larger pages" },
 		{ feature: "rewind.premium", label: "Premium Rewind" }
 	];
 

@@ -10,6 +10,7 @@ export type PremiumGrantFeature =
 	| "activity.feed-filters"
 	| "themes.premium"
 	| "export.json"
+	| "pagination.extended"
 	| "rewind.premium";
 
 export interface PremiumFeatureDefinition {

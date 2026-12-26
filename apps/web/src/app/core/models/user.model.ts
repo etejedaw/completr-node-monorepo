@@ -17,6 +17,7 @@ export type PremiumFeature =
 	| "activity.feed-filters"
 	| "themes.premium"
 	| "export.json"
+	| "pagination.extended"
 	| "rewind.premium";
 
 export interface User {
@@ -43,6 +44,7 @@ export interface User {
 	tagVisibility: VisibilityLevel;
 	acceptFollowRequests: boolean;
 	theme?: string;
+	largePagesEnabled?: boolean;
 	isActive: boolean;
 	createdAt: string;
 }

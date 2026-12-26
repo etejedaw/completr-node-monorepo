@@ -13,6 +13,7 @@ export const PREMIUM_FEATURES = [
 	"activity.feed-filters",
 	"themes.premium",
 	"export.json",
+	"pagination.extended",
 	"rewind.premium"
 ] as const;
 

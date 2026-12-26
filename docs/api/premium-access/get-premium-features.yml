@@ -33,6 +33,11 @@ docs: |-
             "allowsGlobalGrant": true
           },
           {
+            "feature": "pagination.extended",
+            "allowsExpiration": true,
+            "allowsGlobalGrant": true
+          },
+          {
             "feature": "rewind.premium",
             "allowsExpiration": true,
             "allowsGlobalGrant": true
