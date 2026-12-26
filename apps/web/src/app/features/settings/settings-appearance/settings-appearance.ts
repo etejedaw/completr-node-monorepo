@@ -25,19 +25,12 @@ import {
 import { UiPremiumBadge, UiSwitch } from "../../../shared/ui";
 import { reportHttpFailure } from "../../../shared/utils/http-failure";
 import { SettingsPanel } from "../components/settings-panel";
-import { SettingsRow } from "../components/settings-row";
 
 const LARGE_PAGES_FORBIDDEN_ERROR = "USER_LARGE_PAGES_FORBIDDEN";
 
 @Component({
 	selector: "app-settings-appearance",
-	imports: [
-		GiftOfferCard,
-		SettingsPanel,
-		SettingsRow,
-		UiPremiumBadge,
-		UiSwitch
-	],
+	imports: [GiftOfferCard, SettingsPanel, UiPremiumBadge, UiSwitch],
 	templateUrl: "./settings-appearance.html",
 	host: { class: "flex flex-col gap-6" },
 	changeDetection: ChangeDetectionStrategy.OnPush

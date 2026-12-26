@@ -89,30 +89,37 @@
 	</div>
 </app-settings-panel>
 @if (canUseLargePages()) {
-<app-settings-panel
-	heading="Page size"
-	headingId="settings-page-size-heading"
-	description="How much of your own collections fits on each page."
+<section
+	aria-labelledby="settings-page-size-heading"
+	class="flex items-center justify-between gap-4 rounded-card border border-line bg-surface px-5 py-4"
 >
-	<ui-premium-badge
-		panelActions
-		interactive
-		label="Premium perk: larger pages"
-		[message]="'Your collections can show up to ' + largePageSize + ' per page.'"
-	/>
-	<app-settings-row
-		label="Larger pages"
-		[hint]="'On, your collections show ' + largePageSize + ' per page. Off, they go back to ' + pageSize + '.'"
-	>
-		<div class="flex md:justify-end">
-			<ui-switch
-				ariaLabel="Larger pages"
-				[checked]="largePagesEnabled()"
-				[disabled]="savingLargePages()"
-				(checkedChange)="setLargePages($event)"
+	<div class="min-w-0">
+		<div class="flex items-center gap-2">
+			<h2
+				id="settings-page-size-heading"
+				class="m-0 text-sm font-medium text-fg"
+			>
+				Larger pages
+			</h2>
+			<ui-premium-badge
+				interactive
+				class="inline-flex"
+				label="Premium perk: larger pages"
+				[message]="'Your collections can show up to ' + largePageSize + ' per page.'"
 			/>
 		</div>
-	</app-settings-row>
-</app-settings-panel>
+		<p class="m-0 mt-1 text-xs text-fg-muted leading-relaxed">
+			Show {{ largePageSize }} items per page in your collections instead
+			of {{ pageSize }}.
+		</p>
+	</div>
+	<ui-switch
+		class="shrink-0"
+		ariaLabel="Larger pages"
+		[checked]="largePagesEnabled()"
+		[disabled]="savingLargePages()"
+		(checkedChange)="setLargePages($event)"
+	/>
+</section>
 }
 <app-gift-offer-card feature="pagination.extended" class="block empty:hidden" />
