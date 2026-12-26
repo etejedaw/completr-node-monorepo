@@ -37,7 +37,7 @@
 	emptyHint="Every game you finish at 100% lives here. Add one from the catalog, or mark it from a game page or a run."
 	[showPagination]="viewMode() !== 'calendar'"
 	[offset]="offset()"
-	[limit]="limit"
+	[limit]="limit()"
 	[total]="total()"
 	(cleared)="clearSearchAndFilter()"
 	(retried)="loadPlatinums()"

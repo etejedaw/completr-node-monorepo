@@ -44,6 +44,7 @@ import { injectBulkRemoval } from "../../../shared/utils/bulk-removal";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectMyTagFilter } from "../../../shared/utils/inject-my-tag-filter";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectRowSelection } from "../../../shared/utils/row-selection";
 import {
 	PLATINUM_VIEW_MODES,
@@ -108,8 +109,9 @@ export class PlatinumList implements OnInit {
 		mood_tags: this.tagFilter.param()
 	}));
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadPlatinums());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 
 	protected readonly platformCounts = computed(() =>
 		countByPlatform(this.allPlatinums(), platinum => platinum.platform)
@@ -240,12 +242,13 @@ export class PlatinumList implements OnInit {
 	protected loadPlatinums() {
 		this.isLoading.set(true);
 		this.platinumsLoader.load(
-			this.platinumService.getMine({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined,
-				mood_tags: this.tagFilter.param()
-			}),
+			this.pager.fetch(page =>
+				this.platinumService.getMine({
+					...page,
+					search: this.searchQuery().trim() || undefined,
+					mood_tags: this.tagFilter.param()
+				})
+			),
 			{
 				next: res => {
 					this.allPlatinums.set(

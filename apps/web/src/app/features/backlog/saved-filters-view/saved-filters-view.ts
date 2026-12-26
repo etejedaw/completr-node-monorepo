@@ -42,6 +42,8 @@ import {
 	isNotFound,
 	reportHttpFailure
 } from "../../../shared/utils/http-failure";
+import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectLibraryPosters } from "../library-posters";
 import { SavedFiltersService } from "../saved-filters";
 import { type SavedFilter } from "../saved-filters.model";
@@ -100,6 +102,7 @@ const SORT_PICKER_OPTIONS: readonly (UiPickerOption & { value: SortMode })[] = [
 })
 export class SavedFiltersView implements OnInit {
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly filtersLoader = injectLatestLoader();
 	private readonly savedFiltersService = inject(SavedFiltersService);
 	private readonly toast = inject(ToastService);
 	private readonly authService = inject(AuthService);
@@ -109,8 +112,9 @@ export class SavedFiltersView implements OnInit {
 	protected readonly searchQuery = signal("");
 	protected readonly isPremium = this.authService.isPremium;
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadFilters());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 	protected readonly sortPickerOptions = SORT_PICKER_OPTIONS;
 
 	protected readonly heroPosters = injectLibraryPosters();
@@ -200,13 +204,14 @@ export class SavedFiltersView implements OnInit {
 
 	private loadFilters() {
 		this.isLoading.set(true);
-		this.savedFiltersService
-			.getPaged({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined
-			})
-			.subscribe({
+		this.filtersLoader.load(
+			this.pager.fetch(page =>
+				this.savedFiltersService.getPaged({
+					...page,
+					search: this.searchQuery().trim() || undefined
+				})
+			),
+			{
 				next: res => {
 					this.filters.set(res.data.savedFilters);
 					this.total.set(
@@ -223,7 +228,8 @@ export class SavedFiltersView implements OnInit {
 						"Couldn't load your views. Try again."
 					);
 				}
-			});
+			}
+		);
 	}
 
 	protected shareFilter(filter: SavedFilter) {

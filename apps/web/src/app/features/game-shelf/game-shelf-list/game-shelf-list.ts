@@ -62,6 +62,7 @@ import { injectBulkRunner } from "../../../shared/utils/bulk-runner";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectMyTagFilter } from "../../../shared/utils/inject-my-tag-filter";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import { injectRowSelection } from "../../../shared/utils/row-selection";
 import { injectBacklogQuickAdd } from "../../backlog/backlog-quick-add";
@@ -154,8 +155,9 @@ export class GameShelfList implements OnInit {
 		mood_tags: this.tagFilter.param()
 	}));
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadShelf());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 	protected readonly tableColumns = [
 		"Title",
 		"Platform",
@@ -380,12 +382,13 @@ export class GameShelfList implements OnInit {
 	protected loadShelf() {
 		this.isLoading.set(true);
 		this.shelfLoader.load(
-			this.shelfService.getMyShelf({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined,
-				mood_tags: this.tagFilter.param()
-			}),
+			this.pager.fetch(page =>
+				this.shelfService.getMyShelf({
+					...page,
+					search: this.searchQuery().trim() || undefined,
+					mood_tags: this.tagFilter.param()
+				})
+			),
 			{
 				next: res => {
 					this.allEntries.set(

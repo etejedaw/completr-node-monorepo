@@ -48,7 +48,7 @@
 	emptyHint="My Shelf tracks games you own — physical copies, digital keys, subscription libraries. Helps you remember what you can actually play before buying duplicates."
 	[showPagination]="viewMode() !== 'calendar'"
 	[offset]="offset()"
-	[limit]="limit"
+	[limit]="limit()"
 	[total]="total()"
 	(cleared)="clearSearchAndFilter()"
 	(retried)="loadShelf()"

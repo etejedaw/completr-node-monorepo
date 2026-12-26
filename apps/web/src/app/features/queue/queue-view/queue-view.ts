@@ -42,6 +42,7 @@ import { arrangeIntoFullOrder } from "../../../shared/utils/full-order";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectMyTagFilter } from "../../../shared/utils/inject-my-tag-filter";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import { PendingRemovals } from "../../../shared/utils/pending-removals";
 import { BacklogService } from "../../backlog/backlog";
@@ -99,8 +100,9 @@ export class QueueView implements OnInit {
 		() => !!this.searchQuery().trim() || this.tagFilter.active()
 	);
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadQueue());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 	protected readonly sortBy = signal<QueueSort>("manual");
 	protected readonly savingOrder = signal(false);
 	protected readonly movingToTop = signal(false);
@@ -313,12 +315,13 @@ export class QueueView implements OnInit {
 	protected loadQueue() {
 		this.isLoading.set(true);
 		this.queueLoader.load(
-			this.queueService.getMyQueuePaged({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined,
-				mood_tags: this.tagFilter.param()
-			}),
+			this.pager.fetch(page =>
+				this.queueService.getMyQueuePaged({
+					...page,
+					search: this.searchQuery().trim() || undefined,
+					mood_tags: this.tagFilter.param()
+				})
+			),
 			{
 				next: res => {
 					const visible = this.pendingRemovals.withoutPending(

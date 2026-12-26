@@ -7,7 +7,17 @@ import {
 	signal
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { firstValueFrom, from, map, type Observable, tap } from "rxjs";
+import {
+	AsyncSubject,
+	defer,
+	finalize,
+	firstValueFrom,
+	from,
+	map,
+	type Observable,
+	of,
+	tap
+} from "rxjs";
 
 import { environment } from "../../../environments/environment";
 import { type PremiumFeature, type User } from "../models";
@@ -36,6 +46,8 @@ export class AuthService {
 	private readonly themeService = inject(ThemeService);
 
 	private readonly _user = signal<User | null>(null);
+	private pendingUserLoad: Observable<void> | null = null;
+	private userWrites = 0;
 	readonly user = this._user.asReadonly();
 	private readonly accessToken = signal(this.storage.get(TOKEN_KEY));
 	readonly isLoggedIn = computed(
@@ -151,16 +163,50 @@ export class AuthService {
 	}
 
 	loadUser() {
+		return defer(() => {
+			const settled = new AsyncSubject<void>();
+			const pendingLoad = settled.asObservable();
+			const writesAtStart = this.userWrites;
+			this.pendingUserLoad = pendingLoad;
+			return this.http
+				.get<UserResponse>(`${environment.apiUrl}/users/me`)
+				.pipe(
+					tap(res => {
+						if (writesAtStart === this.userWrites)
+							this._user.set(res.data.user);
+						if (res.data.user.theme) {
+							this.themeService.setLocal(
+								res.data.user.theme as ThemeId
+							);
+						}
+					}),
+					finalize(() => {
+						if (this.pendingUserLoad === pendingLoad)
+							this.pendingUserLoad = null;
+						settled.next();
+						settled.complete();
+					})
+				);
+		});
+	}
+
+	userSettled(): Observable<void> {
+		return defer(() =>
+			this._user() === null && this.pendingUserLoad
+				? this.pendingUserLoad
+				: of(undefined)
+		);
+	}
+
+	setLargePagesEnabled(largePagesEnabled: boolean) {
 		return this.http
-			.get<UserResponse>(`${environment.apiUrl}/users/me`)
+			.patch<UserResponse>(`${environment.apiUrl}/users/me`, {
+				largePagesEnabled
+			})
 			.pipe(
 				tap(res => {
+					this.userWrites++;
 					this._user.set(res.data.user);
-					if (res.data.user.theme) {
-						this.themeService.setLocal(
-							res.data.user.theme as ThemeId
-						);
-					}
 				})
 			);
 	}

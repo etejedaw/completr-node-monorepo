@@ -391,6 +391,45 @@ describe("AuthService", () => {
 
 			expect(setLocal).toHaveBeenCalledWith("midnight-cyan");
 		});
+
+		it("settles once the load in flight ends, even when it fails or is cancelled", () => {
+			const settled = vi.fn();
+			service.loadUser().subscribe({ error: () => undefined });
+			service.userSettled().subscribe(settled);
+			expect(settled).not.toHaveBeenCalled();
+			httpTesting
+				.expectOne(`${api}/users/me`)
+				.flush(null, { status: 500, statusText: "Server Error" });
+			expect(settled).toHaveBeenCalledTimes(1);
+
+			const load = service.loadUser().subscribe();
+			service.userSettled().subscribe(settled);
+			load.unsubscribe();
+			expect(settled).toHaveBeenCalledTimes(2);
+
+			service.userSettled().subscribe(settled);
+			expect(settled).toHaveBeenCalledTimes(3);
+			httpTesting.match(`${api}/users/me`);
+		});
+
+		it("keeps the saved page size when an older user response arrives late", () => {
+			service.loadUser().subscribe();
+			const slowLoad = httpTesting.expectOne(`${api}/users/me`);
+
+			service.setLargePagesEnabled(false).subscribe();
+			const patch = httpTesting.expectOne(
+				req => req.method === "PATCH" && req.url === `${api}/users/me`
+			);
+			expect(patch.request.body).toEqual({ largePagesEnabled: false });
+			patch.flush({
+				data: { user: { ...user, largePagesEnabled: false } }
+			});
+			slowLoad.flush({
+				data: { user: { ...user, largePagesEnabled: true } }
+			});
+
+			expect(service.user()?.largePagesEnabled).toBe(false);
+		});
 	});
 
 	describe("logout and clearSession", () => {

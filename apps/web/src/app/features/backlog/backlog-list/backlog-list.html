@@ -383,7 +383,7 @@
 	} } @if (viewMode() !== 'calendar') {
 	<ui-pagination
 		[offset]="offset()"
-		[limit]="limit"
+		[limit]="limit()"
 		[total]="total()"
 		(offsetChange)="onOffsetChange($event)"
 	/>

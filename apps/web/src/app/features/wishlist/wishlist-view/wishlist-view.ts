@@ -42,6 +42,7 @@ import { gameArtUrl } from "../../../shared/utils/game-art";
 import { isNotFound } from "../../../shared/utils/http-failure";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectMyTagFilter } from "../../../shared/utils/inject-my-tag-filter";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import { WishlistService } from "../wishlist";
 import {
@@ -96,8 +97,9 @@ export class WishlistView implements OnInit {
 		mood_tags: this.tagFilter.param()
 	}));
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadWishlist());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 
 	protected readonly platformCounts = computed(() =>
 		countByPlatform(this.allEntries(), entry => entry.platform)
@@ -209,12 +211,13 @@ export class WishlistView implements OnInit {
 	protected loadWishlist() {
 		this.isLoading.set(true);
 		this.wishlistLoader.load(
-			this.wishlistService.load({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined,
-				mood_tags: this.tagFilter.param()
-			}),
+			this.pager.fetch(page =>
+				this.wishlistService.load({
+					...page,
+					search: this.searchQuery().trim() || undefined,
+					mood_tags: this.tagFilter.param()
+				})
+			),
 			{
 				next: res => {
 					this.allEntries.set(res.data.wishlist);

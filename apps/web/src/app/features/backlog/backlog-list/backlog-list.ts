@@ -89,6 +89,7 @@ import {
 	reportHttpFailure
 } from "../../../shared/utils/http-failure";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import {
 	myTagOptions,
@@ -265,8 +266,9 @@ export class BacklogList implements OnInit {
 	protected readonly isInitialLoad = signal(true);
 	protected readonly searchQuery = signal("");
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadBacklog());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 	protected readonly activeStatuses = signal<Set<string>>(new Set());
 	protected readonly pointer = inject(PointerService);
 	protected readonly ratingSheetEntry = signal<BacklogEntry | null>(null);
@@ -1696,13 +1698,12 @@ export class BacklogList implements OnInit {
 		this.appliedFilters.set(base);
 		this.appliedSnapshot.set(this.currentSnapshot());
 		this.syncFiltersToUrl();
-		const filters: BacklogFilters = {
-			...this.withSort(base),
-			limit: this.limit,
-			offset: this.offset()
-		};
+		const filters = this.withSort(base);
+		const request = this.pager.fetch(page =>
+			this.backlogService.getMyBacklog({ ...filters, ...page })
+		);
 
-		this.backlogLoader.load(this.backlogService.getMyBacklog(filters), {
+		this.backlogLoader.load(request, {
 			next: res => {
 				this.entries.set(this.bulk.withoutPending(res.data.backlog));
 				this.total.set(res.data.total);

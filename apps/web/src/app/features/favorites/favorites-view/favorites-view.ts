@@ -52,6 +52,7 @@ import { UiButton, UiPremiumBadge } from "../../../shared/ui";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { injectMyTagFilter } from "../../../shared/utils/inject-my-tag-filter";
+import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager";
 import { injectBacklogQuickAdd } from "../../backlog/backlog-quick-add";
 import { FavoriteReorderCard } from "../components/favorite-reorder-card/favorite-reorder-card";
 import { type FavoriteReorderAction } from "../components/favorite-reorder-card/favorite-reorder-card.model";
@@ -110,8 +111,9 @@ export class FavoritesView implements OnInit {
 		mood_tags: this.tagFilter.param()
 	}));
 	protected readonly total = signal(0);
-	protected readonly offset = signal(0);
-	protected readonly limit = 100;
+	private readonly pager = injectOwnListPager(() => this.loadFavorites());
+	protected readonly offset = this.pager.offset;
+	protected readonly limit = this.pager.limit;
 	protected readonly reordering = signal(false);
 	protected readonly reorderAnnouncement = signal("");
 	protected readonly canReorder = computed(
@@ -281,16 +283,18 @@ export class FavoritesView implements OnInit {
 	protected loadFavorites() {
 		this.isLoading.set(true);
 		this.favoritesLoader.load(
-			this.favoritesService.load({
-				limit: this.limit,
-				offset: this.offset(),
-				search: this.searchQuery().trim() || undefined,
-				mood_tags: this.tagFilter.param()
-			}),
+			this.pager.fetch(page =>
+				this.favoritesService.load({
+					...page,
+					search: this.searchQuery().trim() || undefined,
+					mood_tags: this.tagFilter.param()
+				})
+			),
 			{
 				next: res => {
 					this.entries.set(res.data.favorites);
 					this.total.set(res.data.total ?? res.data.favorites.length);
+					if (!this.canReorder()) this.reordering.set(false);
 					this.isLoading.set(false);
 				},
 				error: () => this.isLoading.set(false)

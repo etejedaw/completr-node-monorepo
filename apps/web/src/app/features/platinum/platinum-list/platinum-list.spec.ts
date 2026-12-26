@@ -40,9 +40,9 @@ const PLATINUMS: PlatinumEntry[] = [
 ];
 
 describe("PlatinumList", () => {
-	const platinumService = { getMine: vi.fn() };
+	const platinumService = { getMine: vi.fn(), bulk: vi.fn() };
 	const dialogs = { open: vi.fn() };
-	const toast = { success: vi.fn() };
+	const toast = { success: vi.fn(), pending: vi.fn() };
 	let afterClosed: Subject<unknown>;
 
 	beforeEach(() => {
@@ -69,6 +69,8 @@ describe("PlatinumList", () => {
 			.mockReturnValue(of({ data: { platinums: PLATINUMS, total: 2 } }));
 		dialogs.open.mockReset().mockReturnValue({ afterClosed });
 		toast.success.mockReset();
+		toast.pending.mockReset();
+		platinumService.bulk.mockReset();
 	});
 
 	afterEach(() => {
@@ -167,5 +169,36 @@ describe("PlatinumList", () => {
 		expect(
 			screen.getByRole("button", { name: /Add platinum/ })
 		).toBeInTheDocument();
+	});
+
+	it("removes the 150 platinums of a large page in a single request", async () => {
+		const typist = userEvent.setup();
+		const many = Array.from({ length: 150 }, (_, index) => ({
+			...PLATINUMS[0],
+			id: `p${index}`,
+			game: { ...PLATINUMS[0].game, id: `g${index}` }
+		}));
+		localStorage.setItem("completr.platinums.viewMode", "hardcore");
+		platinumService.getMine.mockReturnValue(
+			of({ data: { platinums: many, total: 150 } })
+		);
+		platinumService.bulk.mockReturnValue(
+			of({ action: "delete", succeeded: [], skipped: [] })
+		);
+		await renderPage();
+
+		await typist.click(
+			screen.getAllByRole("checkbox", { name: /select all/i })[0]
+		);
+		await typist.click(
+			screen.getAllByRole("button", { name: /Remove platinum/ })[0]
+		);
+		const [{ onCommit }] = toast.pending.mock.calls[0];
+		onCommit();
+
+		expect(platinumService.bulk).toHaveBeenCalledTimes(1);
+		expect(platinumService.bulk).toHaveBeenCalledWith("delete", {
+			gameIds: many.map(platinum => platinum.game.id)
+		});
 	});
 });
