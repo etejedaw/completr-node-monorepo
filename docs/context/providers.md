@@ -228,7 +228,7 @@ Una API de consultas pública (no un sitio leído por scraping) puede usar el mi
 
 ## Providers de IA
 
-- **La validación y los reintentos viven en la clase de la capacidad**, no en cada proveedor: el modelo devuelve el texto crudo y la capacidad lo parsea, lo valida con el schema de Zod y, si está roto, truncado o fuera del schema, lo vuelve a pedir un número acotado de veces, agregando a las instrucciones el motivo del rechazo para que el modelo lo corrija.
+- **La validación y los reintentos viven en la clase de la capacidad**, no en cada proveedor: el modelo devuelve el texto crudo y la capacidad lo parsea, lo valida con el schema de Zod y, si está roto, truncado o fuera del schema, lo vuelve a pedir un número acotado de veces, agregando a las instrucciones el motivo del rechazo para que el modelo lo corrija. Quien pide puede pasar además un schema de último recurso, más tolerante, para no descartar la respuesta cuando los intentos se acaban: el provider no sabe qué relaja.
 - **Sin reintentos automáticos del SDK** y con timeout por petición: un reintento oculto duplica la espera del usuario detrás de un timeout que ya es largo.
 - **Lo que se le manda al proveedor no identifica a la persona** (ni correo, ni nombre de usuario, ni ids de cuenta) y la petición sale del servidor, nunca del navegador.
 - **Cambiar de proveedor, de país o de datos enviados exige actualizar la política de privacidad** y cualquier aviso de la UI que lo nombre, en el mismo cambio.
