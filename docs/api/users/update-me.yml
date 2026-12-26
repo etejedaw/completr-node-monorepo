@@ -64,7 +64,7 @@ docs: |-
     | tagVisibility         | `private` \| `friends` \| `public`  | No       | Visibility of the favorite tags on the profile (`GET /users/:username/tags`) |
     | acceptFollowRequests  | boolean                             | No       | If `false` on a `private` profile, the Follow button is hidden. Toggling from true to false deletes all pending requests. |
     | theme                 | string                              | No       | Theme id                                                          |
-    | largePagesEnabled     | boolean                             | No       | `true` (default) shows 150 items per page in the own lists, `false` goes back to 100. Changing it needs access to `pagination.extended`; the stored value is kept when the access ends |
+    | largePagesEnabled     | boolean                             | No       | `true` (default) makes the web show 100 items per page in the own lists, `false` goes back to 50. Changing it needs access to `pagination.extended`; the stored value is kept when the access ends |
 
     ### Errors
 
