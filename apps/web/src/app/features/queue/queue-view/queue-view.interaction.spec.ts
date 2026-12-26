@@ -17,6 +17,7 @@ import userEvent from "@testing-library/user-event";
 
 import { environment } from "../../../../environments/environment";
 import { type BacklogEntry, type QueueEntry } from "../../../core/models";
+import { OWN_LIST_PAGE_SIZE } from "../../../shared/constants/page-sizes";
 import { UiToastContainer } from "../../../shared/ui";
 import { pickCalendarDate } from "../../../shared/ui/date-picker/ui-date-picker.testing";
 import { QueueView } from "./queue-view";
@@ -581,7 +582,9 @@ describe("QueueView interaction", () => {
 			"Hades",
 			"Celeste",
 			"Hollow Knight",
-			...fillers.slice(0, 97).map(entry => entry.game.title)
+			...fillers
+				.slice(0, OWN_LIST_PAGE_SIZE - 3)
+				.map(entry => entry.game.title)
 		]);
 
 		await user.click(
@@ -589,7 +592,7 @@ describe("QueueView interaction", () => {
 		);
 		await untilVisible(() => expect(reorders).toHaveLength(1));
 		expect(reorders[0]).toEqual(["b1", "b3", "b2", ...fillerIds]);
-		expect(queueOrder()).toHaveLength(100);
+		expect(queueOrder()).toHaveLength(OWN_LIST_PAGE_SIZE);
 		expect(queueOrder().slice(0, 3)).toEqual([
 			"Hades",
 			"Hollow Knight",
