@@ -4,6 +4,7 @@ import {
 	type GameTimeEntry,
 	type RawgMappedData
 } from "../games.interface";
+import { keepEnglishDescription } from "../utils/keep-english-description.util";
 import { RAWG_SCORE_EXTRACTORS } from "./extractors/rawg-score.extractors";
 import { RAWG_TIME_EXTRACTORS } from "./extractors/rawg-time.extractors";
 import { extractSourceValues } from "./extractors/source-value-extractor";
@@ -15,7 +16,7 @@ export function rawgToGameMapper(rawgGame: RawgGameDetail): RawgMappedData {
 	return {
 		game: {
 			title: rawgGame.name,
-			description: rawgGame.description_raw ?? undefined,
+			description: mapDescription(rawgGame.description_raw),
 			releaseAt: rawgGame.released ?? undefined,
 			backgroundUrl: rawgGame.background_image ?? undefined,
 			platforms: mapPlatforms(rawgGame.platforms),
@@ -27,6 +28,12 @@ export function rawgToGameMapper(rawgGame: RawgGameDetail): RawgMappedData {
 			genreSlugs: mapGenres(rawgGame)
 		}
 	};
+}
+
+function mapDescription(description: string | null): string | undefined {
+	return description === null
+		? undefined
+		: keepEnglishDescription(description);
 }
 
 function mapScores(rawgGame: RawgGameDetail): GameScoreEntry[] {
