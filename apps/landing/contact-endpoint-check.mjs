@@ -5,15 +5,15 @@ import { fileURLToPath, URL } from "node:url";
 import { loadEnv } from "vite";
 
 const CONTACT_ENDPOINT_VARIABLE = "PUBLIC_CONTACT_ENDPOINT";
-const SECURITY_HEADERS_FILE = "security-headers.conf";
+const SECURITY_HEADERS_FILE = "public/_headers";
 
 export function connectSources(securityHeaders) {
 	const policyLine = securityHeaders
 		.split("\n")
-		.find(line => line.includes("Content-Security-Policy"));
+		.find(line => line.trim().startsWith("Content-Security-Policy:"));
 	if (!policyLine) return [];
 	const directive = policyLine
-		.slice(policyLine.indexOf('"') + 1, policyLine.lastIndexOf('"'))
+		.slice(policyLine.indexOf(":") + 1)
 		.split(";")
 		.map(part => part.trim())
 		.find(part => part.startsWith("connect-src "));
@@ -22,7 +22,7 @@ export function connectSources(securityHeaders) {
 
 export function contactEndpointProblem(endpoint, securityHeaders) {
 	if (!endpoint)
-		return `${CONTACT_ENDPOINT_VARIABLE} is not set. The beta signup form needs it at build time (Docker build arg ${CONTACT_ENDPOINT_VARIABLE}).`;
+		return `${CONTACT_ENDPOINT_VARIABLE} is not set. The beta signup form needs it at build time (repository secret ${CONTACT_ENDPOINT_VARIABLE} in the deploy workflow).`;
 	let origin;
 	try {
 		origin = new URL(endpoint).origin;

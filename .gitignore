@@ -155,6 +155,7 @@ docs/informes/
 tmp/
 .angular/
 .astro/
+.wrangler/
 .vscode
 /apps/landing/scripts/
 

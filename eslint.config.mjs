@@ -16,6 +16,7 @@ export default defineConfig(
 			"**/node_modules",
 			"**/.angular",
 			"**/.astro",
+			"**/.wrangler",
 			"**/out-tsc",
 			"tmp",
 			".worktree",
