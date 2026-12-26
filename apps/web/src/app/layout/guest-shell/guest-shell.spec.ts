@@ -5,6 +5,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
 import { fireEvent, render, screen } from "@testing-library/angular";
 
+import { environment } from "../../../environments/environment";
 import { BETA_SIGNUP_URL } from "../../shared/constants/beta-signup";
 import { GuestShell } from "./guest-shell";
 
@@ -36,6 +37,10 @@ describe("GuestShell", () => {
 		expect(
 			screen.getByRole("link", { name: "Join the beta" })
 		).toHaveAttribute("href", BETA_SIGNUP_URL);
+		expect(screen.getByRole("link", { name: "Completr" })).toHaveAttribute(
+			"href",
+			environment.landingUrl
+		);
 	});
 
 	it("blurs the header only after scrolling, and un-blurs it when back at the top", async () => {

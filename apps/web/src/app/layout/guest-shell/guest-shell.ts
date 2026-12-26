@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { RouterLink, RouterOutlet } from "@angular/router";
 
+import { environment } from "../../../environments/environment";
 import { AppLogo } from "../../shared/components/app-logo/app-logo";
 import { AttributionFooter } from "../../shared/components/attribution-footer/attribution-footer";
 import { BETA_SIGNUP_URL } from "../../shared/constants/beta-signup";
@@ -34,7 +35,7 @@ import { SkipLink } from "../skip-link/skip-link";
 					class="h-full max-w-[var(--page-max-width)] mx-auto flex items-center gap-3 px-[var(--page-pad-x)]"
 				>
 					<a
-						href="https://www.completr.app"
+						[href]="landingUrl"
 						class="flex items-center min-h-[44px] no-underline"
 						aria-label="Completr"
 					>
@@ -69,5 +70,6 @@ import { SkipLink } from "../skip-link/skip-link";
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GuestShell {
+	protected readonly landingUrl = environment.landingUrl;
 	protected readonly betaSignupUrl = BETA_SIGNUP_URL;
 }
