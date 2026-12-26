@@ -5,6 +5,7 @@ import { type Response } from "express";
 
 import {
 	clearRefreshCookie,
+	cookieDomainFor,
 	REFRESH_COOKIE_NAME,
 	setRefreshCookie
 } from "../../../src/auth/utils/refresh-cookie.util";
@@ -14,12 +15,44 @@ import { asModel } from "../../unit-helpers/as-model";
 function recordingResponse() {
 	const calls: { method: string; args: unknown[] }[] = [];
 	const response = asModel<Response>({
+		req: { hostname: "localhost" },
 		cookie: (...args: unknown[]) => calls.push({ method: "cookie", args }),
 		clearCookie: (...args: unknown[]) =>
 			calls.push({ method: "clearCookie", args })
 	});
 	return { response, calls };
 }
+
+void describe("cookieDomainFor", () => {
+	void it("shares the cookie across the configured domain", () => {
+		for (const hostname of ["completr.app", "api.completr.app"]) {
+			assert.equal(
+				cookieDomainFor(hostname, ".completr.app"),
+				".completr.app"
+			);
+			assert.equal(
+				cookieDomainFor(hostname, "completr.app"),
+				"completr.app"
+			);
+		}
+	});
+
+	void it("keeps the cookie on the host for any other domain", () => {
+		for (const hostname of [
+			"completr-backend.app.etejeda.dev",
+			"evilcompletr.app",
+			"completr.app.evil.test",
+			"localhost",
+			""
+		])
+			assert.equal(cookieDomainFor(hostname, ".completr.app"), undefined);
+	});
+
+	void it("keeps the cookie on the host without a configured domain", () => {
+		assert.equal(cookieDomainFor("api.completr.app", undefined), undefined);
+		assert.equal(cookieDomainFor("api.completr.app", ""), undefined);
+	});
+});
 
 void describe("setRefreshCookie", () => {
 	void it("stores the token in an HttpOnly cookie scoped to /auth", () => {
