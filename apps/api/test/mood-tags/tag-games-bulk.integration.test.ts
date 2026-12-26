@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
+import { BULK_MAX_IDS } from "../../src/common/constants/bulk.constants";
 import { UserGameTag } from "../../src/mood-tags/user-game-tag.model";
 import { api } from "../helpers/app.helper";
 import { type Account, createUserWithSession } from "../helpers/auth.helper";
@@ -15,7 +16,6 @@ import {
 } from "../helpers/factories.helper";
 
 const MAX_TAGS_PER_GAME = 10;
-const MAX_GAMES_PER_REQUEST = 100;
 
 useTestDatabase();
 
@@ -155,7 +155,7 @@ void describe("POST /users/me/mood-tags/:tag/games", () => {
 		const repeated = await addGames(owner, "cozy", [gameId, gameId]);
 		assert.deepEqual(repeated.body.data.added, [gameId]);
 
-		const tooMany = Array.from({ length: MAX_GAMES_PER_REQUEST + 1 }, () =>
+		const tooMany = Array.from({ length: BULK_MAX_IDS + 1 }, () =>
 			randomUUID()
 		);
 		for (const gameIds of [[], ["nope"], "all", null, tooMany]) {

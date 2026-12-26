@@ -42,7 +42,7 @@ docs: |-
 
     | Field   | Type   | Required | Description                              |
     |---------|--------|----------|------------------------------------------|
-    | gameIds | uuid[] | Yes      | 1 to 100 games. Repeated ids count once. |
+    | gameIds | uuid[] | Yes      | 1 to 150 games. Repeated ids count once. |
 
     ### Response (200)
 

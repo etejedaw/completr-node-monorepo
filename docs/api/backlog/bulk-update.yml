@@ -50,7 +50,7 @@ docs: |-
 
     | Field              | Type    | Required | Description |
     |--------------------|---------|----------|-------------|
-    | ids                | uuid[]  | Yes      | 1 to 100 run ids |
+    | ids                | uuid[]  | Yes      | 1 to 150 run ids |
     | changes            | object  | Yes      | At least one of the fields below |
     | changes.status     | string  | No       | `not_started`, `playing`, `completed`, `abandoned` or `endless` |
     | changes.startedAt  | date    | No       | `YYYY-MM-DD` or `null` |

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { it } from "node:test";
 
+import { BULK_MAX_IDS } from "../../src/common/constants/bulk.constants";
 import { api } from "./app.helper";
 import { createUserWithSession } from "./auth.helper";
 
@@ -65,19 +66,22 @@ export function itRejectsInvalidBulkRequests(options: SchemaRejectionOptions) {
 		assertSchemaInvalid(await send(action, { [idsKey]: [], ...extraBody }));
 	});
 
-	void it("rejects more than 100 ids with 422 COMMON_SCHEMA_INVALID", async () => {
+	void it("rejects more ids than the maximum with 422 COMMON_SCHEMA_INVALID", async () => {
 		assertSchemaInvalid(
-			await send(action, { [idsKey]: randomIds(101), ...extraBody })
+			await send(action, {
+				[idsKey]: randomIds(BULK_MAX_IDS + 1),
+				...extraBody
+			})
 		);
 	});
 
-	void it("accepts exactly 100 ids", async () => {
+	void it("accepts exactly the maximum of ids", async () => {
 		const response = await send(action, {
-			[idsKey]: randomIds(100),
+			[idsKey]: randomIds(BULK_MAX_IDS),
 			...extraBody
 		});
 		assert.equal(response.status, 200);
-		assert.equal(response.body.data.skipped.length, 100);
+		assert.equal(response.body.data.skipped.length, BULK_MAX_IDS);
 	});
 
 	void it("rejects ids that are not UUIDs with 422 COMMON_SCHEMA_INVALID", async () => {
