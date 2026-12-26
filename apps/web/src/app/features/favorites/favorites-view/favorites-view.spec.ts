@@ -2,8 +2,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { signal } from "@angular/core";
 import { provideRouter } from "@angular/router";
-import { render, screen } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
+import { render } from "@testing-library/angular";
 import { of } from "rxjs";
 
 import { type FavoriteEntry, type User } from "../../../core/models";
@@ -47,8 +46,7 @@ describe("FavoritesView", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it("leaves the reorder mode when a smaller page no longer holds every favorite", async () => {
-		const typist = userEvent.setup();
-		const { fixture } = await render(FavoritesView, {
+		const { container, fixture } = await render(FavoritesView, {
 			providers: [
 				provideRouter([]),
 				{ provide: FavoritesService, useValue: favoritesService },
@@ -71,8 +69,14 @@ describe("FavoritesView", () => {
 				}
 			]
 		});
-		await typist.click(screen.getByRole("button", { name: /Reorder/ }));
-		expect(screen.getByRole("button", { name: /Done/ })).toBeVisible();
+		const findButton = (label: string) =>
+			Array.from(container.querySelectorAll("button")).find(button =>
+				button.textContent?.includes(label)
+			);
+
+		findButton("Reorder")!.click();
+		fixture.detectChanges();
+		expect(findButton("Done")).toBeVisible();
 
 		user.set({ largePagesEnabled: false });
 		fixture.detectChanges();
@@ -82,10 +86,8 @@ describe("FavoritesView", () => {
 		expect(favoritesService.load).toHaveBeenLastCalledWith(
 			expect.objectContaining({ limit: 100, offset: 0 })
 		);
-		expect(
-			screen.queryByRole("button", { name: /Done/ })
-		).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /Reorder/ })).toBeDisabled();
+		expect(findButton("Done")).toBeUndefined();
+		expect(findButton("Reorder")).toBeDisabled();
 		expect(favoritesService.replaceFavorites).not.toHaveBeenCalled();
 	});
 });
