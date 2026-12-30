@@ -50,6 +50,8 @@ docs: |-
     }
     ```
 
+    The target's compilation summaries are never candidates.
+
     `accessible` is `false` and `candidates` is empty when the target's backlog is hidden from you.
 
     ### Errors
@@ -58,5 +60,6 @@ docs: |-
     |--------|------------------------------|---------------------------------------------|
     | 404    | `COOP_BACKLOG_NOT_FOUND`     | The backlog is missing or not yours         |
     | 404    | `COOP_TARGET_USER_NOT_FOUND` | The target user does not exist              |
+    | 409    | `COMPILATION_SUMMARY_LOCKED` | Your run is a compilation summary, which cannot be played in co-op |
     | 422    | `COOP_TARGET_NOT_FOLLOWED`   | You do not follow the target user           |
     | 422    | `COOP_SELF_TAG`              | The target user is you                      |

@@ -80,13 +80,14 @@ docs: |-
     | score | number \| null | Score frozen on the entry |
     | duration | number \| null | Estimated duration in hours |
     | ratio | number \| null | `(score / 5 * 100) / duration`, rounded to 2 decimals |
-    | realDuration | number \| null | Hours actually played |
+    | realDuration | number \| null | Hours actually played; the total of its parts on a compilation summary |
     | personalRatio | number \| null | Ratio with `realDuration` |
     | userRating | number \| null | Personal rating |
     | startedAt | string \| null | `YYYY-MM-DD` |
     | finishedAt | string \| null | `YYYY-MM-DD` |
     | notes | string \| null | Private notes |
     | addedAt | string | ISO 8601 date-time the entry was created |
+    | isCompilationSummary | boolean | `true` on the run that sums up a finished compilation. Leave these rows out when adding up hours: their parts are already listed |
 
     ```json
     [
@@ -103,7 +104,8 @@ docs: |-
         "startedAt": "2026-01-04",
         "finishedAt": "2026-02-15",
         "notes": "Steel Soul pending",
-        "addedAt": "2026-01-04T21:10:00.000Z"
+        "addedAt": "2026-01-04T21:10:00.000Z",
+        "isCompilationSummary": false
       }
     ]
     ```

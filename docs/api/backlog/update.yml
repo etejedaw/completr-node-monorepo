@@ -79,3 +79,13 @@ docs: |-
     ```
 
     `queueRemoved` is `true` when transitioning the backlog to `completed` or `abandoned` triggered an auto-removal from the user's Queue. `false` otherwise. The frontend uses this flag to surface a toast like "Removed from your Queue: <title> — completed".
+
+    A compilation summary (`isCompilationSummary: true`) only accepts `userRating`, `notes` and `isPublic`. Sending any other field rejects the whole request, even with its current value.
+
+    ### Errors
+
+    - 404 `BACKLOG_NOT_FOUND` — the run does not exist or belongs to another user
+    - 409 `COMPILATION_SUMMARY_LOCKED` — the run is a compilation summary and the body has a field other than `userRating`, `notes` or `isPublic`
+    - 400 `BACKLOG_COMPILATION_CONTEXT_INVALID` — `compilationGameId` is not an active compilation containing the game
+    - 422 `COMMON_SCHEMA_INVALID` — a field is unknown or has an invalid value
+    - 401 `AUTH_INVALID_TOKEN` — missing, expired or invalid token

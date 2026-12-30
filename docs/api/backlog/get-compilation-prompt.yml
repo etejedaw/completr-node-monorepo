@@ -1,0 +1,83 @@
+info:
+    name: Get Compilation Prompt
+    type: http
+    seq: 9
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/backlog/:backlogId/compilation-prompt"
+    params:
+        - name: backlogId
+          value: ""
+          type: path
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Compilation Prompt
+
+    Says what to offer after completing a run played from a compilation: continue with the next part, mark the whole compilation as finished, or nothing. It only reads; nothing is stored.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 50 requests per minute.
+
+    ### Path Parameters
+
+    | Param     | Type | Required | Description |
+    |-----------|------|----------|-------------|
+    | backlogId | uuid | Yes      | The run that was just completed |
+
+    ### Response (200)
+
+    `prompt` is `null` when there is nothing to offer: the run is not linked to a compilation, is not `completed` or is itself a summary, or no rule below applies.
+
+    `next`: the first later part (by position) that is neither completed nor abandoned, only if the user has no `not_started`, `playing` or `endless` run of it. `platform` is the one of the completed run.
+
+    ```json
+    {
+      "data": {
+        "prompt": {
+          "type": "next",
+          "compilation": { "id": "uuid", "code": "mass-effect-legendary-edition", "title": "Mass Effect Legendary Edition", "coverUrl": "https://...", "backgroundUrl": null },
+          "platform": { "id": "uuid", "name": "PC" },
+          "game": { "id": "uuid", "code": "mass-effect-2", "title": "Mass Effect 2", "coverUrl": "https://...", "backgroundUrl": null }
+        }
+      }
+    }
+    ```
+
+    `finish`: every active part (at least 2) has a completed run and the user has no run of the compilation itself. `parts` come in compilation order, each with its last completed run.
+
+    ```json
+    {
+      "data": {
+        "prompt": {
+          "type": "finish",
+          "compilation": { "id": "uuid", "code": "mass-effect-legendary-edition", "title": "Mass Effect Legendary Edition", "coverUrl": "https://...", "backgroundUrl": null },
+          "platform": { "id": "uuid", "name": "PC" },
+          "totalHours": 86.5,
+          "startedAt": "2026-01-04",
+          "finishedAt": "2026-05-20",
+          "isPublic": true,
+          "parts": [
+            {
+              "game": { "id": "uuid", "code": "mass-effect", "title": "Mass Effect", "coverUrl": "https://...", "backgroundUrl": null },
+              "startedAt": "2026-01-04",
+              "finishedAt": "2026-02-10",
+              "realDuration": 26.5
+            }
+          ]
+        }
+      }
+    }
+    ```
+
+    `totalHours`, `startedAt` and `finishedAt` are `null` when no part has them.
+
+    ### Errors
+
+    - 404 `BACKLOG_NOT_FOUND` — the run does not exist or belongs to another user
+    - 422 `COMMON_SCHEMA_INVALID` — `backlogId` is not a UUID
+    - 401 `AUTH_INVALID_TOKEN` — missing, expired or invalid token

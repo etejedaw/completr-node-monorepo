@@ -84,12 +84,16 @@ docs: |-
             "latestProgress": { "note": "Capítulo 3 — stuck en el puzzle del agua", "createdAt": "2026-06-25T20:31:09.451Z" },
             "game": { "id": "uuid", "title": "Fez", "coverUrl": "https://...", "isDlc": false },
             "platform": { "id": "uuid", "abbreviation": "Steam" },
+            "isCompilationSummary": false,
+            "compilationPartsCount": null,
             "platinum": { "id": "uuid", "backlogId": "uuid", "platformId": "uuid", "platinumedAt": "2026-03-12", "notes": "All trophies" }
           }
         ]
       }
     }
     ```
+
+    `isCompilationSummary` is `true` on the run that sums up a finished compilation. On it, `realDuration` is the total of its parts (also for sorting and filtering by `realDuration`) and `compilationPartsCount` is how many parts it has; on every other run `compilationPartsCount` is `null`.
 
     `ratio` and `personalRatio` are always present: `null` when the score or the duration (`realDuration` for `personalRatio`) is missing.
 

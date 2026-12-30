@@ -75,12 +75,16 @@ docs: |-
             "notes": "Great game",
             "game": { "id": "uuid", "title": "Fez", "coverUrl": "https://...", "isDlc": false },
             "platform": { "id": "uuid", "abbreviation": "Steam" },
+            "isCompilationSummary": false,
+            "compilationPartsCount": null,
             "platinum": { "id": "uuid", "backlogId": "uuid", "platformId": "uuid", "platinumedAt": "2026-03-12" }
           }
         ]
       }
     }
     ```
+
+    `isCompilationSummary` is `true` on the run that sums up a finished compilation. On it, `realDuration` is the total of its parts (also for sorting and filtering by `realDuration`) and `compilationPartsCount` is how many parts it has. For anyone but the owner that total, and sorting and filtering by it, only uses public runs; on every other run `compilationPartsCount` is `null`.
 
     `ratio` and `personalRatio` are always present: `null` when the score or the duration (`realDuration` for `personalRatio`) is missing.
 
