@@ -1,0 +1,121 @@
+<app-settings-panel
+	heading="Game by game"
+	headingId="library-import-log-heading"
+	description="What happened with each row of your file."
+>
+	<ui-chip-group
+		class="py-3"
+		mode="single"
+		label="Filter by result"
+		[allowEmpty]="false"
+		[options]="filterOptions()"
+		[value]="filterValue()"
+		(valueChange)="selectFilter($event)"
+	/>
+
+	@if (loadFailed()) {
+	<ui-load-error
+		title="Couldn't load the log"
+		hint="Your import is safe. Only this list failed to load."
+		(retried)="reload()"
+	/>
+	} @else if (page(); as current) { @if (current.rows.length === 0) {
+	<p class="m-0 py-6 text-sm text-fg-muted">
+		No games with this result anymore.
+	</p>
+	} @else {
+	<ul
+		class="list-none m-0 p-0 divide-y divide-line transition-opacity"
+		aria-label="Imported games"
+		[class.opacity-60]="isLoading()"
+		[attr.aria-busy]="isLoading()"
+	>
+		@for (row of current.rows; track row.id) { @let result =
+		display(row.result);
+		<li class="flex items-start gap-3 py-3">
+			<app-game-poster
+				class="w-10 aspect-[2/3] shrink-0 rounded"
+				[src]="row.game | gameArt: 'portrait'"
+				[title]="title(row)"
+				[compact]="true"
+			/>
+			<div
+				class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center"
+			>
+				<div class="flex min-w-0 flex-1 flex-col items-start gap-1">
+					@if (row.game; as game) {
+					<a
+						class="tap:min-h-[44px] tap:inline-flex tap:items-center text-sm font-medium text-fg no-underline break-words hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+						[routerLink]="['/games', game.code]"
+						>{{ game.title }}</a
+					>
+					@if (row.title && row.title !== game.title) {
+					<span class="text-xs text-fg-muted break-words"
+						>In your file: {{ row.title }}</span
+					>
+					} } @else {
+					<span class="text-sm font-medium text-fg break-words"
+						>{{ title(row) }}</span
+					>
+					}
+					<ui-badge [tone]="result.tone" [icon]="result.icon"
+						>{{ result.label }}</ui-badge
+					>
+					@if (row.result !== "added") {
+					<p class="m-0 text-xs text-fg-secondary leading-relaxed">
+						{{ explanation(row) }}
+					</p>
+					}
+				</div>
+				@if (canMatch(row)) {
+				<button
+					uiButton
+					type="button"
+					variant="secondary"
+					size="sm"
+					class="shrink-0 self-start sm:self-center tap:min-h-[44px]"
+					[attr.aria-label]="'Pick the game for ' + title(row)"
+					(click)="matchingRow.set(row)"
+				>
+					Pick the game
+				</button>
+				}
+			</div>
+		</li>
+		}
+	</ul>
+	<ui-pagination
+		class="block pb-4"
+		[offset]="offset()"
+		[limit]="pageSize"
+		[total]="current.total"
+		(offsetChange)="offset.set($event)"
+	/>
+	} } @else {
+	<div
+		class="divide-y divide-line"
+		aria-busy="true"
+		aria-label="Loading the log"
+	>
+		@for (row of skeletonRows; track row) {
+		<div class="flex items-center gap-3 py-3">
+			<ui-skeleton class="w-10 aspect-[2/3] shrink-0" />
+			<div class="flex flex-1 flex-col gap-2">
+				<ui-skeleton variant="text" class="w-1/2" />
+				<ui-skeleton variant="text" class="w-3/4" />
+			</div>
+		</div>
+		}
+	</div>
+	}
+</app-settings-panel>
+
+@if (matchingRow(); as row) {
+<app-import-match-dialog
+	[importId]="libraryImport().id"
+	[row]="row"
+	(resolved)="onResolved($event)"
+	(outdated)="onMatchOutdated()"
+	(closed)="matchingRow.set(null)"
+/>
+}

@@ -26,6 +26,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		description: "Password and sessions"
 	},
 	{
+		path: "import",
+		label: "Import library",
+		icon: "upload_file",
+		description: "Bring your Steam games"
+	},
+	{
 		path: "data",
 		label: "Your data",
 		icon: "folder_shared",

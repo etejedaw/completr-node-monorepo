@@ -1,0 +1,121 @@
+<app-settings-panel
+	heading="Import your Steam library"
+	headingId="library-import-heading"
+	description="Add the games you own on Steam to My Shelf from a file. It doesn't create runs in My Games."
+>
+	<app-settings-row
+		label="Get your file"
+		icon="download"
+		iconColor="text-brand"
+		hint="Steam doesn't offer this export, so you need an external tool. It isn't part of Completr or Steam."
+	>
+		<ol
+			class="m-0 pl-5 flex flex-col gap-2 list-decimal text-sm text-fg-secondary leading-relaxed marker:text-fg-muted"
+		>
+			<li>
+				Open{{ " " }}<a
+					class="tap-area font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+					target="_blank"
+					rel="noopener noreferrer"
+					[href]="steamExportUrl"
+					>Lorenzo Stanco's Steam tools<span
+						aria-hidden="true"
+						class="material-icons ml-1 align-middle text-sm"
+						>open_in_new</span
+					><span class="sr-only"> (opens in a new tab)</span></a
+				>.
+			</li>
+			<li>
+				Load your library with your Steam profile. Its game details must
+				be public on Steam.
+			</li>
+			<li>Export it as CSV and choose that file here.</li>
+		</ol>
+	</app-settings-row>
+
+	<app-settings-row
+		label="Your file"
+		labelId="library-import-file-label"
+		icon="description"
+		iconColor="text-brand"
+		hint="A CSV of up to 1 MB and 5,000 games."
+	>
+		<input
+			#fileInput
+			hidden
+			type="file"
+			aria-label="Steam library CSV"
+			[accept]="accept"
+			(change)="onFileChosen()"
+		/>
+		<div class="flex flex-wrap items-center gap-3">
+			<button
+				uiButton
+				type="button"
+				variant="secondary"
+				[attr.aria-describedby]="error() ? 'library-import-error' : null"
+				[disabled]="isLocked()"
+				(click)="openFilePicker()"
+			>
+				<span aria-hidden="true" class="material-icons text-base"
+					>upload_file</span
+				>
+				{{ file() ? "Change file" : "Choose file" }}
+			</button>
+			@if (file(); as chosen) {
+			<p class="m-0 min-w-0 text-sm text-fg-secondary">
+				<span class="font-medium text-fg break-all"
+					>{{ chosen.name }}</span
+				>
+				<span class="text-fg-muted tabular-nums">
+					· {{ fileSize() }}</span
+				>
+			</p>
+			}
+		</div>
+		@if (error(); as message) {
+		<ui-field-error id="library-import-error" [announce]="true"
+			>{{ message }}</ui-field-error
+		>
+		}
+	</app-settings-row>
+
+	<app-settings-row
+		label="Show these games on my profile"
+		icon="visibility"
+		iconColor="text-brand"
+		hint="When it's off, only you see the imported games. Your My Shelf privacy setting still applies."
+	>
+		<div class="flex md:justify-end">
+			<ui-switch
+				ariaLabel="Show these games on my profile"
+				[disabled]="isLocked()"
+				[(checked)]="isPublic"
+			/>
+		</div>
+	</app-settings-row>
+
+	<div class="flex flex-col gap-3 py-4">
+		@if (spaceLeft() === 0) {
+		<ui-alert tone="warning" role="status">
+			My Shelf is full, so no new games will be added. Remove some first.
+		</ui-alert>
+		}
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<p class="m-0 text-sm text-fg-muted">
+				@if (spaceLeft()) { You have space for {{ spaceLeftLabel() }} on
+				My Shelf. The rest stay in the log. }
+			</p>
+			<button
+				uiButton
+				type="button"
+				variant="primary"
+				class="max-sm:w-full"
+				[disabled]="!file() || isLocked()"
+				(click)="submit()"
+			>
+				{{ uploading() ? "Uploading…" : "Import library" }}
+			</button>
+		</div>
+	</div>
+</app-settings-panel>

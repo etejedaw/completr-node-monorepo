@@ -1,0 +1,101 @@
+<div class="flex flex-col gap-6">
+	@if (!tracker.isLoaded()) { @if (tracker.loadFailed()) {
+	<ui-load-error
+		title="Couldn't load your imports"
+		(retried)="tracker.load()"
+	/>
+	} @else {
+	<div
+		class="flex flex-col gap-4 rounded-card border border-line bg-surface p-5"
+		aria-busy="true"
+		aria-label="Loading your imports"
+	>
+		<ui-skeleton variant="text" class="w-1/3" />
+		<ui-skeleton variant="text" class="w-2/3" />
+		<ui-skeleton class="h-28 rounded-card" />
+		<ui-skeleton class="h-10 w-40 rounded-card" />
+	</div>
+	} } @else { @if (libraryImport(); as current) {
+	<app-import-status-panel
+		tabindex="-1"
+		class="outline-none"
+		[libraryImport]="current"
+		[busy]="isBusy()"
+		[retrying]="retrying()"
+		[downloading]="downloading()"
+		[refreshFailing]="tracker.isRefreshFailing()"
+		[undoSummary]="undoSummary()"
+		[uploadExpanded]="showsUpload()"
+		(retried)="retry(current)"
+		(undoRequested)="askUndo()"
+		(logRequested)="downloadLog(current)"
+		(uploadToggled)="toggleAnotherFile()"
+	/>
+	} @if (showsUpload()) {
+	<app-import-upload-panel
+		[shelf]="tracker.shelf()"
+		[uploading]="uploading()"
+		[disabled]="retrying() || undoing()"
+		[(file)]="file"
+		[(isPublic)]="isPublic"
+		[(error)]="uploadError"
+		(submitted)="upload()"
+	/>
+	} @if (libraryImport(); as current) { @if (!tracker.isActive()) { @if
+	(current.status === "completed") {
+	<app-import-suggestions [libraryImport]="current" />
+	}
+	<app-import-log-panel
+		[libraryImport]="current"
+		(importChanged)="showUpdated($event)"
+		(outdated)="tracker.load()"
+	/>
+	} } }
+</div>
+
+@if (confirmingUndo()) {
+<ui-dialog
+	eyebrow="Import library"
+	icon="undo"
+	tone="danger"
+	size="sm"
+	heading="Undo this import?"
+	[dismissible]="!undoing()"
+	(closed)="cancelUndo()"
+>
+	<div class="flex flex-col gap-3 text-sm text-fg-secondary">
+		<p class="m-0">
+			<strong class="font-semibold text-fg">Removed:</strong> the games
+			this import added to My Shelf.
+		</p>
+		<p class="m-0">
+			<strong class="font-semibold text-fg">Kept:</strong> the ones you've
+			edited since, the games you already had on My Shelf and all your
+			runs in My Games.
+		</p>
+		<p class="m-0">
+			To get the removed games back you'd have to import the file again.
+		</p>
+	</div>
+	<ng-container dialogFooter>
+		<button
+			uiButton
+			type="button"
+			variant="ghost"
+			[disabled]="undoing()"
+			(click)="cancelUndo()"
+		>
+			Cancel
+		</button>
+		<button
+			uiButton
+			type="button"
+			variant="danger"
+			[disabled]="undoing()"
+			(click)="confirmUndo()"
+		>
+			{{ undoing() ? "Undoing…" : "Undo import" }}
+		</button>
+	</ng-container>
+</ui-dialog>
+}

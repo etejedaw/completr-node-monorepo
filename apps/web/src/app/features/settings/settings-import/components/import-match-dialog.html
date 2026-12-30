@@ -1,0 +1,127 @@
+<ui-dialog
+	eyebrow="Pick the game"
+	icon="manage_search"
+	size="md"
+	subheading="The one you choose is added to My Shelf."
+	[heading]="heading()"
+	[flush]="true"
+	[dismissible]="!resolvingGameId()"
+	(closed)="close()"
+>
+	@if (row().reason === "possible_compilation") {
+	<ui-alert tone="info" class="mx-5 md:mx-6 mt-4">
+		This may be a pack. Only one game can be picked here; add the rest from
+		My Shelf.
+	</ui-alert>
+	}
+	<div [inert]="!!resolvingGameId()" [class.opacity-60]="resolvingGameId()">
+		@if (step() === "search") {
+		<app-game-search-step
+			[results]="search.results()"
+			[status]="search.status()"
+			[onlineSearching]="search.forceSearching()"
+			[onlineSearchUnavailable]="search.onlineSearchUnavailable()"
+			[onlineSearchSource]="search.onlineSearchSource()"
+			[autofocus]="true"
+			[(query)]="searchQuery"
+			(picked)="pick($event.id)"
+			(searchOnline)="search.searchOnline()"
+		/>
+		} @else if (candidatesFailed()) {
+		<ui-alert class="mx-5 md:mx-6 my-4">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+				<span>Could not load the possible matches.</span>
+				<button
+					uiButton
+					type="button"
+					size="sm"
+					variant="secondary"
+					class="tap:min-h-[44px]"
+					(click)="loadCandidates()"
+				>
+					Try again
+				</button>
+			</div>
+		</ui-alert>
+		} @else if (candidates(); as games) {
+		<ul
+			class="list-none m-0 px-5 md:px-6 py-2 divide-y divide-line"
+			aria-label="Possible matches"
+		>
+			@for (game of games; track game.id) { @let year = releaseYear(game);
+			<li class="flex items-center gap-3 py-2.5">
+				<app-game-poster
+					class="w-10 aspect-[2/3] shrink-0 rounded"
+					[src]="game | gameArt: 'portrait'"
+					[title]="game.title"
+					[compact]="true"
+				/>
+				<div class="flex flex-col gap-1 min-w-0 flex-1">
+					<span class="text-compact font-medium text-fg break-words"
+						>{{ game.title }}</span
+					>
+					@if (year) {
+					<span class="text-caption text-fg-muted tabular-nums"
+						>{{ year }}</span
+					>
+					}
+				</div>
+				<button
+					uiButton
+					type="button"
+					variant="secondary"
+					size="sm"
+					class="shrink-0 tap:min-h-[44px]"
+					[attr.aria-label]="'Select ' + game.title + (year ? ' (' + year + ')' : '')"
+					(click)="pick(game.id)"
+				>
+					Select
+				</button>
+			</li>
+			}
+		</ul>
+		} @else {
+		<div
+			class="px-5 md:px-6 py-2 divide-y divide-line"
+			aria-busy="true"
+			aria-label="Loading possible matches"
+		>
+			@for (row of skeletonRows; track row) {
+			<div class="flex items-center gap-3 py-2.5">
+				<ui-skeleton class="w-10 aspect-[2/3] shrink-0" />
+				<ui-skeleton variant="text" class="w-1/2" />
+			</div>
+			}
+		</div>
+		}
+	</div>
+
+	<ng-container dialogFooter>
+		@if (resolvingGameId()) {
+		<p class="m-0 text-sm text-fg-muted" role="status">
+			Adding to My Shelf…
+		</p>
+		} @else if (step() === "candidates") {
+		<button
+			uiButton
+			type="button"
+			variant="secondary"
+			(click)="openSearch()"
+		>
+			<span aria-hidden="true" class="material-icons text-base"
+				>search</span
+			>
+			Search another game
+		</button>
+		} @else if (hasCandidates()) {
+		<button
+			uiButton
+			type="button"
+			variant="ghost"
+			(click)="backToCandidates()"
+		>
+			Back to possible matches
+		</button>
+		}
+	</ng-container>
+</ui-dialog>

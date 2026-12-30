@@ -1,0 +1,156 @@
+import {
+	type LibraryImport,
+	type LibraryImportRow,
+	type LibraryImportRowResult
+} from "../../../core/models";
+import { type ImportResultDisplay } from "./import-display.model";
+
+const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
+
+const RESULT_DISPLAY: Record<LibraryImportRowResult, ImportResultDisplay> = {
+	added: {
+		label: "Added",
+		icon: "check_circle",
+		tone: "success",
+		explanation: "Added to My Shelf."
+	},
+	already_owned: {
+		label: "Already on My Shelf",
+		icon: "shelves",
+		tone: "neutral",
+		explanation: "It was already on My Shelf, so nothing changed."
+	},
+	duplicate: {
+		label: "Repeated",
+		icon: "content_copy",
+		tone: "neutral",
+		explanation: "Another row of your file is the same game."
+	},
+	not_found: {
+		label: "Not found",
+		icon: "search_off",
+		tone: "warning",
+		explanation: "We couldn't match this title to a game."
+	},
+	ambiguous: {
+		label: "Needs your pick",
+		icon: "help_outline",
+		tone: "info",
+		explanation: "More than one game fits this title."
+	},
+	limit_reached: {
+		label: "No space left",
+		icon: "inventory_2",
+		tone: "warning",
+		explanation: "My Shelf was full. Make room there and retry the import."
+	},
+	source_unavailable: {
+		label: "Couldn't check",
+		icon: "cloud_off",
+		tone: "warning",
+		explanation:
+			"The game database didn't answer. Retry the import in a while."
+	},
+	invalid: {
+		label: "Unreadable",
+		icon: "error_outline",
+		tone: "danger",
+		explanation: "We couldn't read this row of your file."
+	},
+	pending: {
+		label: "Not checked",
+		icon: "schedule",
+		tone: "muted",
+		explanation: "The import stopped before reaching this game."
+	},
+	undone: {
+		label: "Removed",
+		icon: "undo",
+		tone: "muted",
+		explanation: "Taken off My Shelf when you undid the import."
+	}
+};
+
+const REASON_EXPLANATIONS: Readonly<Record<string, string>> = {
+	possible_compilation:
+		"This looks like a pack with several games. Find the ones it includes and add them to My Shelf, or pick a match here.",
+	invalid_steam_id: "The id in this row isn't a valid Steam id.",
+	missing_title: "This row has no title."
+};
+
+const RESULTS_IN_ORDER = Object.keys(
+	RESULT_DISPLAY
+) as LibraryImportRowResult[];
+
+const RETRYABLE_RESULTS: readonly LibraryImportRowResult[] = [
+	"not_found",
+	"source_unavailable",
+	"limit_reached"
+];
+
+const MATCHABLE_RESULTS: ReadonlySet<LibraryImportRowResult> = new Set([
+	"not_found",
+	"ambiguous"
+]);
+
+export function importResultDisplay(
+	result: LibraryImportRowResult
+): ImportResultDisplay {
+	return RESULT_DISPLAY[result];
+}
+
+export function rowExplanation(row: LibraryImportRow): string {
+	if (row.reason !== null && Object.hasOwn(REASON_EXPLANATIONS, row.reason))
+		return REASON_EXPLANATIONS[row.reason];
+	return RESULT_DISPLAY[row.result].explanation;
+}
+
+export function rowTitle(row: LibraryImportRow): string {
+	return row.game?.title || row.title || `Row ${row.position}`;
+}
+
+export function resultsPresentIn(
+	libraryImport: LibraryImport
+): LibraryImportRowResult[] {
+	return RESULTS_IN_ORDER.filter(result => libraryImport.counts[result] > 0);
+}
+
+export function isImportActive(libraryImport: LibraryImport | null): boolean {
+	return (
+		libraryImport?.status === "queued" ||
+		libraryImport?.status === "running"
+	);
+}
+
+export function canMatchRow(
+	libraryImport: LibraryImport,
+	row: LibraryImportRow
+): boolean {
+	return (
+		libraryImport.status !== "undone" && MATCHABLE_RESULTS.has(row.result)
+	);
+}
+
+export function canRetryImport(libraryImport: LibraryImport): boolean {
+	return (
+		(libraryImport.status === "completed" ||
+			libraryImport.status === "failed") &&
+		RETRYABLE_RESULTS.some(result => libraryImport.counts[result] > 0)
+	);
+}
+
+export function canUndoImport(libraryImport: LibraryImport): boolean {
+	return (
+		(libraryImport.status === "completed" ||
+			libraryImport.status === "failed") &&
+		libraryImport.counts.added > 0
+	);
+}
+
+export function formatCount(count: number): string {
+	return NUMBER_FORMAT.format(count);
+}
+
+export function countOfGames(count: number): string {
+	return `${formatCount(count)} ${count === 1 ? "game" : "games"}`;
+}
