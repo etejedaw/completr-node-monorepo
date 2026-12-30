@@ -4,6 +4,7 @@ import { type Game } from "../games/game.model";
 import { type Platform } from "../platforms/platform.model";
 import { type CoopMemberSummary } from "./backlog.interface";
 import { type Backlog } from "./backlog.model";
+import { type CompilationPrompt } from "./backlog-compilation.types";
 
 export function backlogSerializer(
 	backlogEntry: Backlog,
@@ -43,6 +44,8 @@ export function backlogSerializer(
 		compilationGame: backlogEntry.CompilationGame
 			? gameSummarySerializer(backlogEntry.CompilationGame)
 			: null,
+		isCompilationSummary: backlogEntry.isCompilationSummary,
+		compilationPartsCount: backlogEntry.compilationPartsCount ?? null,
 		...(platinum !== undefined && { platinum })
 	};
 }
@@ -54,6 +57,31 @@ function gameSummarySerializer(game: Game) {
 		title: game.title,
 		coverUrl: game.coverUrl,
 		backgroundUrl: game.backgroundUrl
+	};
+}
+
+export function compilationPromptSerializer(prompt: CompilationPrompt) {
+	if (!prompt) return null;
+	const base = {
+		type: prompt.type,
+		compilation: gameSummarySerializer(prompt.compilation),
+		platform: { id: prompt.platform.id, name: prompt.platform.name }
+	};
+	if (prompt.type === "next")
+		return { ...base, game: gameSummarySerializer(prompt.game) };
+
+	return {
+		...base,
+		totalHours: prompt.totalHours,
+		startedAt: prompt.startedAt,
+		finishedAt: prompt.finishedAt,
+		isPublic: prompt.isPublic,
+		parts: prompt.parts.map(({ game, run }) => ({
+			game: gameSummarySerializer(game),
+			startedAt: run.startedAt,
+			finishedAt: run.finishedAt,
+			realDuration: run.realDuration
+		}))
 	};
 }
 

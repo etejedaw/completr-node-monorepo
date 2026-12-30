@@ -23,7 +23,8 @@ import {
 } from "./backlog.export-row.mapper";
 import {
 	backlogPublicSerializer,
-	backlogSerializer
+	backlogSerializer,
+	compilationPromptSerializer
 } from "./backlog.serializer";
 import * as backlogService from "./backlog.service";
 import { type BulkDeleteBacklogDto } from "./dtos/bulk-delete-backlog.dto";
@@ -34,6 +35,7 @@ import { type BacklogBulkQuery } from "./schemas/backlog-bulk-query.schema";
 import { type BacklogExportQuery } from "./schemas/backlog-export-query.schema";
 import { type BacklogIdParams } from "./schemas/backlog-id-params.schema";
 import { type BacklogQuery } from "./schemas/backlog-query.schema";
+import * as backlogCompilationService from "./services/backlog-compilation.service";
 
 export async function postBacklog(request: Request, response: Response) {
 	const registerBacklog = request.locals.body as RegisterBacklogDto;
@@ -227,6 +229,38 @@ export async function patchBacklog(request: Request, response: Response) {
 		queueRemoved
 	};
 	return response.status(200).json({ data });
+}
+
+export async function getCompilationPrompt(
+	request: Request,
+	response: Response
+) {
+	const params = request.locals.params as BacklogIdParams;
+	const user = request.locals.user as RequestUser;
+
+	const prompt = await backlogCompilationService.findCompilationPrompt(
+		params.backlogId,
+		user.id
+	);
+
+	const data = { prompt: compilationPromptSerializer(prompt) };
+	return response.status(200).json({ data });
+}
+
+export async function postCompilationSummary(
+	request: Request,
+	response: Response
+) {
+	const params = request.locals.params as BacklogIdParams;
+	const user = request.locals.user as RequestUser;
+
+	const summary = await backlogCompilationService.createCompilationSummary(
+		params.backlogId,
+		user.id
+	);
+
+	const data = { backlog: backlogSerializer(summary.get({ plain: true })) };
+	return response.status(201).json({ data });
 }
 
 export async function deleteBacklog(request: Request, response: Response) {

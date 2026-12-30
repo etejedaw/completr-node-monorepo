@@ -28,5 +28,11 @@ export function backlogDomainToHttpMapper(
 	if (error.code === "BACKLOG_COMPILATION_CONTEXT_INVALID")
 		return new HttpError({ ...baseOptions, status: 400 });
 
+	if (
+		error.code === "COMPILATION_SUMMARY_NOT_AVAILABLE" ||
+		error.code === "COMPILATION_SUMMARY_LOCKED"
+	)
+		return new HttpError({ ...baseOptions, status: 409 });
+
 	return new HttpError({ ...baseOptions, status: 500 });
 }

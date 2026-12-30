@@ -8,6 +8,7 @@ import {
 } from "../backlog.constants";
 import { Backlog, type BacklogStatus } from "../backlog.model";
 import { buildBacklogInclude } from "../utils/build-backlog-include.util";
+import { buildBacklogReadAttributes } from "../utils/build-backlog-read-attributes.util";
 
 export async function findGameEntriesByStatus(
 	userId: string,
@@ -15,7 +16,11 @@ export async function findGameEntriesByStatus(
 	publicOnly: boolean,
 	gameIds?: string[]
 ) {
-	const where: Record<string, unknown> = { userId, status };
+	const where: Record<string, unknown> = {
+		userId,
+		status,
+		isCompilationSummary: false
+	};
 	if (publicOnly) where.isPublic = true;
 	if (gameIds) where.gameId = { [Op.in]: gameIds };
 
@@ -59,6 +64,7 @@ export async function findHighlightsByUserId(
 
 	const recent = await Backlog.findAll({
 		where: baseWhere,
+		attributes: buildBacklogReadAttributes(!includePrivate),
 		include: buildBacklogInclude(),
 		order: [
 			["finishedAt", "DESC"],
@@ -70,6 +76,7 @@ export async function findHighlightsByUserId(
 	const monthEntries = await Backlog.findAll({
 		where: {
 			...baseWhere,
+			isCompilationSummary: false,
 			finishedAt: { [Op.gte]: monthStart, [Op.lte]: monthEnd }
 		},
 		include: buildBacklogInclude(),
@@ -135,6 +142,7 @@ export async function findCompletionsByUserIdPaginated(
 
 	const { rows, count } = await Backlog.findAndCountAll({
 		where,
+		attributes: buildBacklogReadAttributes(!includePrivate),
 		include: buildBacklogInclude(),
 		order: [
 			["finishedAt", "DESC"],

@@ -42,7 +42,10 @@ export async function findCoopBacklogForTarget(
 	},
 	transaction: Transaction
 ) {
-	return Backlog.findOne({ where: filters, transaction });
+	return Backlog.findOne({
+		where: { ...filters, isCompilationSummary: false },
+		transaction
+	});
 }
 
 export async function findOpenCoopCandidate(
@@ -87,7 +90,7 @@ export async function findBacklogCandidatesForCoop(
 	platformId: string | null
 ) {
 	return Backlog.findAll({
-		where: { userId, gameId, platformId },
+		where: { userId, gameId, platformId, isCompilationSummary: false },
 		order: [
 			["createdAt", "DESC"],
 			["id", "DESC"]

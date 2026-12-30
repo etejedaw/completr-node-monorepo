@@ -22,5 +22,11 @@ export function backlogServiceToDomainMapper(
 	if (error.code === "BACKLOG_COMPILATION_CONTEXT_INVALID")
 		return backlogDomainError.backlogCompilationContextInvalid(context);
 
+	if (error.code === "COMPILATION_SUMMARY_NOT_AVAILABLE")
+		return backlogDomainError.compilationSummaryNotAvailable(context);
+
+	if (error.code === "COMPILATION_SUMMARY_LOCKED")
+		return backlogDomainError.compilationSummaryLocked(context);
+
 	return backlogDomainError.backlogInternalError(context);
 }

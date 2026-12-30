@@ -9,6 +9,13 @@ export const QUEUE_LEAVING_STATUSES: readonly BacklogStatus[] = [
 	"endless"
 ];
 
+export const COMPILATION_SUMMARY_EDITABLE_FIELDS: readonly string[] = [
+	"userRating",
+	"notes",
+	"isPublic"
+];
+export const MIN_COMPILATION_PARTS_TO_FINISH = 2;
+
 export const DEFAULT_BACKLOG_PAGE_SIZE = 100;
 export const COMPLETIONS_PAGE_SIZE = 20;
 export const HIGHLIGHTS_RECENT_LIMIT = 6;

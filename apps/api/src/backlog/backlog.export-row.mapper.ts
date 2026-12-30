@@ -16,7 +16,8 @@ export const BACKLOG_EXPORT_COLUMNS = [
 	"startedAt",
 	"finishedAt",
 	"notes",
-	"addedAt"
+	"addedAt",
+	"isCompilationSummary"
 ] as const;
 
 type BacklogExportRow = ExportRow<(typeof BACKLOG_EXPORT_COLUMNS)[number]>;
@@ -35,6 +36,7 @@ export function backlogToExportRow(entry: Backlog): BacklogExportRow {
 		startedAt: toIsoDateTime(entry.startedAt),
 		finishedAt: toIsoDateTime(entry.finishedAt),
 		notes: entry.notes ?? null,
-		addedAt: toIsoDateTime(entry.createdAt)
+		addedAt: toIsoDateTime(entry.createdAt),
+		isCompilationSummary: entry.isCompilationSummary
 	};
 }
