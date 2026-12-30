@@ -46,6 +46,7 @@ export function userMeSerializer(
 		acceptFollowRequests: user.acceptFollowRequests,
 		theme: user.theme,
 		largePagesEnabled: user.largePagesEnabled,
+		compilationPromptsEnabled: user.compilationPromptsEnabled,
 		createdAt: user.createdAt
 	};
 }

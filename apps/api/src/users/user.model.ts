@@ -32,6 +32,7 @@ class User extends Model {
 	declare acceptFollowRequests: boolean;
 	declare theme: string;
 	declare largePagesEnabled: boolean;
+	declare compilationPromptsEnabled: boolean;
 	declare isActive: boolean;
 	declare createdAt: Date;
 	declare updatedAt: Date;
@@ -95,6 +96,11 @@ User.init(
 			defaultValue: DEFAULT_THEME
 		},
 		largePagesEnabled: {
+			type: DataTypes.BOOLEAN,
+			allowNull: false,
+			defaultValue: true
+		},
+		compilationPromptsEnabled: {
 			type: DataTypes.BOOLEAN,
 			allowNull: false,
 			defaultValue: true
