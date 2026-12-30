@@ -100,6 +100,7 @@ Cada entrada dice la regla y la razón, y está pensada para quien va a escribir
 - **El resumen no tiene ratio personal.** No guarda `score`, porque no hay una nota de referencia para la suma de varios juegos; por eso ordena al final por `personalRatio` y no entra en sus filtros.
 - **Solo cuentan las partes activas en el catálogo**, igual que en la ficha de la compilación: una parte inactiva ya no se encuentra en el catálogo y bloquearía el cierre sin que el usuario vea por qué.
 - **Crear el resumen toma el lock de la queue del usuario (`queue:<userId>`), el mismo que editar y borrar runs.** Así una parte no se puede reabrir entre la comprobación y la escritura, y dos clics no crean dos resúmenes. El índice único parcial `backlogs_compilation_summary_unique` lo garantiza además en la base.
+- **En la web, el aviso espera a que no haya diálogos ni formularios de reseña abiertos (`InterruptionsService`), y los avisos salen de uno en uno.** Así no tapa lo que el usuario está haciendo. Si la consulta falla no se muestra nada, porque la run ya se guardó.
 - **Un resumen no se vincula a una partida co-op desde ningún lado.** Sincronizar o invitar escribiría estado, fechas u horas que el resumen no deja editar. Al buscar runs de otra persona para vincular, el suyo se omite como si no existiera.
 
 ---
