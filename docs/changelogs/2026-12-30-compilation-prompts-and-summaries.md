@@ -11,6 +11,7 @@ Al completar una run vinculada a una compilación, Completr ofrece añadir el si
 - Solo se sugiere el siguiente juego sin terminar en el orden de la compilación, nunca uno anterior.
 - Para cerrar no importa el orden en que se jugaron las partes, y cuentan también las registradas sueltas.
 - El resumen no suma en estadísticas, Rewind ni promedios de la comunidad.
+- Quien ya tenía todas las partes terminadas puede crear el resumen desde el detalle de cualquiera de ellas.
 - Los avisos se pueden desactivar desde el propio aviso o en Settings → Appearance.
 
 ## Added
@@ -19,6 +20,7 @@ Al completar una run vinculada a una compilación, Completr ofrece añadir el si
 - `backlog` (API): las runs incluyen `isCompilationSummary` y `compilationPartsCount`, y el export de My Games suma la columna `isCompilationSummary`.
 - `users` (API): preferencia `compilationPromptsEnabled`, activa por defecto.
 - `compilation-prompts` (web): los dos diálogos y el servicio que decide cuándo consultar.
+- `backlog-modal` (web): botón "Add compilation summary" en el detalle de una parte terminada. Funciona también con las sugerencias desactivadas.
 - `core/services/interruptions` (web): cuenta los diálogos y formularios de reseña abiertos, para que el aviso espere su turno.
 - `settings-appearance` (web): switch "Compilation suggestions". Help explica los avisos y el resumen.
 - `data-requests` (API): la copia de datos personales incluye la marca del resumen y la preferencia.
@@ -62,3 +64,6 @@ Al completar una run vinculada a una compilación, Completr ofrece añadir el si
 - `212be010` — docs(help): explain compilation suggestions and summaries
 - `980d1ad2` — feat(data-requests): include compilation summaries and the prompts preference in the data export
 - `53b388fd` — docs(rules): explain when the compilation prompt is shown
+- `5c99839d` — feat(backlog): add the compilation summary from a finished run
+- `4b4c0710` — docs(help): explain how to add a compilation summary later
+- `e97cf025` — docs(rules): explain why a finished run offers the compilation summary
