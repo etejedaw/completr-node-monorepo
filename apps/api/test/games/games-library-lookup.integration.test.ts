@@ -379,6 +379,29 @@ void describe("findLibraryGamesOnline by Steam id", () => {
 		);
 	});
 
+	void it("looks for the title when IGDB links the Steam id to a pack with another name", async () => {
+		stubRawg();
+		const base = await createCatalogGame("Frontline Zero 4");
+		const premiumEdition = (id: number, name: string) =>
+			igdbGame({ id, name, game_type: BUNDLE });
+		registerIgdb({
+			steam: {
+				"2055": premiumEdition(8055, "Frontline Zero 4: Premium"),
+				"2056": premiumEdition(8056, "Frontline Zero 1: Revolution"),
+				"2057": premiumEdition(8057, "Frontline Zero 9: Ultimate")
+			},
+			search: [igdbGame({ id: 8058, name: "Frontline Zero 1" })]
+		});
+
+		const cataloged = await lookupOnline("2055", "Frontline Zero 4™");
+		const imported = await lookupOnline("2056", "Frontline Zero 1");
+		const unknown = await lookupOnline("2057", "Frontline Zero 9");
+
+		assert.deepEqual(cataloged.match, found(base.id));
+		assert.equal(imported.match?.status, "found");
+		assert.deepEqual(unknown.match, { status: "possible_compilation" });
+	});
+
 	void it("chooses by title when IGDB lists several games for one Steam id", async () => {
 		stubRawg();
 		const games = [

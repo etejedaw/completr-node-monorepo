@@ -112,7 +112,14 @@ class LibraryLookupBatch {
 				"igdb",
 				games.map(toIgdbReference)
 			);
-		return this.importIgdbGame(onlyGame, steamId);
+		const match = await this.importIgdbGame(onlyGame, steamId);
+		if (
+			match.status !== "possible_compilation" ||
+			hasSameTitle(onlyGame.name, title)
+		)
+			return match;
+		const matchByTitle = await this.matchByTitle(title);
+		return matchByTitle.status === "not_found" ? match : matchByTitle;
 	}
 
 	private async matchByTitle(title: string): Promise<LibraryGameMatch> {
