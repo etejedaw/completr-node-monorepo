@@ -9,6 +9,7 @@ import {
 
 import { type BacklogEntry } from "../../../../core/models";
 import { BacklogStatusBadge } from "../../../../shared/components/backlog-status-badge/backlog-status-badge";
+import { CompilationSummaryBadge } from "../../../../shared/components/compilation-summary-badge/compilation-summary-badge";
 import { PlatinumTrophy } from "../../../../shared/components/platinum-trophy/platinum-trophy";
 import { UiButton, UiEyebrow } from "../../../../shared/ui";
 import {
@@ -22,6 +23,7 @@ import {
 		DatePipe,
 		PlatinumTrophy,
 		BacklogStatusBadge,
+		CompilationSummaryBadge,
 		UiButton,
 		UiEyebrow
 	],
@@ -126,6 +128,11 @@ import {
 										>#{{ runs().length - i }}</span
 									>
 								</span>
+								@if (run.isCompilationSummary) {
+									<app-compilation-summary-badge
+										[entry]="run"
+									/>
+								}
 								@if (run.startedAt || run.finishedAt) {
 									<span
 										class="flex items-center gap-1.5 text-xs text-fg-muted tabular-nums"

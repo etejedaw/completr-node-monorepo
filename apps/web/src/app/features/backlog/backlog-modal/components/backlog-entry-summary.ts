@@ -12,6 +12,7 @@ import { RouterLink } from "@angular/router";
 
 import { type BacklogEntry, type GamePlatinum } from "../../../../core/models";
 import { BacklogStatusBadge } from "../../../../shared/components/backlog-status-badge/backlog-status-badge";
+import { CompilationSummaryBadge } from "../../../../shared/components/compilation-summary-badge/compilation-summary-badge";
 import { ExpandableText } from "../../../../shared/components/expandable-text/expandable-text";
 import { GamePoster } from "../../../../shared/components/game-poster/game-poster";
 import { PlatinumTrophy } from "../../../../shared/components/platinum-trophy/platinum-trophy";
@@ -34,6 +35,7 @@ const MISSING_VALUE = "—";
 	selector: "app-backlog-entry-summary",
 	imports: [
 		BacklogStatusBadge,
+		CompilationSummaryBadge,
 		CoverUrlPipe,
 		DatePipe,
 		ExpandableText,

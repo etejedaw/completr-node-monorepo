@@ -112,13 +112,16 @@ export class PlatinumDialog {
 		const runs = this.runs();
 		return [
 			{ value: NO_SELECTION, label: "No specific run", icon: "remove" },
-			...runs.map((run, index) => ({
-				value: run.id,
-				label: `Run #${runs.length - index} · ${backlogStatusLabel(run.status)}`,
-				hint: run.platform.abbreviation,
-				icon: backlogStatusIcon(run.status),
-				iconClass: backlogStatusIconColor(run.status)
-			}))
+			...runs
+				.map((run, index) => ({ run, number: runs.length - index }))
+				.filter(({ run }) => !run.isCompilationSummary)
+				.map(({ run, number }) => ({
+					value: run.id,
+					label: `Run #${number} · ${backlogStatusLabel(run.status)}`,
+					hint: run.platform.abbreviation,
+					icon: backlogStatusIcon(run.status),
+					iconClass: backlogStatusIconColor(run.status)
+				}))
 		];
 	});
 

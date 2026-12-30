@@ -21,6 +21,8 @@ export interface BacklogEntry {
 	game: BacklogGame;
 	platform: BacklogPlatform;
 	compilationGame?: BacklogCompilationGame | null;
+	isCompilationSummary?: boolean;
+	compilationPartsCount?: number | null;
 	platinum?: GamePlatinum | null;
 }
 

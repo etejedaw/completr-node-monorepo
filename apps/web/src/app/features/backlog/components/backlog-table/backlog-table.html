@@ -96,6 +96,11 @@
 							[dimmed]="!isPlatinumRun(entry)"
 							[platinumedAt]="isPlatinumRun(entry) ? entry.platinum.platinumedAt : null"
 						/>
+						} @if (entry.isCompilationSummary) {
+						<app-compilation-summary-badge
+							class="mt-1"
+							[entry]="entry"
+						/>
 						} @if (entry.compilationGame) {
 						<ui-badge
 							tone="brand"
@@ -230,6 +235,7 @@
 					</button>
 				</td>
 				<td class="!px-1 w-11 text-center">
+					@if (canBeQueued(entry)) {
 					<button
 						uiIconButton
 						type="button"
@@ -244,6 +250,7 @@
 							'playlist_play' }}</span
 						>
 					</button>
+					}
 				</td>
 				}
 			</tr>

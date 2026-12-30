@@ -28,6 +28,7 @@ import {
 	backlogStatusFillClass,
 	backlogStatusLabel
 } from "../../../shared/utils/backlog-status";
+import { compilationSummaryLabel } from "../../../shared/utils/compilation-summary";
 import { gameArtUrl } from "../../../shared/utils/game-art";
 import { BacklogService } from "../backlog";
 import { type BacklogFilters } from "../backlog.model";
@@ -189,7 +190,7 @@ export class BacklogCalendar {
 			id: entry.id,
 			title: entry.game.title,
 			posterSrc: gameArtUrl(entry.game, "portrait") ?? undefined,
-			meta: `${backlogStatusLabel(entry.status)} · ${entry.platform.abbreviation}`,
+			meta: `${this.kindLabel(entry)} · ${entry.platform.abbreviation}`,
 			dotClass: backlogStatusFillClass(entry.status),
 			dateLabel: this.rangeLabel(entry)
 		}));
@@ -216,6 +217,12 @@ export class BacklogCalendar {
 
 	protected statusLabel(status: BacklogStatus): string {
 		return backlogStatusLabel(status);
+	}
+
+	protected kindLabel(entry: BacklogEntry): string {
+		return entry.isCompilationSummary
+			? compilationSummaryLabel(entry)
+			: backlogStatusLabel(entry.status);
 	}
 
 	protected selectDay(date: Date) {

@@ -12,7 +12,11 @@ import { type BacklogEntry, type BacklogStatus } from "../../../core/models";
 import { type TagAppearance } from "../../../core/services/mood-tags.model";
 import { GameArtPipe } from "../../pipes/game-art";
 import { UiAvatar, UiBadge, UiEyebrow, UiIconButton } from "../../ui";
-import { canChangeStatus, canQuickRate } from "../../utils/backlog-eligibility";
+import {
+	canBeQueued,
+	canChangeStatus,
+	canQuickRate
+} from "../../utils/backlog-eligibility";
 import {
 	backlogStatusIcon,
 	backlogStatusLabel
@@ -20,6 +24,7 @@ import {
 import { isPlatinumRun } from "../../utils/platinum";
 import { BacklogStatusBadge } from "../backlog-status-badge/backlog-status-badge";
 import { BacklogStatusPicker } from "../backlog-status-picker/backlog-status-picker";
+import { CompilationSummaryBadge } from "../compilation-summary-badge/compilation-summary-badge";
 import { FlipCard } from "../flip-card/flip-card";
 import { GamePoster } from "../game-poster/game-poster";
 import { MoodTagsChips } from "../mood-tags-chips/mood-tags-chips";
@@ -39,6 +44,7 @@ const PROGRESS_VISIBLE_STATUSES: ReadonlySet<BacklogStatus> = new Set([
 	imports: [
 		BacklogStatusBadge,
 		BacklogStatusPicker,
+		CompilationSummaryBadge,
 		DatePipe,
 		RouterLink,
 		FlipCard,
@@ -109,6 +115,7 @@ export class BacklogEntryCard {
 	protected readonly canQuickRate = computed(
 		() => !this.readonly() && canQuickRate(this.entry())
 	);
+	protected readonly canQueue = computed(() => canBeQueued(this.entry()));
 	protected readonly isPlatinumRun = computed(() =>
 		isPlatinumRun(this.entry())
 	);

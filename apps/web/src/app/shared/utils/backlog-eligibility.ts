@@ -20,6 +20,12 @@ export function canQuickRate(
 	return canRate(entry) && entry.userRating == null;
 }
 
+export function canBeQueued(
+	entry: Pick<BacklogEntry, "isCompilationSummary">
+): boolean {
+	return !entry.isCompilationSummary;
+}
+
 export function canAddToQueue(
 	entry: Pick<BacklogEntry, "id" | "status">,
 	queuedIds: ReadonlySet<string>

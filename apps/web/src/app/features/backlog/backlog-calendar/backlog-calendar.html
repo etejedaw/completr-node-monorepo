@@ -21,7 +21,7 @@
 			[roundLeft]="slot.roundLeft"
 			[roundRight]="slot.roundRight"
 			[showTitle]="slot.showTitle"
-			[ariaLabel]="slot.entry.game.title + ', ' + statusLabel(slot.status)"
+			[ariaLabel]="slot.entry.game.title + ', ' + kindLabel(slot.entry)"
 			(pressed)="entryClick.emit(slot.entry)"
 		/>
 		} @else {
