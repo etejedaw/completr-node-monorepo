@@ -1,0 +1,55 @@
+info:
+    name: Get Row Candidates
+    type: http
+    seq: 6
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}/rows/{{LIBRARY_IMPORT_ROW_ID}}/candidates"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Row Candidates
+
+    Returns up to 10 catalog games that can resolve a row: the candidates found by the import for an `ambiguous` row or, without them, the catalog games that match the name of the row. Any other result than `ambiguous` or `not_found` returns an empty list.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+    | rowId | uuid | ID of the row |
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "games": [
+          {
+            "id": "<uuid>",
+            "code": "portal-2",
+            "title": "Portal 2",
+            "coverUrl": "https://media.rawg.io/media/games/portal-2.jpg",
+            "backgroundUrl": null,
+            "releaseAt": "2011-04-18"
+          }
+        ]
+      }
+    }
+    ```
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 404 `LIBRARY_IMPORT_ROW_NOT_FOUND` — The row does not exist in that import
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

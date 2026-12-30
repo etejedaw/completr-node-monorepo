@@ -1,0 +1,65 @@
+info:
+    name: Get Latest Library Import
+    type: http
+    seq: 2
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/library-imports/latest"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Latest Library Import
+
+    Returns the last import the user queued, with its progress, and the space on My Shelf. Meant for polling while `status` is `queued` or `running`.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "import": {
+          "id": "<uuid>",
+          "type": "library",
+          "status": "running",
+          "isPublic": true,
+          "totalRows": 1387,
+          "processedRows": 400,
+          "counts": {
+            "pending": 987,
+            "added": 380,
+            "already_owned": 0,
+            "duplicate": 0,
+            "not_found": 20,
+            "ambiguous": 0,
+            "limit_reached": 0,
+            "source_unavailable": 0,
+            "invalid": 0,
+            "undone": 0
+          },
+          "hasNewCatalogGames": false,
+          "createdAt": "2026-12-30T12:00:00.000Z",
+          "completedAt": null
+        },
+        "shelf": { "used": 230, "limit": 250 }
+      }
+    }
+    ```
+
+    - `import` is `null` if the user never imported a library.
+    - `status`: `queued`, `running`, `completed`, `failed` or `undone`.
+    - `processedRows` is `totalRows` minus the `pending` rows.
+    - `hasNewCatalogGames`: the import added games to the catalog, so their scores and durations arrive later.
+    - `shelf.limit` is `null` when the user has no limit.
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

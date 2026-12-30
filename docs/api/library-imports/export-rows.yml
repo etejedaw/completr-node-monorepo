@@ -1,0 +1,58 @@
+info:
+    name: Export Library Import Rows
+    type: http
+    seq: 4
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}/rows/export"
+    headers:
+        - name: Accept
+          value: text/csv
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Export Library Import Rows
+
+    Downloads the complete log of an import, in the order of the file.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+
+    ### Format (content negotiation)
+
+    Same rules as the other exports: `Accept: text/csv` (default) or `application/json` (needs `export.json` access). Text that a spreadsheet would run as a formula is prefixed with `'`.
+
+    ### Columns
+
+    | Column | Type | Description |
+    |--------|------|-------------|
+    | position | number | Row number in the file, without the header |
+    | title | string | Name in the file |
+    | steamId | string \| null | Steam app ID |
+    | result | string | Result of the row |
+    | reason | string \| null | Reason of the result |
+    | gameTitle | string \| null | Matched Completr game |
+
+    ### Response (200)
+
+    `Content-Disposition: attachment; filename="completr-library-import-YYYY-MM-DD.csv"`
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 402 `EXPORT_FORMAT_PREMIUM` — JSON without `export.json` access
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 406 `EXPORT_FORMAT_NOT_ACCEPTABLE` — `Accept` allows neither format
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute
