@@ -1,0 +1,68 @@
+<ui-dialog
+	eyebrow="Compilation"
+	icon="library_books"
+	size="sm"
+	heading="Ready for the next game?"
+	[subheading]="prompt.compilation.title"
+	[dismissible]="!dialog.busy()"
+	(closed)="dialog.dismiss()"
+>
+	@if (dialog.error(); as error) {
+	<ui-alert class="mb-4">{{ error }}</ui-alert>
+	}
+	<div
+		class="flex items-center gap-4 rounded-card border border-line bg-surface p-3"
+	>
+		<app-game-poster
+			framed
+			class="w-16 aspect-[2/3] shrink-0 rounded-md"
+			[src]="prompt.game | gameArt: 'portrait'"
+			[title]="prompt.game.title"
+			[width]="420"
+			[compact]="true"
+		/>
+		<div class="min-w-0 flex flex-col gap-1">
+			<span uiEyebrow>Up after this one</span>
+			<p
+				class="m-0 font-display text-lg font-semibold leading-tight text-fg break-words"
+			>
+				{{ prompt.game.title }}
+			</p>
+			<p class="m-0 text-xs text-fg-muted">{{ prompt.platform.name }}</p>
+		</div>
+	</div>
+	<p class="m-0 mt-4 text-sm text-fg-secondary leading-relaxed">
+		Add it to My Games as part of the same compilation. You can review the
+		details before saving.
+	</p>
+	<ng-container dialogFooter>
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			class="md:mr-auto"
+			[disabled]="dialog.busy()"
+			(click)="dialog.turnOff()"
+		>
+			Don't ask again
+		</button>
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			[disabled]="dialog.busy()"
+			(click)="dialog.dismiss()"
+		>
+			Not now
+		</button>
+		<button
+			uiButton
+			variant="primary"
+			type="button"
+			[disabled]="dialog.busy()"
+			(click)="accept()"
+		>
+			Add to My Games
+		</button>
+	</ng-container>
+</ui-dialog>

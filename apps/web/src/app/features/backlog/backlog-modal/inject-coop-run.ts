@@ -1,5 +1,6 @@
 import { computed, inject, signal } from "@angular/core";
 
+import { type BacklogStatus } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import {
 	PublicSocialService,
@@ -188,7 +189,11 @@ export function injectCoopRun(options: CoopRunOptions) {
 			next: () => {
 				syncing.set(false);
 				syncMember.set(null);
-				options.onSynced();
+				options.onSynced(
+					selected.includes("status")
+						? (member.status as BacklogStatus)
+						: null
+				);
 			},
 			error: (error: unknown) => {
 				syncing.set(false);

@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpContext } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { map } from "rxjs";
 
@@ -6,12 +6,18 @@ import { environment } from "../../../environments/environment";
 import { type BulkResponse } from "../../core/models";
 import { buildHttpParams } from "../../core/utils/http-params";
 import {
+	SUPPRESS_CONFLICT_TOAST,
+	SUPPRESS_RATE_LIMIT_TOAST,
+	SUPPRESS_VALIDATION_TOAST
+} from "../../shared/utils/validation-errors";
+import {
 	type BacklogBulkRequests,
 	type BacklogBulkResults,
 	type BacklogFilters,
 	type BacklogListResponse,
 	type BacklogSingleResponse,
 	type BacklogUpdateResponse,
+	type CompilationPromptResponse,
 	type CreateBacklogDto,
 	type UpdateBacklogDto
 } from "./backlog.model";
@@ -40,6 +46,30 @@ export class BacklogService {
 
 	delete(id: string) {
 		return this.http.delete(`${this.baseUrl}/${id}`);
+	}
+
+	getCompilationPrompt(id: string) {
+		return this.http
+			.get<CompilationPromptResponse>(
+				`${this.baseUrl}/${id}/compilation-prompt`,
+				{
+					context: new HttpContext()
+						.set(SUPPRESS_CONFLICT_TOAST, true)
+						.set(SUPPRESS_RATE_LIMIT_TOAST, true)
+						.set(SUPPRESS_VALIDATION_TOAST, true)
+				}
+			)
+			.pipe(map(res => res.data.prompt));
+	}
+
+	createCompilationSummary(id: string) {
+		return this.http
+			.post<BacklogSingleResponse>(
+				`${this.baseUrl}/${id}/compilation-summary`,
+				{},
+				{ context: new HttpContext().set(SUPPRESS_CONFLICT_TOAST, true) }
+			)
+			.pipe(map(res => res.data.backlog));
 	}
 
 	bulk<TAction extends keyof BacklogBulkRequests>(

@@ -77,6 +77,7 @@ import {
 	UiSkeleton
 } from "../../../shared/ui";
 import { appearanceColorHex } from "../../../shared/utils/appearance";
+import { canBeQueued } from "../../../shared/utils/backlog-eligibility";
 import {
 	BACKLOG_STATUS_PICKER_OPTIONS,
 	backlogStatusIcon,
@@ -108,6 +109,8 @@ import {
 	type BacklogModalResult
 } from "../backlog-modal/backlog-modal";
 import { type BacklogModalData } from "../backlog-modal/backlog-modal.model";
+import { CompilationPromptActions } from "../compilation-prompts/compilation-prompt-actions";
+import { CompilationPrompts } from "../compilation-prompts/compilation-prompts";
 import {
 	BacklogFiltersPanel,
 	type SortOrder
@@ -263,6 +266,9 @@ export class BacklogList implements OnInit {
 	private readonly platinumService = inject(PlatinumService);
 	private readonly dialogs = inject(DialogService);
 	private readonly toast = inject(ToastService);
+	private readonly compilationPrompts = inject(CompilationPrompts);
+	private readonly libraryChanged = inject(CompilationPromptActions)
+		.libraryChanged;
 
 	protected readonly entries = signal<BacklogEntry[]>([]);
 	protected readonly isLoading = signal(true);
@@ -625,6 +631,12 @@ export class BacklogList implements OnInit {
 
 	ngOnInit() {
 		this.setupSearch();
+		this.libraryChanged
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(() => {
+				this.loadBacklog();
+				this.loadQueueIds();
+			});
 		this.loadQueueIds();
 		this.favoritesService.ensureIdsLoaded().subscribe();
 		this.gamesService.getGenres().subscribe(g => this.allGenres.set(g));
@@ -1394,13 +1406,13 @@ export class BacklogList implements OnInit {
 		if (!pending) return;
 		const gameCode = pending.entry.game.code;
 		this.updatePendingStatus({ reviewToggle: false });
-		this.confirmStatusChange();
+		this.confirmStatusChange({ reviewFollows: true });
 		this.router.navigate(["/games", gameCode], {
 			queryParams: { review: "open" }
 		});
 	}
 
-	protected confirmStatusChange() {
+	protected confirmStatusChange({ reviewFollows = false } = {}) {
 		const pending = this.pendingStatusUpdate();
 		if (!pending) return;
 		const { entry, status } = pending;
@@ -1469,6 +1481,11 @@ export class BacklogList implements OnInit {
 					)
 				);
 				if (queueRemoved) this.loadQueueIds();
+				this.compilationPrompts.runSaved({
+					run: backlog,
+					previousStatus: entry.status,
+					reviewFollows
+				});
 				if (shouldMarkPlatinum)
 					this.markRunAsPlatinum(entry, pending.platinumedAt);
 
@@ -1553,7 +1570,10 @@ export class BacklogList implements OnInit {
 		});
 	}
 
+	protected readonly canBeQueued = canBeQueued;
+
 	protected toggleQueue(entry: BacklogEntry) {
+		if (!canBeQueued(entry)) return;
 		this.queueToggle.run({
 			key: entry.id,
 			request: this.isInQueue(entry)

@@ -1,0 +1,49 @@
+<div class="flex flex-col items-start gap-2">
+	<app-compilation-summary-badge [entry]="entry()" />
+	<p class="m-0 text-sm text-fg-secondary leading-relaxed">
+		Dates and hours come from the games in this compilation, so you can only
+		change your rating, notes and visibility.
+	</p>
+</div>
+
+<div>
+	<span id="summary-rating-label" uiFieldLabel
+		>My rating <ui-field-optional
+	/></span>
+	<app-star-rating
+		ariaLabelledby="summary-rating-label"
+		[value]="rating()().value()"
+		(ratingChange)="rating()().value.set($event)"
+	/>
+</div>
+
+<div>
+	<label for="summary-notes" uiFieldLabel>Notes <ui-field-optional /></label>
+	<textarea
+		uiTextarea
+		id="summary-notes"
+		rows="4"
+		placeholder="Your thoughts..."
+		[formField]="notes()"
+	></textarea>
+</div>
+
+<div class="flex items-center gap-3 min-h-[52px] py-2 border-y border-line">
+	<span
+		aria-hidden="true"
+		class="material-icons shrink-0 grid place-items-center w-9 h-9 rounded-lg bg-surface border border-line text-lg text-fg-secondary"
+		>{{ isPublic() ? "public" : "lock" }}</span
+	>
+	<span class="flex-1 min-w-0">
+		<span class="block text-sm text-fg">Public run</span>
+		<span class="block text-caption text-fg-muted"
+			>{{ isPublic() ? "Others can see it in your library" : "Only you can
+			see this run" }}</span
+		>
+	</span>
+	<ui-switch
+		ariaLabel="Public run"
+		[checked]="isPublic()"
+		(checkedChange)="isPublic.set($event)"
+	/>
+</div>

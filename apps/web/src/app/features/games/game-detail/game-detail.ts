@@ -46,6 +46,7 @@ import {
 	type BacklogModalResult
 } from "../../backlog/backlog-modal/backlog-modal";
 import { type BacklogModalData } from "../../backlog/backlog-modal/backlog-modal.model";
+import { CompilationPromptActions } from "../../backlog/compilation-prompts/compilation-prompt-actions";
 import { injectFranchiseTracking } from "../../franchises/franchise-tracking";
 import { GameShelfService } from "../../game-shelf/game-shelf";
 import {
@@ -156,6 +157,8 @@ export class GameDetail implements OnInit {
 	private readonly dialogs = inject(DialogService);
 	private readonly toast = inject(ToastService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly libraryChanged = inject(CompilationPromptActions)
+		.libraryChanged;
 	private gameRequests = new Subscription();
 	private statusRequests = new Subscription();
 
@@ -305,6 +308,12 @@ export class GameDetail implements OnInit {
 
 	ngOnInit() {
 		this.scoreSourcesService.load();
+		this.libraryChanged
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(() => {
+				const gameId = this.game()?.id;
+				if (gameId) this.loadUserStatus(gameId);
+			});
 		this.favoritesService
 			.ensureIdsLoaded()
 			.pipe(takeUntilDestroyed(this.destroyRef))

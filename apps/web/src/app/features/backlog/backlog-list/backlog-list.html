@@ -337,6 +337,7 @@
 				#swipe="swipeActions"
 				class="relative h-full flex flex-col"
 				[swipeDisabled]="isFlipped(entry.id) || !pointer.isCoarse()"
+				[swipeLeftDisabled]="!canBeQueued(entry)"
 				(swipeRight)="toggleFavorite(entry.game.id)"
 				(swipeLeft)="toggleQueue(entry)"
 			>

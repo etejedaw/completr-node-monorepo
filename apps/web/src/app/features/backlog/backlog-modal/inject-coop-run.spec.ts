@@ -125,4 +125,18 @@ describe("injectCoopRun", () => {
 		expect(onSynced).not.toHaveBeenCalled();
 		expect(toast.error).toHaveBeenCalledWith("Couldn't sync this run.");
 	});
+
+	it("reports the synced status only when the status was copied", () => {
+		const coop = setup();
+		coopService.sync.mockReturnValue(of({}));
+		const member = { userId: "u2", backlogId: "b2", status: "completed" };
+
+		coop.openSyncDialog(member as never);
+		coop.commitSync();
+		coop.openSyncDialog(member as never);
+		coop.toggleSyncField("status");
+		coop.commitSync();
+
+		expect(onSynced.mock.calls).toEqual([["completed"], [null]]);
+	});
 });

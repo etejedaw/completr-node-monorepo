@@ -1,0 +1,98 @@
+<ui-dialog
+	eyebrow="Compilation"
+	icon="library_add_check"
+	tone="success"
+	size="md"
+	heading="You finished every game"
+	[subheading]="prompt.compilation.title"
+	[dismissible]="!dialog.busy()"
+	(closed)="dialog.dismiss()"
+>
+	@if (dialog.error(); as error) {
+	<ui-alert class="mb-4">{{ error }}</ui-alert>
+	}
+	<ol
+		class="list-none m-0 p-0 divide-y divide-line border-y border-line"
+		aria-label="Finished games"
+	>
+		@for (part of prompt.parts; track part.game.id) {
+		<li class="flex items-center gap-3 py-2.5">
+			<app-game-poster
+				class="w-8 aspect-[2/3] shrink-0 rounded-sm"
+				[src]="part.game | gameArt: 'portrait'"
+				[title]="part.game.title"
+				[width]="420"
+				[compact]="true"
+			/>
+			<div class="flex-1 min-w-0">
+				<p class="m-0 text-sm font-medium text-fg break-words">
+					{{ part.game.title }}
+				</p>
+				<p class="m-0 mt-0.5 text-xs text-fg-muted tabular-nums">
+					{{ part.finishedAt ? "Finished " + (part.finishedAt | date:
+					"MMM d, y") : "No finish date" }}
+				</p>
+			</div>
+			<span
+				class="shrink-0 text-sm text-fg-secondary tabular-nums text-right"
+				>{{ part.realDuration ? part.realDuration + "h" : "No hours"
+				}}</span
+			>
+		</li>
+		}
+	</ol>
+	<div class="flex items-baseline justify-between gap-3 pt-3">
+		<span class="text-sm font-medium text-fg"
+			>Total · {{ prompt.parts.length }} games</span
+		>
+		<span class="font-display text-xl font-bold text-fg tabular-nums"
+			>{{ prompt.totalHours ? prompt.totalHours + "h" : "No hours"
+			}}</span
+		>
+	</div>
+	<p class="m-0 mt-4 text-sm text-fg-secondary leading-relaxed">
+		Add one summary for the whole compilation to My Games. It doesn't add
+		games or hours to your stats, because each game already counts.
+	</p>
+	<ng-container dialogFooter>
+		@if (unavailable()) {
+		<button
+			uiButton
+			variant="primary"
+			type="button"
+			(click)="dialog.dismiss()"
+		>
+			Got it
+		</button>
+		} @else {
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			class="md:mr-auto"
+			[disabled]="dialog.busy()"
+			(click)="dialog.turnOff()"
+		>
+			Don't ask again
+		</button>
+		<button
+			uiButton
+			variant="ghost"
+			type="button"
+			[disabled]="dialog.busy()"
+			(click)="dialog.dismiss()"
+		>
+			Not now
+		</button>
+		<button
+			uiButton
+			variant="primary"
+			type="button"
+			[disabled]="dialog.busy()"
+			(click)="accept()"
+		>
+			Add summary
+		</button>
+		}
+	</ng-container>
+</ui-dialog>

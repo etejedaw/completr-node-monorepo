@@ -181,4 +181,31 @@ describe("BacklogService", () => {
 			data: { action: "delete", succeeded: ["b1"], skipped: [] }
 		});
 	});
+
+	it("asks for the compilation prompt of a run and unwraps it", () => {
+		const onNext = vi.fn();
+		service.getCompilationPrompt("b1").subscribe(onNext);
+
+		const req = httpTesting.expectOne(
+			`${environment.apiUrl}/users/me/backlog/b1/compilation-prompt`
+		);
+		expect(req.request.method).toBe("GET");
+		req.flush({ data: { prompt: null } });
+
+		expect(onNext).toHaveBeenCalledWith(null);
+	});
+
+	it("creates the summary of a compilation without fields", () => {
+		const onNext = vi.fn();
+		service.createCompilationSummary("b1").subscribe(onNext);
+
+		const req = httpTesting.expectOne(
+			`${environment.apiUrl}/users/me/backlog/b1/compilation-summary`
+		);
+		expect(req.request.method).toBe("POST");
+		expect(req.request.body).toEqual({});
+		req.flush({ data: { backlog: { id: "s1" } } });
+
+		expect(onNext).toHaveBeenCalledWith({ id: "s1" });
+	});
 });

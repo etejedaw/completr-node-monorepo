@@ -46,6 +46,8 @@ import { injectOwnListPager } from "../../../shared/utils/inject-own-list-pager"
 import { injectToggleAction } from "../../../shared/utils/inject-toggle-action";
 import { PendingRemovals } from "../../../shared/utils/pending-removals";
 import { BacklogService } from "../../backlog/backlog";
+import { CompilationPromptActions } from "../../backlog/compilation-prompts/compilation-prompt-actions";
+import { CompilationPrompts } from "../../backlog/compilation-prompts/compilation-prompts";
 import { QueueAddModal } from "../queue-add-modal/queue-add-modal";
 import { type QueueAddModalData } from "../queue-add-modal/queue-add-modal.model";
 import { QueueBrowser } from "../queue-browser/queue-browser";
@@ -75,6 +77,9 @@ export class QueueView implements OnInit {
 	protected readonly queueLoader = injectLatestLoader();
 	private readonly queueService = inject(QueueService);
 	private readonly backlogService = inject(BacklogService);
+	private readonly compilationPrompts = inject(CompilationPrompts);
+	private readonly libraryChanged = inject(CompilationPromptActions)
+		.libraryChanged;
 	private readonly favoritesService = inject(FavoritesService);
 	private readonly toast = inject(ToastService);
 	private readonly favoriteToggle = injectToggleAction();
@@ -164,6 +169,9 @@ export class QueueView implements OnInit {
 				this.offset.set(0);
 				this.loadQueue();
 			});
+		this.libraryChanged
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(() => this.loadQueue());
 		this.favoritesService.ensureIdsLoaded().subscribe();
 		this.loadQueue();
 	}
@@ -245,7 +253,7 @@ export class QueueView implements OnInit {
 		if (startedAt) payload.startedAt = startedAt;
 
 		this.backlogService.update(backlogId, payload).subscribe({
-			next: ({ queueRemoved }) => {
+			next: ({ backlog, queueRemoved }) => {
 				if (queueRemoved) {
 					this.entries.set(
 						this.entries().filter(e => e.backlog.id !== backlogId)
@@ -253,6 +261,10 @@ export class QueueView implements OnInit {
 					this.total.set(Math.max(0, this.total() - 1));
 				}
 				clearUpdating();
+				this.compilationPrompts.runSaved({
+					run: backlog,
+					previousStatus: entry.backlog.status
+				});
 			},
 			error: clearUpdating
 		});

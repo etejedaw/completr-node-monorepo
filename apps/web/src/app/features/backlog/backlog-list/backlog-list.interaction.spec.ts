@@ -21,6 +21,8 @@ import { type BacklogEntry, type Platform } from "../../../core/models";
 import { UiToastContainer } from "../../../shared/ui";
 import { pickCalendarDate } from "../../../shared/ui/date-picker/ui-date-picker.testing";
 import { todayLocalDate } from "../../../shared/utils/local-date";
+import { CompilationPromptActions } from "../compilation-prompts/compilation-prompt-actions";
+import { CompilationPrompts } from "../compilation-prompts/compilation-prompts";
 import { type SavedFilter } from "../saved-filters.model";
 import { BacklogList } from "./backlog-list";
 
@@ -819,6 +821,56 @@ describe("BacklogList interaction", () => {
 				})
 			}
 		]);
+	});
+
+	it("hands the completed run over once and reloads when the library changes", async () => {
+		const user = userEvent.setup();
+		await renderBacklog();
+		const runSaved = vi.spyOn(
+			TestBed.inject(CompilationPrompts),
+			"runSaved"
+		);
+
+		await user.click(
+			within(card("Hades")).getByRole("button", {
+				name: "Mark as completed"
+			})
+		);
+		const dialog = await screen.findByRole("dialog", {
+			name: "Completed?"
+		});
+		await user.dblClick(
+			within(dialog).getByRole("button", { name: "Confirm" })
+		);
+		await untilVisible(() => expect(runSaved).toHaveBeenCalled());
+
+		expect(runSaved).toHaveBeenCalledExactlyOnceWith({
+			run: expect.objectContaining({ id: "b1", status: "completed" }),
+			previousStatus: "playing",
+			reviewFollows: false
+		});
+
+		library = [
+			...library,
+			entry({
+				id: "s1",
+				status: "completed",
+				isCompilationSummary: true,
+				compilationPartsCount: 3,
+				game: {
+					id: "g9",
+					code: "trilogy",
+					title: "Trilogy",
+					isDlc: false
+				}
+			})
+		];
+		TestBed.inject(CompilationPromptActions).notifyLibraryChanged();
+		await untilVisible(() =>
+			expect(
+				within(card("Trilogy")).getByText("Compilation · 3 games")
+			).toBeInTheDocument()
+		);
 	});
 
 	it("marks the run as platinumed after saving the Completed status", async () => {
