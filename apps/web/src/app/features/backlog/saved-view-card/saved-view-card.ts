@@ -87,6 +87,9 @@ function buildChips(view: SavedFilter): ViewChip[] {
 			tone: "rating"
 		});
 	}
+	if (filters["coop_only"] === "true" || filters["coop_with"]) {
+		chips.push({ label: "Co-op", icon: "group", tone: "neutral" });
+	}
 	if (view.sortBy && view.sortBy !== "createdAt") {
 		const arrow = view.sortOrder === "asc" ? "↑" : "↓";
 		chips.push({
