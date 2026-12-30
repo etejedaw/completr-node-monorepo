@@ -123,7 +123,14 @@
 						>check</span
 					>
 				</span>
-				@if (option.icon) {
+				@if (option.avatar; as avatar) {
+				<ui-avatar
+					aria-hidden="true"
+					class="size-6 text-xs"
+					[src]="avatar.src"
+					[name]="avatar.name"
+				/>
+				} @else if (option.icon) {
 				<span
 					aria-hidden="true"
 					class="material-icons text-base shrink-0"
