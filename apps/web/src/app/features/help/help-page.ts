@@ -17,6 +17,7 @@ import { InView } from "../../shared/directives/in-view";
 import { UiButton } from "../../shared/ui";
 import { injectLibraryPosters } from "../backlog/library-posters";
 import { HelpCollection } from "./components/help-collection/help-collection";
+import { HelpImport } from "./components/help-import/help-import";
 import { HelpPrivacy } from "./components/help-privacy/help-privacy";
 import { HelpRatio } from "./components/help-ratio/help-ratio";
 import { HelpRewind } from "./components/help-rewind/help-rewind";
@@ -31,6 +32,7 @@ const SECTIONS: readonly PageSection[] = [
 	{ id: "scores", label: "Scores", icon: "leaderboard" },
 	{ id: "statuses", label: "Statuses", icon: "flag" },
 	{ id: "collection", label: "Collection", icon: "shelves" },
+	{ id: "import", label: "Import", icon: "upload_file" },
 	{ id: "saved-views", label: "Saved Views", icon: "bookmark" },
 	{ id: "rewind", label: "Rewind", icon: "history" },
 	{ id: "privacy", label: "Privacy", icon: "shield" }
@@ -50,6 +52,7 @@ const SECTIONS: readonly PageSection[] = [
 		HelpScores,
 		HelpStatuses,
 		HelpCollection,
+		HelpImport,
 		HelpSavedViews,
 		HelpRewind,
 		HelpPrivacy
