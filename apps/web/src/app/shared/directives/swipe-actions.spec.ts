@@ -10,6 +10,7 @@ import { SwipeActions } from "./swipe-actions";
 		#swipe="swipeActions"
 		[swipeDisabled]="disabled"
 		[swipeThreshold]="threshold"
+		[swipeLeftDisabled]="leftDisabled"
 		(swipeLeft)="events.push('left')"
 		(swipeRight)="events.push('right')"
 	>
@@ -19,6 +20,7 @@ import { SwipeActions } from "./swipe-actions";
 class Host {
 	disabled = false;
 	threshold = 88;
+	leftDisabled = false;
 	events: string[] = [];
 	clicks = 0;
 }
@@ -218,5 +220,18 @@ describe("SwipeActions", () => {
 		ctx.element.click();
 
 		expect(ctx.host.clicks).toBe(1);
+	});
+
+	it("ignores left swipes when they are disabled but keeps right ones", () => {
+		const ctx = render({ leftDisabled: true });
+		fire(ctx, "pointerdown", 200);
+		fire(ctx, "pointermove", 60);
+		expect(ctx.element.style.transform).toBe("");
+		fire(ctx, "pointerup", 60);
+		fire(ctx, "pointerdown", 0);
+		fire(ctx, "pointermove", 100);
+		fire(ctx, "pointerup", 100);
+
+		expect(ctx.host.events).toEqual(["right"]);
 	});
 });
