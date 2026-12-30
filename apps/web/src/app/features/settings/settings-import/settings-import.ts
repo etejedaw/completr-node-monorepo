@@ -66,10 +66,7 @@ export class SettingsImport implements OnInit {
 			: null;
 	});
 
-	protected readonly chosenType = signal<LibraryImportType | null>(null);
-	protected readonly type = computed(
-		() => this.chosenType() ?? this.latestImport()?.type ?? "library"
-	);
+	protected readonly type = signal<LibraryImportType>("library");
 	protected readonly space = computed(
 		() => this.tracker.spaces()?.[this.type()] ?? null
 	);
@@ -102,11 +99,6 @@ export class SettingsImport implements OnInit {
 		if (pendingUpload) this.followUpload(pendingUpload);
 	}
 
-	protected chooseFile(file: File | null) {
-		this.chosenType.set(this.type());
-		this.file.set(file);
-	}
-
 	protected upload() {
 		const file = this.file();
 		if (!file || this.uploading() || this.tracker.isActive()) return;
@@ -131,7 +123,7 @@ export class SettingsImport implements OnInit {
 			next: queued => {
 				this.uploading.set(false);
 				this.file.set(null);
-				this.chosenType.set(null);
+				this.type.set("library");
 				this.tracker.replace(queued);
 				this.focusActivity();
 			},

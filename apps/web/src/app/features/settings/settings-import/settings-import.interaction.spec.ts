@@ -318,13 +318,13 @@ describe("Settings › Import library interaction", () => {
 			api.uploads()[0].flush({ data: { import: RUNNING } });
 		});
 
-		it("starts on the wishlist when that was the last import", async () => {
+		it("starts on the library even when the last import was a wishlist", async () => {
 			await renderPage(
 				libraryImport({ type: "wishlist", status: "failed" })
 			);
 
 			expect(
-				screen.getByRole("radio", { name: "Wishlist" })
+				screen.getByRole("radio", { name: "Library" })
 			).toBeChecked();
 		});
 
