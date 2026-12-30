@@ -32,6 +32,7 @@ import {
 	JOBS_LIST_LIMIT,
 	MIN_COMMUNITY_SAMPLE_RATIO,
 	MIN_COMMUNITY_SAMPLE_SIZE,
+	NIGHTLY_EXTERNAL_DATA_GAMES_LIMIT,
 	RAWG_POPULATE_REQUEST_INTERVAL_MS
 } from "./jobs.constants";
 import {
@@ -50,6 +51,9 @@ import { describeRewindFreezeReport } from "./utils/describe-rewind-freeze-repor
 import { tallyExternalDataResults } from "./utils/tally-external-data-results.util";
 
 const logger = new PinoLogger("Jobs");
+
+let activeExternalDataRun: Promise<ExternalDataRunOutcome> | null = null;
+let requestedExternalDataRun: Promise<void> | null = null;
 
 export async function findAll() {
 	return Job.findAll({
@@ -209,9 +213,32 @@ export async function startPopulateExternalData(limit?: number) {
 		REQUIRED_EXTERNAL_DATA_SOURCES
 	);
 
-	return startJob(JOB_TYPES.populateExternalData, jobId =>
+	const run = await startJob(JOB_TYPES.populateExternalData, jobId =>
 		runPopulateExternalData(jobId, limit)
 	);
+	if (run.outcome) activeExternalDataRun = run.outcome;
+	return run;
+}
+
+export function requestPopulateExternalData(): Promise<void> {
+	requestedExternalDataRun ??= startExternalDataRunAfterActive().finally(
+		() => {
+			requestedExternalDataRun = null;
+		}
+	);
+	return requestedExternalDataRun;
+}
+
+async function startExternalDataRunAfterActive() {
+	let awaitedRun: Promise<unknown> | null = null;
+	for (;;) {
+		const { started } = await startPopulateExternalData(
+			NIGHTLY_EXTERNAL_DATA_GAMES_LIMIT
+		);
+		if (started || activeExternalDataRun === awaitedRun) return;
+		awaitedRun = activeExternalDataRun;
+		await awaitedRun;
+	}
 }
 
 async function settleRunningJob(
