@@ -16,6 +16,9 @@ highlights:
     - icon: library_add_check
       tint: success
       text: "Finished them all, in any order? Add a summary of the whole compilation to My Games, with its total hours."
+    - icon: history
+      tint: brand
+      text: "Already finished them all before this update? Open any of those runs in My Games and choose Add compilation summary."
     - icon: query_stats
       tint: purple
       text: "The summary doesn't add games or hours to your stats or your Rewind, because each game already counts."
