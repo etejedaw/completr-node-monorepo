@@ -246,6 +246,19 @@ describe("GamesService", () => {
 			expect(result).toEqual({ id: "g1" });
 		});
 
+		it("loads the games linked to an encoded external id", () => {
+			let result: unknown;
+
+			service
+				.getByExternalId("metacritic", "half life/2")
+				.subscribe(r => (result = r));
+
+			httpTesting
+				.expectOne(`${api}/games/external/metacritic/half%20life%2F2`)
+				.flush({ data: { games: [{ id: "g1" }] } });
+			expect(result).toEqual([{ id: "g1" }]);
+		});
+
 		it.each(["rawg", "igdb"] as const)(
 			"fetches the %s detail by encoded slug",
 			source => {

@@ -1,0 +1,73 @@
+@if (notFound()) {
+<ui-plain-empty-state
+	icon="sports_esports"
+	title="Game not found"
+	message="It may have been removed from the catalog, or the link is wrong."
+	[headingLevel]="1"
+>
+	<a uiButton variant="secondary" routerLink="/games">Browse the catalog</a>
+</ui-plain-empty-state>
+} @else if (loadFailed()) {
+<ui-load-error title="Couldn't load this game" (retried)="retry()" />
+} @else if (choices().length > 0) {
+<section class="max-w-2xl mx-auto py-6" aria-labelledby="external-game-title">
+	<p uiEyebrow tone="brand" class="m-0 mb-2">{{ sourceLabel }}</p>
+	<h1
+		id="external-game-title"
+		class="m-0 font-display text-2xl sm:text-3xl font-bold tracking-tight text-balance text-fg"
+	>
+		Which one are you looking for?
+	</h1>
+	<p class="m-0 mt-2 text-sm leading-relaxed text-fg-secondary">
+		This {{ sourceLabel }} page matches {{ choices().length }} entries in
+		the catalog.
+	</p>
+	<ul
+		class="list-none m-0 mt-6 p-0 border-y border-line divide-y divide-line"
+	>
+		@for (game of choices(); track game.id) {
+		<li>
+			<a
+				class="group flex items-center gap-4 min-h-[44px] px-2 py-3 no-underline text-fg transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+				[routerLink]="['/games', game.code]"
+			>
+				<app-game-poster
+					aria-hidden="true"
+					class="shrink-0 w-14 sm:w-16 aspect-[2/3] rounded-md"
+					[src]="game | gameArt: 'portrait'"
+					[title]="game.title"
+					[compact]="true"
+				/>
+				<span class="flex-1 min-w-0 flex flex-col gap-1">
+					<span
+						class="font-display text-base font-semibold break-words group-hover:text-brand"
+						>{{ game.title }}</span
+					>
+					@if (game.variant) {
+					<span class="text-sm text-fg-secondary break-words"
+						>{{ game.variant }}</span
+					>
+					} @if (game.releaseYear) {
+					<span class="text-xs tabular-nums text-fg-muted"
+						>{{ game.releaseYear }}</span
+					>
+					}
+				</span>
+				<span
+					aria-hidden="true"
+					class="material-icons text-fg-muted group-hover:text-brand"
+					>chevron_right</span
+				>
+			</a>
+		</li>
+		}
+	</ul>
+</section>
+} @else {
+<div class="max-w-2xl mx-auto py-6" aria-busy="true" aria-label="Loading game">
+	<ui-skeleton variant="text" class="block w-24" />
+	<ui-skeleton
+		class="block mt-3 h-9 w-3/4 rounded-md overflow-hidden *:h-full"
+	/>
+</div>
+}

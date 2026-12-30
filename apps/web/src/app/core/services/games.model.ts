@@ -46,6 +46,16 @@ export interface ExternalGameDetail {
 	times: { source: string; duration: number }[];
 }
 
+export interface GameByExternalId {
+	id: string;
+	code: string;
+	title: string;
+	variant: string | null;
+	coverUrl: string | null;
+	backgroundUrl: string | null;
+	releaseAt: string | null;
+}
+
 export interface GameScoreEntry {
 	id: string;
 	gameId: string;

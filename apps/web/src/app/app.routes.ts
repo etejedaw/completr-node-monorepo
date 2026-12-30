@@ -10,6 +10,7 @@ import { moderatorGuard } from "./core/guards/moderator.guard";
 import { rootRedirect } from "./core/guards/root-redirect";
 import { selfProfileRedirect } from "./core/guards/self-profile-redirect.guard";
 import { tokenQueryGuard } from "./core/guards/token-query.guard";
+import { EXTERNAL_LINK_SOURCES } from "./features/games/game-detail/game-external-links";
 
 const privacyRoute = {
 	path: "privacy",
@@ -135,6 +136,17 @@ const publicProfileRoutes: Routes = [
 	}
 ];
 
+const externalGameRoutes: Routes = Object.keys(EXTERNAL_LINK_SOURCES).map(
+	source => ({
+		path: `games/${source}/:externalId`,
+		data: { source },
+		loadComponent: () =>
+			import("./features/games/external-game/external-game").then(
+				m => m.ExternalGame
+			)
+	})
+);
+
 export const routes: Routes = [
 	{
 		path: "login",
@@ -249,6 +261,7 @@ export const routes: Routes = [
 				path: "genres/:code",
 				redirectTo: ({ params }) => `/games?genres=${params["code"]}`
 			},
+			...externalGameRoutes,
 			{
 				path: "games/:code",
 				loadComponent: () =>

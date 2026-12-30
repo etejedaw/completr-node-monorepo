@@ -21,6 +21,7 @@ import {
 	type ExternalDataRefreshResponse,
 	type ExternalDataSource,
 	type ExternalGameDetail,
+	type GameByExternalId,
 	type GameScoreEntry,
 	type GamesQuery,
 	type GamesResponse,
@@ -115,6 +116,16 @@ export class GamesService {
 				data: { game: Game };
 			}>(`${environment.apiUrl}/games/${code}`)
 			.pipe(map(res => res.data.game));
+	}
+
+	getByExternalId(source: string, externalId: string) {
+		return this.http
+			.get<{
+				data: { games: GameByExternalId[] };
+			}>(
+				`${environment.apiUrl}/games/external/${source}/${encodeURIComponent(externalId)}`
+			)
+			.pipe(map(res => res.data.games));
 	}
 
 	createGame(dto: CreateGameDto) {
