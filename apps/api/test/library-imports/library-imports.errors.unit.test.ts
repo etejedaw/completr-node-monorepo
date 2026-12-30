@@ -60,7 +60,13 @@ describeModuleErrors({
 			serviceCode: "LIBRARY_IMPORT_INVALID_FILE",
 			module: MODULE,
 			code: "LIBRARY_IMPORT_INVALID_FILE",
-			message: "The file is not a valid Steam library CSV"
+			message: "The file is not a valid Steam CSV"
+		},
+		{
+			serviceCode: "LIBRARY_IMPORT_TYPE_MISMATCH",
+			module: MODULE,
+			code: "LIBRARY_IMPORT_TYPE_MISMATCH",
+			message: "The file does not match the chosen import type"
 		},
 		{
 			serviceCode: "LIBRARY_IMPORT_EMPTY_FILE",
@@ -111,6 +117,7 @@ describeDomainToHttpMapper({
 		{ code: "LIBRARY_IMPORT_ALREADY_UNDONE", status: 409 },
 		{ code: "LIBRARY_IMPORT_ROW_ALREADY_RESOLVED", status: 409 },
 		{ code: "LIBRARY_IMPORT_INVALID_FILE", status: 400 },
+		{ code: "LIBRARY_IMPORT_TYPE_MISMATCH", status: 400 },
 		{ code: "LIBRARY_IMPORT_EMPTY_FILE", status: 400 },
 		{ code: "LIBRARY_IMPORT_TOO_MANY_ROWS", status: 400 },
 		{ code: "LIBRARY_IMPORT_FILE_TOO_LARGE", status: 413 },

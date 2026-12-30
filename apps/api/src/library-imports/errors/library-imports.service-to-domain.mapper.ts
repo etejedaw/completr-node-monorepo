@@ -33,6 +33,9 @@ export function libraryImportsServiceToDomainMapper(
 	if (error.code === "LIBRARY_IMPORT_INVALID_FILE")
 		return libraryImportsDomainError.libraryImportInvalidFile(context);
 
+	if (error.code === "LIBRARY_IMPORT_TYPE_MISMATCH")
+		return libraryImportsDomainError.libraryImportTypeMismatch(context);
+
 	if (error.code === "LIBRARY_IMPORT_EMPTY_FILE")
 		return libraryImportsDomainError.libraryImportEmptyFile(context);
 

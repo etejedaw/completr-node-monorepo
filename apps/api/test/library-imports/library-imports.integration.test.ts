@@ -453,6 +453,7 @@ void describe("processing", () => {
 		];
 		const { libraryImport } = await createLibraryImport({
 			user: owner.user,
+			type: "library",
 			isPublic: true,
 			rows: rows.map(([title, steamId]) => ({
 				title,

@@ -1,6 +1,5 @@
 import { PinoLogger } from "../../common/logger/pino.logger";
 import { describeFailure } from "../../common/utils/describe-failure.util";
-import * as gameShelfService from "../../game-shelf/game-shelf.service";
 import * as gamesService from "../../games/games.service";
 import { type LibraryGameMatch } from "../../games/games-library-lookup.interface";
 import * as jobsService from "../../jobs/jobs.service";
@@ -20,6 +19,7 @@ import {
 	type PendingLibraryRow
 } from "../library-imports.interface";
 import { takeImportBatch } from "../utils/take-import-batch.util";
+import { importDestinationOf } from "./library-import-destinations.service";
 import { settleImportBatch } from "./library-import-settlement.service";
 import { findSteamPlatform } from "./steam-platform.service";
 
@@ -98,10 +98,10 @@ async function findCatalogMatches(rows: readonly PendingLibraryRow[]) {
 	return matches;
 }
 
-async function resolveOwnerShelfLimit(userId: string) {
+async function resolveOwnerLimit({ userId, type }: LibraryImport) {
 	const owner = await usersService.findUserById(userId);
 	if (!owner) throw libraryImportsServiceError.ownerInactiveError();
-	return gameShelfService.resolveShelfLimit(owner);
+	return importDestinationOf(type).resolveLimit(owner);
 }
 
 function remainingRawgLookups(libraryImport: LibraryImport) {
@@ -139,24 +139,24 @@ async function processPendingRows(
 	libraryImport: LibraryImport,
 	signal: AbortSignal
 ) {
-	const { userId } = libraryImport;
+	const { userId, type } = libraryImport;
+	const destination = importDestinationOf(type);
 	const platform = await findSteamPlatform();
 	const pendingRows = await findPendingRows(libraryImport.id);
 	const catalogMatches = await findCatalogMatches(pendingRows);
 
 	let nextRow = 0;
 	while (nextRow < pendingRows.length && !signal.aborted) {
-		const shelfLimit = await resolveOwnerShelfLimit(userId);
-		const isShelfFull =
-			shelfLimit !== null &&
-			(await gameShelfService.countShelfEntries(userId)) >= shelfLimit;
+		const limit = await resolveOwnerLimit(libraryImport);
+		const isDestinationFull =
+			limit !== null && (await destination.countEntries(userId)) >= limit;
 		const { rows, onlineQueries } = takeImportBatch(
 			pendingRows,
 			nextRow,
 			catalogMatches,
 			{
 				maxRows: SETTLEMENT_BATCH_SIZE,
-				maxOnlineQueries: isShelfFull
+				maxOnlineQueries: isDestinationFull
 					? 0
 					: onlineBatchSize(libraryImport)
 			}
@@ -177,7 +177,7 @@ async function processPendingRows(
 		await settleImportBatch({
 			libraryImport,
 			platformId: platform.id,
-			shelfLimit,
+			limit,
 			matches
 		});
 		nextRow += rows.length;

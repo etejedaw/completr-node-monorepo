@@ -1,8 +1,6 @@
 import { type Transaction } from "sequelize";
 
 import { sequelize } from "../../database/sequelize.database";
-import * as gameShelfService from "../../game-shelf/game-shelf.service";
-import { type ShelfCopyOutcome } from "../../game-shelf/game-shelf.types";
 import * as gamesService from "../../games/games.service";
 import { type LibraryGameMatch } from "../../games/games-library-lookup.interface";
 import { LibraryImport } from "../library-import.model";
@@ -12,6 +10,8 @@ import {
 	type LibraryRowMatch,
 	type LibraryRowSettlement
 } from "../library-imports.interface";
+import { type ImportedGameOutcome } from "../library-imports.types";
+import { importDestinationOf } from "./library-import-destinations.service";
 
 function unmatchedSettlement(
 	id: string,
@@ -51,7 +51,7 @@ function settleUnmatchedRow(
 
 function settleRow(
 	{ row, match }: LibraryRowMatch,
-	outcomes: ReadonlyMap<string, ShelfCopyOutcome>
+	outcomes: ReadonlyMap<string, ImportedGameOutcome>
 ): LibraryRowSettlement {
 	if (match?.status !== "found") return settleUnmatchedRow(row.id, match);
 	const outcome = outcomes.get(row.id);
@@ -59,7 +59,7 @@ function settleRow(
 	return unmatchedSettlement(row.id, {
 		result: outcome.status,
 		gameId: match.gameId,
-		gameShelfId: outcome.status === "added" ? outcome.entryId : null
+		gameShelfId: outcome.gameShelfId
 	});
 }
 
@@ -88,7 +88,7 @@ async function storeSettlements(
 	);
 }
 
-async function findCopiesToImport(
+async function findGamesToAdd(
 	queuedAt: Date,
 	matches: LibraryRowMatch[],
 	transaction: Transaction
@@ -105,7 +105,7 @@ async function findCopiesToImport(
 	return foundRows
 		.filter(({ gameId }) => existingGameIds.has(gameId))
 		.map(({ row, gameId }) => ({
-			key: row.id,
+			rowId: row.id,
 			gameId,
 			addedAt: new Date(queuedAt.getTime() + row.position)
 		}));
@@ -114,24 +114,25 @@ async function findCopiesToImport(
 export async function settleImportBatch({
 	libraryImport,
 	platformId,
-	shelfLimit,
+	limit,
 	matches
 }: LibraryImportSettlementInput): Promise<void> {
-	const { id, userId, isPublic, queuedAt } = libraryImport;
-	await gameShelfService.withLockedShelf(userId, async transaction => {
+	const { id, userId, type, isPublic, queuedAt } = libraryImport;
+	const destination = importDestinationOf(type);
+	await destination.withLock(userId, async transaction => {
 		const isStillRunning = await LibraryImport.count({
 			where: { id, status: "running" },
 			transaction
 		});
 		if (!isStillRunning) return;
 
-		const outcomes = await gameShelfService.importShelfCopies(
+		const outcomes = await destination.addGames(
 			{
 				userId,
 				platformId,
 				isPublic,
-				limit: shelfLimit,
-				copies: await findCopiesToImport(queuedAt, matches, transaction)
+				limit,
+				games: await findGamesToAdd(queuedAt, matches, transaction)
 			},
 			transaction
 		);

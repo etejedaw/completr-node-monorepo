@@ -1,8 +1,11 @@
 import * as libraryImportsServiceError from "../errors/library-imports.service-error";
 import {
+	DISTINCTIVE_FILE_COLUMNS,
 	LIBRARY_FILE_ID_COLUMN,
 	LIBRARY_FILE_MAX_ROWS,
-	LIBRARY_FILE_TITLE_COLUMN
+	LIBRARY_FILE_TITLE_COLUMN,
+	LIBRARY_IMPORT_TYPES,
+	type LibraryImportType
 } from "../library-imports.constants";
 import { type LibraryFileRow } from "../library-imports.interface";
 import { buildLibraryFileRows } from "../utils/build-library-file-rows.util";
@@ -18,7 +21,23 @@ function decodeFile(file: Buffer) {
 	}
 }
 
-export function readLibraryFile(file: Buffer): LibraryFileRow[] {
+function hasColumnsOf(type: LibraryImportType, columns: string[]) {
+	return DISTINCTIVE_FILE_COLUMNS[type].some(column =>
+		columns.includes(column)
+	);
+}
+
+function belongsToAnotherType(type: LibraryImportType, columns: string[]) {
+	if (hasColumnsOf(type, columns)) return false;
+	return LIBRARY_IMPORT_TYPES.some(
+		otherType => otherType !== type && hasColumnsOf(otherType, columns)
+	);
+}
+
+export function readLibraryFile(
+	file: Buffer,
+	type: LibraryImportType
+): LibraryFileRow[] {
 	const text = decodeFile(file);
 	if (text.trim() === "") throw libraryImportsServiceError.emptyFileError();
 
@@ -33,6 +52,8 @@ export function readLibraryFile(file: Buffer): LibraryFileRow[] {
 	const idColumn = columns.indexOf(LIBRARY_FILE_ID_COLUMN);
 	if (titleColumn === -1 || idColumn === -1)
 		throw libraryImportsServiceError.invalidFileError();
+	if (belongsToAnotherType(type, columns))
+		throw libraryImportsServiceError.typeMismatchError();
 
 	if (games.length === 0) throw libraryImportsServiceError.emptyFileError();
 	if (games.length > LIBRARY_FILE_MAX_ROWS)

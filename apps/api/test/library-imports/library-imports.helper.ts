@@ -13,6 +13,7 @@ export const IMPORTS_PATH = "/users/me/library-imports";
 
 export interface ImportBody {
 	id: string;
+	type: string;
 	status: string;
 	isPublic: boolean;
 	totalRows: number;
@@ -36,6 +37,16 @@ export function csvOf(rows: [title: string, id: string | number][]) {
 	return [
 		"game,id,hours,last_played",
 		...rows.map(([title, id]) => `${title},${id},,`)
+	].join("\n");
+}
+
+export function wishlistCsvOf(rows: [title: string, id: string | number][]) {
+	return [
+		"game,id,rank,added,price",
+		...rows.map(
+			([title, id], index) =>
+				`${title},${id},${index + 1},2025-01-01,9.99`
+		)
 	].join("\n");
 }
 
@@ -127,6 +138,7 @@ export async function latestImport(authorization: string) {
 	return response.body.data as {
 		import: ImportBody;
 		shelf: { used: number; limit: number | null };
+		wishlist: { used: number; limit: number | null };
 	};
 }
 

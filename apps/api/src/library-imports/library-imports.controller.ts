@@ -7,6 +7,7 @@ import { sendExport } from "../common/utils/send-export.util";
 import * as gameShelfService from "../game-shelf/game-shelf.service";
 import * as gamesDomainError from "../games/errors/games.domain-error";
 import * as gamesService from "../games/games.service";
+import * as wishlistService from "../wishlist/wishlist.service";
 import { type ResolveLibraryImportRowDto } from "./dtos/resolve-library-import-row.dto";
 import * as libraryImportsServiceError from "./errors/library-imports.service-error";
 import {
@@ -34,7 +35,10 @@ import * as libraryImportsService from "./services/library-imports.service";
 export async function postLibraryImport(request: Request, response: Response) {
 	const user = request.locals.user as RequestUser;
 	const query = request.locals.query as UploadLibraryImportQuery;
-	const rows = readLibraryFile(request.locals.libraryFile as Buffer);
+	const rows = readLibraryFile(
+		request.locals.libraryFile as Buffer,
+		query.type
+	);
 
 	const reservation = await reserveQuota(
 		libraryImportUploadLimiter,
@@ -44,6 +48,7 @@ export async function postLibraryImport(request: Request, response: Response) {
 	try {
 		const overview = await libraryImportsService.createLibraryImport({
 			user,
+			type: query.type,
 			rows,
 			isPublic: query.is_public
 		});
@@ -63,14 +68,16 @@ export async function getLatestLibraryImport(
 ) {
 	const user = request.locals.user as RequestUser;
 
-	const [latest, shelf] = await Promise.all([
+	const [latest, shelf, wishlist] = await Promise.all([
 		libraryImportsService.findLatestLibraryImport(user.id),
-		gameShelfService.findShelfUsage(user)
+		gameShelfService.findShelfUsage(user),
+		wishlistService.findWishlistUsage(user)
 	]);
 
 	const data = {
 		import: latest ? libraryImportSerializer(latest) : null,
-		shelf
+		shelf,
+		wishlist
 	};
 	return response.status(200).json({ data });
 }

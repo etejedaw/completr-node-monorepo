@@ -1,3 +1,6 @@
+import { type Transaction } from "sequelize";
+
+import { type ServiceError } from "../common/errors/service-error";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { type Logger } from "../common/logger/logger.interface";
 import { type Game } from "../games/game.model";
@@ -8,8 +11,12 @@ import {
 } from "../games/games-library-lookup.interface";
 import { type LibraryImport } from "./library-import.model";
 import { type LibraryImportRow } from "./library-import-row.model";
-import { type LibraryImportRowResult } from "./library-imports.constants";
 import {
+	type LibraryImportRowResult,
+	type LibraryImportType
+} from "./library-imports.constants";
+import {
+	type ImportedGameOutcome,
 	type LibraryImportRowCounts,
 	type LibraryImportRowReason
 } from "./library-imports.types";
@@ -26,6 +33,7 @@ export interface LibraryFileRow {
 
 export interface CreateLibraryImportInput {
 	user: RequestUser;
+	type: LibraryImportType;
 	rows: LibraryFileRow[];
 	isPublic: boolean;
 }
@@ -78,10 +86,50 @@ export interface LibraryImportBatchLimits {
 	maxOnlineQueries: number;
 }
 
+export interface ImportedGame {
+	rowId: string;
+	gameId: string;
+	addedAt: Date;
+}
+
+export interface AddImportedGamesInput {
+	userId: string;
+	platformId: string;
+	isPublic: boolean;
+	limit: number | null;
+	games: ImportedGame[];
+}
+
+export interface AddedLibraryRow {
+	id: string;
+	gameShelfId: string | null;
+}
+
+export interface LibraryImportDestination {
+	withLock<Result>(
+		userId: string,
+		work: (transaction: Transaction) => Promise<Result>
+	): Promise<Result>;
+	resolveLimit(
+		user: Pick<RequestUser, "id" | "role">
+	): Promise<number | null>;
+	countEntries(userId: string): Promise<number>;
+	limitReachedError(): ServiceError;
+	addGames(
+		input: AddImportedGamesInput,
+		transaction: Transaction
+	): Promise<Map<string, ImportedGameOutcome>>;
+	removeAddedGames(
+		userId: string,
+		rows: AddedLibraryRow[],
+		transaction: Transaction
+	): Promise<{ removed: number; kept: number }>;
+}
+
 export interface LibraryImportSettlementInput {
 	libraryImport: LibraryImport;
 	platformId: string;
-	shelfLimit: number | null;
+	limit: number | null;
 	matches: LibraryRowMatch[];
 }
 

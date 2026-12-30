@@ -50,6 +50,11 @@ export const LIBRARY_FILE_MAX_ROWS = 5000;
 export const LIBRARY_FILE_TITLE_COLUMN = "game";
 export const LIBRARY_FILE_ID_COLUMN = "id";
 
+export const DISTINCTIVE_FILE_COLUMNS: Record<LibraryImportType, string[]> = {
+	library: ["hours", "last_played"],
+	wishlist: ["rank", "added"]
+};
+
 export const ROW_TITLE_MAX_LENGTH = 300;
 
 export const ROW_INSERT_BATCH_SIZE = 1000;

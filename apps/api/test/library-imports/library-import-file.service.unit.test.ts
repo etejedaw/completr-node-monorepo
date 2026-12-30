@@ -2,15 +2,20 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { ServiceError } from "../../src/common/errors/service-error";
+import { type LibraryImportType } from "../../src/library-imports/library-imports.constants";
 import { readLibraryFile } from "../../src/library-imports/services/library-import-file.service";
 
-function read(text: string) {
-	return readLibraryFile(Buffer.from(text));
+function read(text: string, type: LibraryImportType = "library") {
+	return readLibraryFile(Buffer.from(text), type);
 }
 
-function rejectsWith(code: string, file: Buffer | string) {
+function rejectsWith(
+	code: string,
+	file: Buffer | string,
+	type: LibraryImportType = "library"
+) {
 	assert.throws(
-		() => readLibraryFile(Buffer.from(file as string)),
+		() => readLibraryFile(Buffer.from(file as string), type),
 		(error: unknown) => error instanceof ServiceError && error.code === code
 	);
 }
@@ -69,6 +74,37 @@ void describe("readLibraryFile", () => {
 			Buffer.from([0xff, 0xfe, 0x67, 0x00])
 		])
 			rejectsWith("LIBRARY_IMPORT_INVALID_FILE", file);
+	});
+
+	void it("reads the wishlist file with prices and symbols in the titles", () => {
+		const rows = read(
+			"game,id,rank,added,price,discount,metascore,userscore,wilsonscore,sdbrating,userscore_count,release_date\nShovel Knight: Treasure Trove,250760,1,2014-07-03,27.99,30%,85,95,95,92,10189,2014-06-26\nSouth Park™: The Fractured But Whole™,488790,13,2024-10-10,8.99,70%,,83,83,81,17818,2017-10-16\nDeus Ex Remastered,3131640,23,2025-09-26,,,,,,,,\n",
+			"wishlist"
+		);
+
+		assert.deepEqual(
+			rows.map(({ title, steamId, result }) => [title, steamId, result]),
+			[
+				["Shovel Knight: Treasure Trove", "250760", "pending"],
+				["South Park™: The Fractured But Whole™", "488790", "pending"],
+				["Deus Ex Remastered", "3131640", "pending"]
+			]
+		);
+	});
+
+	void it("rejects a file of the other type and accepts one that could be either", () => {
+		const library = "game,id,hours,last_played\nPortal,400,1,\n";
+		const wishlist = "game,id,Rank,Added\nPortal,400,1,2020-01-01\n";
+
+		rejectsWith("LIBRARY_IMPORT_TYPE_MISMATCH", library, "wishlist");
+		rejectsWith("LIBRARY_IMPORT_TYPE_MISMATCH", wishlist, "library");
+		for (const type of ["library", "wishlist"] as const) {
+			assert.equal(read("game,id\nPortal,400\n", type).length, 1);
+			assert.equal(
+				read("game,id,hours,rank\nPortal,400,1,1\n", type).length,
+				1
+			);
+		}
 	});
 
 	void it("accepts 5000 games and rejects 5001", () => {

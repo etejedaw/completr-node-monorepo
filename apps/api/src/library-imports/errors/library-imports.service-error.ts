@@ -51,6 +51,13 @@ export function invalidFileError(rawError?: unknown) {
 	});
 }
 
+export function typeMismatchError() {
+	return new ServiceError("LIBRARY_IMPORT_TYPE_MISMATCH", {
+		...BASE_OPTIONS,
+		raw: undefined
+	});
+}
+
 export function emptyFileError(rawError?: unknown) {
 	return new ServiceError("LIBRARY_IMPORT_EMPTY_FILE", {
 		...BASE_OPTIONS,

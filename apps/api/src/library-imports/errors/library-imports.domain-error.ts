@@ -62,7 +62,16 @@ export function libraryImportInvalidFile(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,
 		"LIBRARY_IMPORT_INVALID_FILE",
-		"The file is not a valid Steam library CSV",
+		"The file is not a valid Steam CSV",
+		context
+	);
+}
+
+export function libraryImportTypeMismatch(context?: Record<string, unknown>) {
+	return new DomainError(
+		MODULE_NAME,
+		"LIBRARY_IMPORT_TYPE_MISMATCH",
+		"The file does not match the chosen import type",
 		context
 	);
 }
