@@ -23,7 +23,7 @@ settings:
 docs: |-
     ## Resolve Row
 
-    Adds the game the user chose for a `not_found` or `ambiguous` row to My Shelf, on Steam and with the visibility of the import. The row becomes `added`, or `already_owned` if the user already has that game on Steam.
+    Adds the game the user chose for a `not_found` or `ambiguous` row to My Shelf, on Steam and with the visibility of the import, or to the end of Want to Get if the import is a wishlist. The row becomes `added`, or `already_owned` if the user already has that game on Steam or, for a wishlist, already wants it on any platform.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 300 requests per minute.
@@ -93,6 +93,7 @@ docs: |-
     - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
     - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
     - 402 `GAME_SHELF_LIMIT_REACHED` — My Shelf is full
+    - 402 `WISHLIST_LIMIT_REACHED` — Want to Get is full
     - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
     - 404 `LIBRARY_IMPORT_ROW_NOT_FOUND` — The row does not exist in that import
     - 404 `GAME_NOT_FOUND` — The game does not exist or is inactive

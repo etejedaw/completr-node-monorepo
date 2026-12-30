@@ -14,7 +14,7 @@ settings:
 docs: |-
     ## Get Library Import Suggestions
 
-    Returns up to 12 games added by the import that have no run in My Games, best ratio first. Games without a score or a duration are left out.
+    Returns up to 12 games added by the import that have no run in My Games, best ratio first. Games without a score or a duration are left out. A wishlist import has no suggestions, because the user does not own its games yet.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 300 requests per minute.

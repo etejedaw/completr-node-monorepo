@@ -14,7 +14,7 @@ settings:
 docs: |-
     ## Get Latest Library Import
 
-    Returns the last import the user queued, with its progress, and the space on My Shelf. Meant for polling while `status` is `queued` or `running`.
+    Returns the last import the user queued, with its progress, and the space on My Shelf and Want to Get. Meant for polling while `status` is `queued` or `running`.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 300 requests per minute.
@@ -47,16 +47,18 @@ docs: |-
           "createdAt": "2026-12-30T12:00:00.000Z",
           "completedAt": null
         },
-        "shelf": { "used": 230, "limit": 250 }
+        "shelf": { "used": 230, "limit": 250 },
+        "wishlist": { "used": 5, "limit": 20 }
       }
     }
     ```
 
-    - `import` is `null` if the user never imported a library.
+    - `import` is `null` if the user never imported anything.
+    - `type`: `library` or `wishlist`.
     - `status`: `queued`, `running`, `completed`, `failed` or `undone`.
     - `processedRows` is `totalRows` minus the `pending` rows.
     - `hasNewCatalogGames`: the import added games to the catalog, so their scores and durations arrive later.
-    - `shelf.limit` is `null` when the user has no limit.
+    - `shelf.limit` and `wishlist.limit` are `null` when the user has no limit.
 
     ### Errors
 

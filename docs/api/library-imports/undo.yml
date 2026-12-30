@@ -14,7 +14,7 @@ settings:
 docs: |-
     ## Undo Library Import
 
-    Removes from My Shelf the copies this import added, also the ones resolved by hand, except those the user edited afterwards. Copies that were already there are never touched. The log stays, with the removed rows as `undone`.
+    Removes from My Shelf or Want to Get, depending on the `type` of the import, the games it added, also the ones resolved by hand. Copies on My Shelf that the user edited afterwards stay, and games that were already there are never touched. The log stays, with the removed rows as `undone`.
 
     **Authentication:** Bearer token required.
     **Rate Limit:** 300 requests per minute.
@@ -59,7 +59,7 @@ docs: |-
     }
     ```
 
-    - `kept`: copies added by the import that the user edited.
+    - `kept`: copies added by the import that the user edited. Always `0` for a wishlist, whose entries cannot be edited.
 
     ### Errors
 
