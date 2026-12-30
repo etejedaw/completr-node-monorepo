@@ -44,7 +44,7 @@ const BYTES_PER_KILOBYTE = 1024;
 export class ImportUploadPanel {
 	readonly space = input.required<ImportSpace | null>();
 	readonly uploading = input(false);
-	readonly disabled = input(false);
+	readonly blocked = input(false);
 	readonly type = model.required<LibraryImportType>();
 	readonly file = model.required<File | null>();
 	readonly isPublic = model.required<boolean>();
@@ -57,8 +57,8 @@ export class ImportUploadPanel {
 	protected readonly typeOptions = IMPORT_TYPE_OPTIONS;
 	protected readonly copy = computed(() => IMPORT_COPY[this.type()]);
 	protected readonly accept = IMPORT_FILE_ACCEPT;
-	protected readonly isLocked = computed(
-		() => this.uploading() || this.disabled()
+	protected readonly canSubmit = computed(
+		() => this.file() !== null && !this.uploading() && !this.blocked()
 	);
 	protected readonly fileSize = computed(() => {
 		const bytes = this.file()?.size ?? 0;
@@ -74,13 +74,13 @@ export class ImportUploadPanel {
 	);
 
 	protected chooseType(type: LibraryImportType) {
-		if (this.isLocked()) return;
+		if (this.uploading()) return;
 		this.type.set(type);
 		this.error.set(null);
 	}
 
 	protected openFilePicker() {
-		if (this.isLocked()) return;
+		if (this.uploading()) return;
 		this.fileInput().nativeElement.click();
 	}
 
@@ -88,14 +88,14 @@ export class ImportUploadPanel {
 		const element = this.fileInput().nativeElement;
 		const chosen = element.files?.[0];
 		element.value = "";
-		if (!chosen || this.isLocked()) return;
+		if (!chosen || this.uploading()) return;
 		const problem = importFileProblem(chosen);
 		this.error.set(problem);
 		this.file.set(problem ? null : chosen);
 	}
 
 	protected submit() {
-		if (!this.file() || this.isLocked()) return;
+		if (!this.canSubmit()) return;
 		this.submitted.emit();
 	}
 }

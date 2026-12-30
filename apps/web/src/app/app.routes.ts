@@ -381,6 +381,13 @@ export const routes: Routes = [
 							)
 					},
 					{
+						path: "import/:importId",
+						loadComponent: () =>
+							import("./features/settings/settings-import/settings-import-detail").then(
+								m => m.SettingsImportDetail
+							)
+					},
+					{
 						path: "data",
 						loadComponent: () =>
 							import("./features/settings/settings-data/settings-data").then(

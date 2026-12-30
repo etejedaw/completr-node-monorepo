@@ -1,0 +1,97 @@
+<app-settings-panel
+	heading="Import history"
+	headingId="library-import-history-heading"
+	description="Open an import to see what happened with each game."
+>
+	@if (loadFailed()) {
+	<ui-load-error
+		title="Couldn't load your import history"
+		hint="Your imports are safe. Only this list failed to load."
+		(retried)="reload()"
+	/>
+	} @else if (page(); as current) { @if (rows().length === 0) {
+	<ui-plain-empty-state
+		icon="history"
+		title="No imports yet"
+		message="The files you import will show up here."
+		[inset]="true"
+		[headingLevel]="3"
+	/>
+	} @else {
+	<ul
+		class="list-none m-0 p-0 divide-y divide-line transition-opacity"
+		aria-labelledby="library-import-history-heading"
+		[class.opacity-60]="isLoading()"
+		[attr.aria-busy]="isLoading()"
+	>
+		@for (row of rows(); track row.id) {
+		<li>
+			<a
+				class="group -mx-5 flex min-h-[44px] items-center gap-3 px-5 py-3 text-fg no-underline transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+				[routerLink]="['/settings/import', row.id]"
+			>
+				<span
+					aria-hidden="true"
+					class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-card bg-input-bg text-brand"
+				>
+					<span class="material-icons text-xl">{{ row.icon }}</span>
+				</span>
+				<span
+					class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+				>
+					<span class="min-w-0">
+						<span class="block text-sm font-medium"
+							>{{ row.label }}</span
+						>
+						<span
+							class="mt-0.5 block text-xs text-fg-muted tabular-nums"
+							>{{ row.date | date: dateFormat }}</span
+						>
+					</span>
+					<span
+						class="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1"
+					>
+						<ui-badge
+							[tone]="row.status.tone"
+							[icon]="row.status.icon"
+							>{{ row.status.label }}</ui-badge
+						>
+						<span class="text-xs text-fg-secondary tabular-nums"
+							>{{ row.games }}</span
+						>
+					</span>
+				</span>
+				<span
+					aria-hidden="true"
+					class="material-icons shrink-0 text-xl text-fg-muted transition-colors group-hover:text-fg"
+					>chevron_right</span
+				>
+			</a>
+		</li>
+		}
+	</ul>
+	<ui-pagination
+		class="block pb-4"
+		[offset]="offset()"
+		[limit]="pageSize"
+		[total]="current.total"
+		(offsetChange)="offset.set($event)"
+	/>
+	} } @else {
+	<div
+		class="divide-y divide-line"
+		aria-busy="true"
+		aria-label="Loading your import history"
+	>
+		@for (row of skeletonRows; track row) {
+		<div class="flex items-center gap-3 py-3">
+			<ui-skeleton class="w-10 h-10 shrink-0 rounded-card" />
+			<div class="flex flex-1 flex-col gap-2">
+				<ui-skeleton variant="text" class="w-1/4" />
+				<ui-skeleton variant="text" class="w-1/2" />
+			</div>
+		</div>
+		}
+	</div>
+	}
+</app-settings-panel>

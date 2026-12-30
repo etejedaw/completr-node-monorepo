@@ -3,44 +3,13 @@
 	headingId="library-import-status-heading"
 	[heading]="heading()"
 >
-	@if (isActive() || current.status === "completed") {
-	<button
-		panelActions
-		uiButton
-		type="button"
-		variant="secondary"
-		size="sm"
-		class="tap:min-h-[44px]"
-		[attr.aria-expanded]="isActive() ? null : uploadExpanded()"
-		[disabled]="isActive() || busy()"
-		(click)="uploadToggled.emit()"
-	>
-		{{ uploadExpanded() ? "Hide upload" : "Import another file" }}
-	</button>
-	}
-
 	<p class="sr-only" role="status">{{ heading() }}</p>
 
 	@if (isActive()) {
-	<div class="flex flex-col gap-3 py-4">
-		<p class="m-0 text-sm font-medium text-fg tabular-nums">
-			{{ progressLabel() }}
-		</p>
-		<ui-progress
-			trackClass="h-2"
-			[value]="current.processedRows"
-			[max]="current.totalRows || 1"
-		/>
-		<p class="m-0 text-sm text-fg-muted leading-relaxed">
-			You can close this page. The import keeps going and you'll find the
-			result here when you come back.
-		</p>
-		@if (refreshFailing()) {
-		<ui-alert tone="warning" role="status">
-			We can't refresh the progress right now. We'll keep trying.
-		</ui-alert>
-		}
-	</div>
+	<app-import-progress
+		[libraryImport]="current"
+		[refreshFailing]="refreshFailing()"
+	/>
 	} @else {
 	<div class="flex flex-col gap-4 py-4">
 		@switch (current.status) { @case ("undone") {
@@ -56,9 +25,9 @@
 		} @default {
 		<p class="m-0 text-sm text-fg-muted">
 			{{ copy().label }} @if (current.completedAt) { · {{
-			current.completedAt | date: "MMM d, y · HH:mm" }} } @if
-			(current.type === "library") { · {{ current.isPublic ? "Shown on
-			your profile" : "Hidden from your profile" }} }
+			current.completedAt | date: dateFormat }} } @if (current.type ===
+			"library") { · {{ current.isPublic ? "Shown on your profile" :
+			"Hidden from your profile" }} }
 		</p>
 		} }
 

@@ -16,6 +16,8 @@ export const IMPORT_COPY: Record<LibraryImportType, ImportCopy> = {
 		fileLabel: "Steam library CSV",
 		submitLabel: "Import library",
 		runningHeading: "Importing your library",
+		readyHeading: "Your library import is ready",
+		stoppedHeading: "Your library import stopped early",
 		keptOnUndo:
 			"the ones you've edited since, the games you already had on My Shelf and all your runs in My Games.",
 		undoneOutcome:
@@ -34,6 +36,8 @@ export const IMPORT_COPY: Record<LibraryImportType, ImportCopy> = {
 		fileLabel: "Steam wishlist CSV",
 		submitLabel: "Import wishlist",
 		runningHeading: "Importing your wishlist",
+		readyHeading: "Your wishlist import is ready",
+		stoppedHeading: "Your wishlist import stopped early",
 		keptOnUndo: "the games you added to Want to Get yourself.",
 		undoneOutcome: "The games it added are no longer on Want to Get."
 	}

@@ -9,6 +9,8 @@ export interface ImportCopy {
 	fileLabel: string;
 	submitLabel: string;
 	runningHeading: string;
+	readyHeading: string;
+	stoppedHeading: string;
 	keptOnUndo: string;
 	undoneOutcome: string;
 }

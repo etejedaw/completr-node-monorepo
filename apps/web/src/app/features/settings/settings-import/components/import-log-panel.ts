@@ -44,6 +44,7 @@ import {
 	rowExplanation,
 	rowTitle
 } from "../import-display";
+import { lastPageOffset } from "../import-page";
 import { ImportMatchDialog } from "./import-match-dialog";
 
 export const IMPORT_LOG_PAGE_SIZE = 25;
@@ -203,7 +204,9 @@ export class ImportLogPanel {
 					this.isLoading.set(false);
 					this.page.set(page);
 					if (page.rows.length === 0 && query.offset > 0)
-						this.offset.set(lastPageOffset(page.total));
+						this.offset.set(
+							lastPageOffset(page.total, IMPORT_LOG_PAGE_SIZE)
+						);
 				},
 				error: error => {
 					this.isLoading.set(false);
@@ -212,11 +215,4 @@ export class ImportLogPanel {
 			}
 		);
 	}
-}
-
-function lastPageOffset(total: number): number {
-	return Math.max(
-		0,
-		(Math.ceil(total / IMPORT_LOG_PAGE_SIZE) - 1) * IMPORT_LOG_PAGE_SIZE
-	);
 }

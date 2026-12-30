@@ -11,7 +11,9 @@ import {
 	exhaustMap,
 	fromEvent,
 	map,
+	type Observable,
 	switchMap,
+	tap,
 	timer
 } from "rxjs";
 
@@ -20,27 +22,26 @@ import {
 	type LibraryImportType
 } from "../../../core/models";
 import { LibraryImportsService } from "../../../core/services/library-imports";
-import {
-	type ImportSpace,
-	type LatestLibraryImport
-} from "../../../core/services/library-imports.model";
+import { type ImportSpace } from "../../../core/services/library-imports.model";
 import { ToastService } from "../../../core/services/toast";
+import { isMissingImport } from "../../../core/utils/library-import-error-message";
 import { reportHttpFailure } from "../../../shared/utils/http-failure";
 import { injectLatestLoader } from "../../../shared/utils/inject-latest-loader";
 import { isImportActive } from "./import-display";
 
 export const IMPORT_POLL_INTERVAL_MS = 3000;
 
-export function injectImportTracker() {
-	const importsService = inject(LibraryImportsService);
+export function injectImportTracker(
+	fetchImport: () => Observable<LibraryImport | null>
+) {
 	const toast = inject(ToastService);
 	const document = inject(DOCUMENT);
 	const loader = injectLatestLoader();
 
 	const current = signal<LibraryImport | null>(null);
-	const spaces = signal<Record<LibraryImportType, ImportSpace> | null>(null);
 	const isLoaded = signal(false);
 	const isRefreshFailing = signal(false);
+	const isMissing = signal(false);
 
 	const isVisible = toSignal(
 		fromEvent(document, "visibilitychange").pipe(
@@ -54,19 +55,25 @@ export function injectImportTracker() {
 		return isVisible() ? "running" : "paused";
 	});
 
-	const applySnapshot = (latest: LatestLibraryImport) => {
-		current.set(latest.import);
-		spaces.set({ library: latest.shelf, wishlist: latest.wishlist });
+	const show = (libraryImport: LibraryImport | null) => {
+		current.set(libraryImport);
 		isLoaded.set(true);
 		isRefreshFailing.set(false);
+		isMissing.set(false);
 	};
 
-	const pollLatest = (initialDelay: number) =>
+	const markMissing = () => {
+		current.set(null);
+		isMissing.set(true);
+	};
+
+	const pollImport = (initialDelay: number) =>
 		timer(initialDelay, IMPORT_POLL_INTERVAL_MS).pipe(
 			exhaustMap(() =>
-				importsService.latest().pipe(
-					catchError(() => {
-						isRefreshFailing.set(true);
+				fetchImport().pipe(
+					catchError((error: unknown) => {
+						if (isMissingImport(error)) markMissing();
+						else isRefreshFailing.set(true);
 						return EMPTY;
 					})
 				)
@@ -80,23 +87,27 @@ export function injectImportTracker() {
 				const isResuming = wasPaused;
 				wasPaused = state === "paused";
 				if (state !== "running") return EMPTY;
-				return pollLatest(isResuming ? 0 : IMPORT_POLL_INTERVAL_MS);
+				return pollImport(isResuming ? 0 : IMPORT_POLL_INTERVAL_MS);
 			}),
 			takeUntilDestroyed()
 		)
-		.subscribe(applySnapshot);
+		.subscribe(show);
 
 	return {
 		current: current.asReadonly(),
-		spaces: spaces.asReadonly(),
 		isLoaded: isLoaded.asReadonly(),
 		isActive,
 		isRefreshFailing: isRefreshFailing.asReadonly(),
+		isMissing: isMissing.asReadonly(),
 		loadFailed: loader.failed,
 		load: () =>
-			loader.load(importsService.latest(), {
-				next: applySnapshot,
+			loader.load(fetchImport(), {
+				next: show,
 				error: error => {
+					if (isMissingImport(error)) {
+						markMissing();
+						return;
+					}
 					if (!isLoaded()) return;
 					reportHttpFailure(
 						toast,
@@ -105,14 +116,24 @@ export function injectImportTracker() {
 					);
 				}
 			}),
-		refreshQuietly: () =>
-			loader.load(importsService.latest(), { next: applySnapshot }),
 		replace: (libraryImport: LibraryImport) => {
 			loader.cancel();
-			current.set(libraryImport);
-			isLoaded.set(true);
-			isRefreshFailing.set(false);
-		},
-		showUploadOnly: () => isLoaded.set(true)
+			show(libraryImport);
+		}
 	};
+}
+
+export function injectLatestImportTracker() {
+	const importsService = inject(LibraryImportsService);
+	const spaces = signal<Record<LibraryImportType, ImportSpace> | null>(null);
+	const tracker = injectImportTracker(() =>
+		importsService.latest().pipe(
+			tap(({ shelf, wishlist }) =>
+				spaces.set({ library: shelf, wishlist })
+			),
+			map(latest => latest.import)
+		)
+	);
+
+	return { ...tracker, spaces: spaces.asReadonly() };
 }

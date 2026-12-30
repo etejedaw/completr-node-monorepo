@@ -2,12 +2,33 @@ import {
 	type LibraryImport,
 	type LibraryImportRow,
 	type LibraryImportRowResult,
+	type LibraryImportStatus,
 	type LibraryImportType
 } from "../../../core/models";
 import { IMPORT_COPY } from "./import-copy";
-import { type ImportResultDisplay } from "./import-display.model";
+import {
+	type ImportResultDisplay,
+	type ImportStatusDisplay
+} from "./import-display.model";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
+
+export const IMPORT_DATE_FORMAT = "MMM d, y · HH:mm";
+
+const STATUS_DISPLAY: Record<LibraryImportStatus, ImportStatusDisplay> = {
+	queued: { label: "In line", icon: "schedule", tone: "muted" },
+	running: { label: "In progress", icon: "sync", tone: "info" },
+	completed: { label: "Finished", icon: "check_circle", tone: "success" },
+	failed: { label: "Stopped early", icon: "error_outline", tone: "warning" },
+	undone: { label: "Undone", icon: "undo", tone: "muted" }
+};
+
+const HEADINGS: Record<Exclude<LibraryImportStatus, "running">, string> = {
+	queued: "Your import is in line",
+	completed: "Import finished",
+	failed: "The import stopped early",
+	undone: "Import undone"
+};
 
 const LIBRARY_RESULT_DISPLAY: Record<
 	LibraryImportRowResult,
@@ -127,10 +148,46 @@ const RETRYABLE_RESULTS: readonly LibraryImportRowResult[] = [
 	"limit_reached"
 ];
 
+const LEFT_OUT_RESULTS: readonly LibraryImportRowResult[] = [
+	...RETRYABLE_RESULTS,
+	"ambiguous",
+	"invalid"
+];
+
 const MATCHABLE_RESULTS: ReadonlySet<LibraryImportRowResult> = new Set([
 	"not_found",
 	"ambiguous"
 ]);
+
+export function importStatusDisplay(
+	status: LibraryImportStatus
+): ImportStatusDisplay {
+	return STATUS_DISPLAY[status];
+}
+
+export function importHeading({ status, type }: LibraryImport): string {
+	return status === "running"
+		? IMPORT_COPY[type].runningHeading
+		: HEADINGS[status];
+}
+
+export function importOutcome({ status, type, counts }: LibraryImport): string {
+	const added = `${countOfGames(counts.added)} added to ${IMPORT_COPY[type].destination}`;
+	if (status === "failed") return `${added} before it stopped.`;
+	const leftOut = LEFT_OUT_RESULTS.reduce(
+		(total, result) => total + counts[result],
+		0
+	);
+	return leftOut > 0
+		? `${added}. ${countOfGames(leftOut)} couldn't be added.`
+		: `${added}.`;
+}
+
+export function importGamesSummary({ status, counts }: LibraryImport): string {
+	return status === "undone"
+		? `${countOfGames(counts.undone)} removed`
+		: `${countOfGames(counts.added)} added`;
+}
 
 export function importResultDisplay(
 	type: LibraryImportType,

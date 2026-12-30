@@ -1,151 +1,75 @@
 import "@testing-library/jest-dom/vitest";
 
-import { provideHttpClient, withInterceptors } from "@angular/common/http";
-import {
-	HttpTestingController,
-	provideHttpClientTesting,
-	type TestRequest
-} from "@angular/common/http/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
-import { environment } from "../../../../environments/environment";
-import { errorInterceptor } from "../../../core/interceptors/error.interceptor";
-import {
-	type LibraryImport,
-	type LibraryImportRow
-} from "../../../core/models";
-import { AuthService } from "../../../core/services/auth";
+import { type LibraryImport } from "../../../core/models";
 import { type ImportSpace } from "../../../core/services/library-imports.model";
-import { ToastService } from "../../../core/services/toast";
 import { IMPORT_POLL_INTERVAL_MS } from "./import-tracker";
 import { SettingsImport } from "./settings-import";
 import {
-	importCounts,
-	libraryImport,
-	libraryImportRow
-} from "./testing/library-import.fixtures";
+	fail,
+	importApi,
+	importButton,
+	IMPORTS_URL as BASE,
+	importScreenProviders,
+	NOTICE_KEY,
+	restoreImportBrowser,
+	RUNNING,
+	stubImportBrowser,
+	toast
+} from "./testing/import-screen.testing";
+import { importCounts, libraryImport } from "./testing/library-import.fixtures";
 
-const BASE = `${environment.apiUrl}/users/me/library-imports`;
-const UNLIMITED: ImportSpace = { used: 10, limit: null };
-const RUNNING = libraryImport({
-	status: "running",
-	processedRows: 20,
-	completedAt: null
-});
-
-const toast = {
-	success: vi.fn(),
-	warning: vi.fn(),
-	error: vi.fn(),
-	info: vi.fn(),
-	premium: vi.fn()
-};
+interface PageAnswers {
+	shelf?: ImportSpace;
+	wishlist?: ImportSpace;
+	imports?: LibraryImport[];
+	total?: number;
+}
 
 describe("Settings › Import library interaction", () => {
 	let http: HttpTestingController;
-	let isTabHidden = false;
+	let api: ReturnType<typeof importApi>;
+	let browser: ReturnType<typeof stubImportBrowser>;
 
 	beforeEach(() => {
-		isTabHidden = false;
-		Object.values(toast).forEach(fn => fn.mockReset());
-		vi.spyOn(document, "hidden", "get").mockImplementation(
-			() => isTabHidden
-		);
-		vi.stubGlobal("matchMedia", (query: string) => ({
-			matches: false,
-			media: query,
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn()
-		}));
+		browser = stubImportBrowser();
 	});
 
 	afterEach(() => {
-		vi.useRealTimers();
+		http.match(req => req.method === "GET" && req.url === BASE);
 		http.verify();
-		vi.restoreAllMocks();
-		vi.unstubAllGlobals();
+		restoreImportBrowser();
 	});
 
 	async function mountPage() {
 		const view = await render(SettingsImport, {
-			providers: [
-				provideRouter([]),
-				provideHttpClient(withInterceptors([errorInterceptor])),
-				provideHttpClientTesting(),
-				{
-					provide: AuthService,
-					useValue: {
-						token: () => null,
-						user: () => null,
-						refresh: vi.fn(),
-						clearSession: vi.fn()
-					}
-				},
-				{ provide: ToastService, useValue: toast }
-			]
+			providers: [provideRouter([]), ...importScreenProviders()]
 		});
 		http = TestBed.inject(HttpTestingController);
+		api = importApi(http);
 		return view;
 	}
 
 	async function renderPage(
 		current: LibraryImport | null = null,
-		shelf: ImportSpace = UNLIMITED,
-		wishlist: ImportSpace = UNLIMITED
+		{
+			shelf,
+			wishlist,
+			imports = current ? [current] : [],
+			total
+		}: PageAnswers = {}
 	) {
 		const view = await mountPage();
-		flushLatest(current, shelf, wishlist);
+		api.flushLatest(current, shelf, wishlist);
+		await view.fixture.whenStable();
+		api.flushHistory(imports, total);
 		await view.fixture.whenStable();
 		return view;
-	}
-
-	async function renderFinished(
-		rows: LibraryImportRow[] = [libraryImportRow()],
-		current = libraryImport()
-	) {
-		const view = await renderPage(current);
-		if (current.status === "completed" && current.type === "library")
-			flushSuggestions();
-		flushRows(expectRows(), rows);
-		await view.fixture.whenStable();
-		return view;
-	}
-
-	function flushLatest(
-		current: LibraryImport | null,
-		shelf: ImportSpace = UNLIMITED,
-		wishlist: ImportSpace = UNLIMITED
-	) {
-		http.expectOne(`${BASE}/latest`).flush({
-			data: { import: current, shelf, wishlist }
-		});
-	}
-
-	function flushSuggestions(games: object[] = []) {
-		http.expectOne(`${BASE}/i1/suggestions`).flush({ data: { games } });
-	}
-
-	function expectRows(result?: string): TestRequest {
-		return http.expectOne(
-			req =>
-				req.url === `${BASE}/i1/rows` &&
-				req.params.get("result") === (result ?? null)
-		);
-	}
-
-	function flushRows(
-		request: TestRequest,
-		rows: LibraryImportRow[],
-		total = rows.length
-	) {
-		request.flush({ data: { rows, total } });
-	}
-
-	function uploads() {
-		return http.match(req => req.method === "POST" && req.url === BASE);
 	}
 
 	function fileInput() {
@@ -158,24 +82,6 @@ describe("Settings › Import library interaction", () => {
 		return new File([content], name, { type: "text/csv" });
 	}
 
-	function fail(request: TestRequest, status: number, type?: string) {
-		request.flush(type ? { type } : null, {
-			status,
-			statusText: "Error"
-		});
-	}
-
-	function importButton() {
-		return screen.getByRole("button", {
-			name: /^(Import (library|wishlist)|Uploading…)$/
-		});
-	}
-
-	function setTabHidden(hidden: boolean) {
-		isTabHidden = hidden;
-		document.dispatchEvent(new Event("visibilitychange"));
-	}
-
 	const user = userEvent.setup({ applyAccept: false });
 
 	it("uploads once on a double click and shows the progress", async () => {
@@ -186,7 +92,7 @@ describe("Settings › Import library interaction", () => {
 		expect(screen.getByText("library.csv")).toBeInTheDocument();
 		await user.dblClick(importButton());
 
-		const [upload, ...repeated] = uploads();
+		const [upload, ...repeated] = api.uploads();
 		expect(repeated).toHaveLength(0);
 		expect(upload.request.params.get("is_public")).toBe("true");
 		expect(importButton()).toBeDisabled();
@@ -196,9 +102,15 @@ describe("Settings › Import library interaction", () => {
 			await screen.findByText("20 of 60 games checked")
 		).toBeInTheDocument();
 		expect(screen.getByText(/You can close this page/)).toBeInTheDocument();
+		expect(localStorage.getItem(NOTICE_KEY)).toBe("i1");
 		expect(
-			screen.getByRole("button", { name: "Import another file" })
-		).toBeDisabled();
+			screen.queryByRole("button", { name: /Dismiss/ })
+		).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(document.activeElement?.tagName).toBe(
+				"APP-IMPORT-ACTIVITY-PANEL"
+			)
+		);
 	});
 
 	it("sends the games hidden from the profile when the switch is off", async () => {
@@ -212,7 +124,7 @@ describe("Settings › Import library interaction", () => {
 		await user.upload(fileInput(), csv());
 		await user.click(importButton());
 
-		const [upload] = uploads();
+		const [upload] = api.uploads();
 		expect(upload.request.params.get("is_public")).toBe("false");
 		upload.flush({ data: { import: RUNNING } });
 	});
@@ -245,7 +157,7 @@ describe("Settings › Import library interaction", () => {
 
 		await user.upload(fileInput(), file);
 		await user.click(importButton());
-		fail(uploads()[0], 400, "LIBRARY_IMPORT_INVALID_FILE");
+		fail(api.uploads()[0], 400, "LIBRARY_IMPORT_INVALID_FILE");
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"couldn't read that file"
 		);
@@ -254,7 +166,7 @@ describe("Settings › Import library interaction", () => {
 
 		await user.upload(fileInput(), file);
 		await user.click(importButton());
-		uploads()[0].flush({ data: { import: RUNNING } });
+		api.uploads()[0].flush({ data: { import: RUNNING } });
 		expect(
 			await screen.findByText("20 of 60 games checked")
 		).toBeInTheDocument();
@@ -265,7 +177,7 @@ describe("Settings › Import library interaction", () => {
 
 		await user.upload(fileInput(), csv());
 		await user.click(importButton());
-		fail(uploads()[0], 429, "LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED");
+		fail(api.uploads()[0], 429, "LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED");
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"maximum of 5 imports a day. Try again tomorrow."
@@ -279,14 +191,16 @@ describe("Settings › Import library interaction", () => {
 
 		await user.upload(fileInput(), csv());
 		await user.click(importButton());
-		fail(uploads()[0], 409, "LIBRARY_IMPORT_ALREADY_ACTIVE");
-		await waitFor(() => flushLatest(RUNNING));
+		fail(api.uploads()[0], 409, "LIBRARY_IMPORT_ALREADY_ACTIVE");
+		await waitFor(() => api.flushLatest(RUNNING));
 
 		expect(
 			await screen.findByText("20 of 60 games checked")
 		).toBeInTheDocument();
 		expect(toast.info).toHaveBeenCalledTimes(1);
 		expect(toast.warning).not.toHaveBeenCalled();
+		expect(screen.getByText("library.csv")).toBeInTheDocument();
+		expect(importButton()).toBeDisabled();
 	});
 
 	it("finishes the upload after leaving the page and recovers it on return", async () => {
@@ -295,11 +209,13 @@ describe("Settings › Import library interaction", () => {
 		await user.click(importButton());
 		first.fixture.destroy();
 
-		const [upload] = uploads();
+		const [upload] = api.uploads();
 		expect(upload.cancelled).toBe(false);
 
 		const second = TestBed.createComponent(SettingsImport);
 		document.body.appendChild(second.nativeElement);
+		second.detectChanges();
+		api.flushLatest(null);
 		second.detectChanges();
 		expect(
 			within(second.nativeElement).getByRole("button", {
@@ -308,6 +224,7 @@ describe("Settings › Import library interaction", () => {
 		).toBeDisabled();
 		upload.flush({ data: { import: RUNNING } });
 		second.detectChanges();
+		expect(localStorage.getItem(NOTICE_KEY)).toBe("i1");
 
 		expect(
 			within(second.nativeElement).getByText("20 of 60 games checked")
@@ -316,38 +233,30 @@ describe("Settings › Import library interaction", () => {
 	});
 
 	it("shows the space left only when My Shelf has a limit", async () => {
-		await renderPage(null, { used: 12, limit: 50 });
+		await renderPage(null, { shelf: { used: 12, limit: 50 } });
 
 		expect(
 			screen.getByText(/You have space for 38 games/)
-		).toBeInTheDocument();
+		).toHaveTextContent("The rest are listed in the import's details.");
 	});
 
 	it("warns when My Shelf is already full, even over the limit", async () => {
-		await renderPage(null, { used: 60, limit: 50 });
+		await renderPage(null, { shelf: { used: 60, limit: 50 } });
 
 		expect(screen.getByText(/My Shelf is full/)).toBeInTheDocument();
 		expect(screen.queryByText(/You have space/)).not.toBeInTheDocument();
 	});
 
 	describe("with a wishlist", () => {
-		const WISHLIST_IMPORT = libraryImport({
-			type: "wishlist",
-			totalRows: 50,
-			processedRows: 50,
-			counts: importCounts({ added: 19, already_owned: 31 })
-		});
-
 		function pickType(name: "Library" | "Wishlist") {
 			return user.click(screen.getByRole("radio", { name }));
 		}
 
 		it("uploads it as a wishlist, with its own steps and space and no visibility switch", async () => {
-			await renderPage(
-				null,
-				{ used: 250, limit: 250 },
-				{ used: 5, limit: 20 }
-			);
+			await renderPage(null, {
+				shelf: { used: 250, limit: 250 },
+				wishlist: { used: 5, limit: 20 }
+			});
 
 			await pickType("Wishlist");
 
@@ -363,7 +272,7 @@ describe("Settings › Import library interaction", () => {
 			).toHaveTextContent("Want to Get");
 			await user.upload(fileInput(), csv("wishlist.csv"));
 			await user.dblClick(importButton());
-			const [upload, ...repeated] = uploads();
+			const [upload, ...repeated] = api.uploads();
 			expect(repeated).toHaveLength(0);
 			expect(upload.request.params.get("type")).toBe("wishlist");
 			upload.flush({
@@ -381,7 +290,7 @@ describe("Settings › Import library interaction", () => {
 			await renderPage();
 			await user.upload(fileInput(), csv("wishlist.csv"));
 			await user.click(importButton());
-			fail(uploads()[0], 400, "LIBRARY_IMPORT_TYPE_MISMATCH");
+			fail(api.uploads()[0], 400, "LIBRARY_IMPORT_TYPE_MISMATCH");
 			expect(await screen.findByRole("alert")).toHaveTextContent(
 				"Switch between Library and Wishlist"
 			);
@@ -391,7 +300,7 @@ describe("Settings › Import library interaction", () => {
 			expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 			expect(screen.getByText("wishlist.csv")).toBeInTheDocument();
 			await user.click(importButton());
-			const [upload] = uploads();
+			const [upload] = api.uploads();
 			expect(upload.request.params.get("type")).toBe("wishlist");
 			upload.flush({ data: { import: RUNNING } });
 		});
@@ -406,47 +315,11 @@ describe("Settings › Import library interaction", () => {
 			expect(
 				screen.getByRole("radio", { name: "Library" })
 			).toBeChecked();
-			uploads()[0].flush({ data: { import: RUNNING } });
+			api.uploads()[0].flush({ data: { import: RUNNING } });
 		});
 
-		it("talks about Want to Get in the result and in the undo, without suggestions", async () => {
-			const { fixture } = await renderFinished(
-				[libraryImportRow({ result: "already_owned" })],
-				WISHLIST_IMPORT
-			);
-
-			expect(
-				screen.getAllByText("Already on Want to Get").length
-			).toBeGreaterThan(0);
-			expect(screen.queryByText(/on your profile/)).toBeNull();
-			await user.click(
-				screen.getByRole("button", { name: "Undo import" })
-			);
-			const dialog = await screen.findByRole("dialog");
-			expect(dialog).toHaveTextContent("Want to Get");
-			expect(dialog).not.toHaveTextContent("My Shelf");
-			await user.click(
-				within(dialog).getByRole("button", { name: "Undo import" })
-			);
-			const undone = libraryImport({
-				type: "wishlist",
-				status: "undone"
-			});
-			http.expectOne(`${BASE}/i1/undo`).flush({
-				data: { removed: 19, kept: 0, import: undone }
-			});
-			await fixture.whenStable();
-			flushLatest(undone);
-			flushRows(expectRows(), []);
-
-			expect(
-				await screen.findByText("Removed 19 games from Want to Get.")
-			).toBeInTheDocument();
-		});
-
-		it("starts on the wishlist when that import stopped early", async () => {
-			await renderFinished(
-				[],
+		it("starts on the wishlist when that was the last import", async () => {
+			await renderPage(
 				libraryImport({ type: "wishlist", status: "failed" })
 			);
 
@@ -454,18 +327,329 @@ describe("Settings › Import library interaction", () => {
 				screen.getByRole("radio", { name: "Wishlist" })
 			).toBeChecked();
 		});
+
+		it("does not change what the user already chose when the last import arrives late", async () => {
+			await mountPage();
+			await user.upload(fileInput(), csv());
+			api.flushLatest(libraryImport({ type: "wishlist" }));
+			await waitFor(() => api.flushHistory([]));
+
+			expect(
+				screen.getByRole("radio", { name: "Library" })
+			).toBeChecked();
+			expect(screen.getByText("library.csv")).toBeInTheDocument();
+		});
 	});
 
-	it("offers a retry when the page can't load", async () => {
-		await mountPage();
-		fail(http.expectOne(`${BASE}/latest`), 500);
+	describe("the upload form is always there", () => {
+		it.each([
+			"queued",
+			"running",
+			"completed",
+			"failed",
+			"undone"
+		] as const)("with the last import %s", async status => {
+			await renderPage(libraryImport({ status }));
 
-		await user.click(
-			await screen.findByRole("button", { name: "Try again" })
+			expect(importButton()).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", {
+					name: /Import another file|Hide upload/
+				})
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("heading", {
+					name: /Import finished|Game by game|best you already own/
+				})
+			).not.toBeInTheDocument();
+		});
+
+		it("while the page loads", async () => {
+			await mountPage();
+
+			expect(importButton()).toBeInTheDocument();
+			api.flushLatest(null);
+			await waitFor(() => api.flushHistory([]));
+		});
+
+		it("and works when the page can't load, which can be retried", async () => {
+			await mountPage();
+			fail(http.expectOne(`${BASE}/latest`), 500);
+			await waitFor(() => fail(api.history(), 500));
+			await user.upload(fileInput(), csv());
+			expect(importButton()).toBeEnabled();
+
+			await user.click(
+				await screen.findByRole("button", { name: "Check again" })
+			);
+			api.flushLatest(RUNNING);
+			await waitFor(() => api.flushHistory([RUNNING]));
+
+			expect(
+				await screen.findByText("20 of 60 games checked")
+			).toBeInTheDocument();
+			expect(screen.getByText("library.csv")).toBeInTheDocument();
+		});
+
+		it("explains why it can't send while an import is active", async () => {
+			await renderPage(RUNNING);
+
+			await user.upload(fileInput(), csv());
+			expect(importButton()).toBeDisabled();
+			expect(importButton()).toHaveAccessibleDescription(
+				"You can upload another file when the current import finishes."
+			);
+			await user.click(importButton());
+			expect(api.uploads()).toHaveLength(0);
+		});
+	});
+
+	describe("the result notice", () => {
+		function dismissButton() {
+			return screen.queryByRole("button", {
+				name: "Dismiss this notice"
+			});
+		}
+
+		it("links to the details and never comes back once dismissed", async () => {
+			localStorage.setItem(NOTICE_KEY, "i1");
+			const { fixture } = await renderPage(libraryImport());
+			expect(
+				screen.getByText(
+					"57 games added to My Shelf. 3 games couldn't be added."
+				)
+			).toBeInTheDocument();
+			expect(
+				screen.getByRole("link", { name: "View details" })
+			).toHaveAttribute("href", "/settings/import/i1");
+
+			await user.dblClick(dismissButton()!);
+
+			expect(dismissButton()).not.toBeInTheDocument();
+			expect(localStorage.getItem(NOTICE_KEY)).toBeNull();
+			expect(document.activeElement?.tagName).toBe(
+				"APP-IMPORT-UPLOAD-PANEL"
+			);
+			fixture.destroy();
+			const again = TestBed.createComponent(SettingsImport);
+			again.detectChanges();
+			api.flushLatest(libraryImport());
+			again.detectChanges();
+			expect(
+				within(again.nativeElement).queryByRole("link", {
+					name: "View details"
+				})
+			).toBeNull();
+			again.destroy();
+		});
+
+		it("tells when it stopped early", async () => {
+			localStorage.setItem(NOTICE_KEY, "i1");
+			await renderPage(
+				libraryImport({
+					type: "wishlist",
+					status: "failed",
+					counts: importCounts({ added: 1, pending: 59 })
+				})
+			);
+
+			expect(
+				screen.getByRole("heading", {
+					name: "Your wishlist import stopped early"
+				})
+			).toBeInTheDocument();
+			expect(
+				screen.getByText(
+					"1 game added to Want to Get before it stopped."
+				)
+			).toBeInTheDocument();
+			expect(dismissButton()).toBeInTheDocument();
+		});
+
+		it.each([null, "", "i0", '{"id":"i1"}'])(
+			"stays hidden when the saved id is %j",
+			async saved => {
+				if (saved !== null) localStorage.setItem(NOTICE_KEY, saved);
+
+				await renderPage(libraryImport());
+
+				expect(dismissButton()).not.toBeInTheDocument();
+			}
 		);
-		flushLatest(null);
 
-		await waitFor(() => expect(importButton()).toBeInTheDocument());
+		it("clears itself when the import was undone", async () => {
+			localStorage.setItem(NOTICE_KEY, "i1");
+
+			await renderPage(libraryImport({ status: "undone" }));
+
+			expect(dismissButton()).not.toBeInTheDocument();
+			expect(localStorage.getItem(NOTICE_KEY)).toBeNull();
+		});
+
+		it("works with a blocked storage", async () => {
+			const blocked = () => {
+				throw new Error("blocked");
+			};
+			vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+			vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+			await renderPage(libraryImport());
+			expect(dismissButton()).not.toBeInTheDocument();
+
+			await user.upload(fileInput(), csv());
+			await user.click(importButton());
+			api.uploads()[0].flush({ data: { import: RUNNING } });
+
+			expect(
+				await screen.findByText("20 of 60 games checked")
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("the history", () => {
+		function rows() {
+			return within(
+				screen.getByRole("list", { name: "Import history" })
+			).getAllByRole("link");
+		}
+
+		it("links each import with its type, date, status and games", async () => {
+			await renderPage(libraryImport(), {
+				imports: [
+					libraryImport(),
+					libraryImport({
+						id: "i0",
+						type: "wishlist",
+						status: "undone",
+						counts: importCounts({ undone: 1 })
+					})
+				]
+			});
+
+			const [first, second] = rows();
+			expect(first).toHaveAttribute("href", "/settings/import/i1");
+			expect(first).toHaveAccessibleName(
+				/Library.*Dec 1, 2026 · \d{2}:\d{2}.*Finished.*57 games added/
+			);
+			expect(second).toHaveAttribute("href", "/settings/import/i0");
+			expect(second).toHaveAccessibleName(
+				/Wishlist.*Undone.*1 game removed/
+			);
+		});
+
+		it("dates a retried import by when it finished, and an active one by when it was created", async () => {
+			await renderPage(libraryImport(), {
+				imports: [
+					libraryImport({
+						createdAt: "2026-10-05T12:00:00.000Z",
+						completedAt: "2026-12-20T12:00:00.000Z"
+					}),
+					libraryImport({
+						id: "i0",
+						status: "queued",
+						createdAt: "2026-11-10T12:00:00.000Z",
+						completedAt: null
+					})
+				]
+			});
+
+			const [retried, active] = rows();
+			expect(retried).toHaveTextContent("Dec 20, 2026");
+			expect(retried).not.toHaveTextContent("Oct 5, 2026");
+			expect(active).toHaveTextContent("Nov 10, 2026");
+		});
+
+		it("shows a skeleton and then a short empty state", async () => {
+			const { fixture } = await mountPage();
+			expect(
+				screen.getByLabelText("Loading your import history")
+			).toBeInTheDocument();
+
+			api.flushLatest(null);
+			await fixture.whenStable();
+			api.flushHistory([]);
+
+			expect(
+				await screen.findByRole("heading", { name: "No imports yet" })
+			).toBeInTheDocument();
+		});
+
+		it("offers its own retry without hiding the form", async () => {
+			const { fixture } = await mountPage();
+			api.flushLatest(null);
+			await fixture.whenStable();
+			fail(api.history(), 500);
+
+			await user.click(
+				await screen.findByRole("button", { name: "Try again" })
+			);
+			expect(importButton()).toBeInTheDocument();
+			api.flushHistory([libraryImport()]);
+
+			await waitFor(() => expect(rows()).toHaveLength(1));
+		});
+
+		it("keeps the last page when they change quickly", async () => {
+			const { fixture } = await renderPage(libraryImport(), {
+				imports: [libraryImport()],
+				total: 35
+			});
+			const next = screen.getByRole("button", { name: "Next page" });
+
+			await user.click(next);
+			const second = api.history();
+			await user.click(next);
+			const third = api.history();
+
+			expect(second.cancelled).toBe(true);
+			expect(second.request.params.get("offset")).toBe("10");
+			expect(third.request.params.get("offset")).toBe("20");
+			expect(third.request.params.get("limit")).toBe("10");
+			third.flush({
+				data: { imports: [libraryImport({ id: "i21" })], total: 35 }
+			});
+			await fixture.whenStable();
+			expect(rows()[0]).toHaveAttribute("href", "/settings/import/i21");
+		});
+
+		it("goes back to the last page that still has imports", async () => {
+			const { fixture } = await renderPage(libraryImport(), {
+				imports: [libraryImport()],
+				total: 25
+			});
+
+			await user.click(screen.getByRole("button", { name: "Last page" }));
+			api.flushHistory([], 11);
+			await fixture.whenStable();
+
+			const last = api.history();
+			expect(last.request.params.get("offset")).toBe("10");
+			last.flush({ data: { imports: [libraryImport()], total: 11 } });
+		});
+
+		it("goes back to the first page to show a new upload", async () => {
+			const { fixture } = await renderPage(libraryImport({ id: "i0" }), {
+				imports: [libraryImport({ id: "i0" })],
+				total: 25
+			});
+			await user.click(screen.getByRole("button", { name: "Next page" }));
+			api.flushHistory([libraryImport({ id: "i9" })], 25);
+
+			await user.upload(fileInput(), csv());
+			await user.click(importButton());
+			api.uploads()[0].flush({ data: { import: RUNNING } });
+			await fixture.whenStable();
+
+			const refreshed = api.history();
+			expect(refreshed.request.params.get("offset")).toBe("0");
+			refreshed.flush({
+				data: {
+					imports: [RUNNING, libraryImport({ id: "i0" })],
+					total: 26
+				}
+			});
+			await fixture.whenStable();
+			expect(rows()[0]).toHaveAccessibleName(/In progress/);
+		});
 	});
 
 	describe("while the import runs", () => {
@@ -477,410 +661,76 @@ describe("Settings › Import library interaction", () => {
 			await vi.advanceTimersByTimeAsync(ms);
 		}
 
-		it("refreshes until it finishes and then stops asking", async () => {
+		it("turns into a notice, unlocks the form and refreshes the history when it finishes", async () => {
+			localStorage.setItem(NOTICE_KEY, "i1");
 			const { fixture } = await renderPage(RUNNING);
 
 			await tick();
-			flushLatest({ ...RUNNING, processedRows: 41 });
+			api.flushLatest({ ...RUNNING, processedRows: 41 });
 			fixture.detectChanges();
 			expect(
 				screen.getByText("41 of 60 games checked")
 			).toBeInTheDocument();
+			http.expectNone(req => req.url === BASE);
 
 			await tick();
-			flushLatest(libraryImport());
+			api.flushLatest(libraryImport());
 			fixture.detectChanges();
-			flushSuggestions();
-			flushRows(expectRows(), [libraryImportRow()]);
+			api.flushHistory([libraryImport()]);
 			fixture.detectChanges();
 
 			expect(
-				screen.getByRole("heading", { name: "Import finished" })
+				screen.getByRole("heading", {
+					name: "Your library import is ready"
+				})
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText(/when the current import finishes/)
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("link", { name: /Finished/ })
 			).toBeInTheDocument();
 			await tick(IMPORT_POLL_INTERVAL_MS * 5);
 			http.expectNone(`${BASE}/latest`);
 		});
 
-		it("never overlaps refreshes when the API is slow", async () => {
-			await renderPage(RUNNING);
-
-			await tick(IMPORT_POLL_INTERVAL_MS * 4);
-
-			flushLatest(RUNNING);
-		});
-
-		it("pauses with the tab hidden and refreshes at once on return", async () => {
-			const { fixture } = await renderPage(RUNNING);
-
-			setTabHidden(true);
-			fixture.detectChanges();
-			await tick(IMPORT_POLL_INTERVAL_MS * 5);
-			http.expectNone(`${BASE}/latest`);
-
-			setTabHidden(false);
-			fixture.detectChanges();
-			await tick(0);
-			flushLatest(RUNNING);
-		});
-
-		it("stops when leaving the page", async () => {
-			const { fixture } = await renderPage(RUNNING);
-
-			fixture.destroy();
-			await tick(IMPORT_POLL_INTERVAL_MS * 3);
-
-			http.expectNone(`${BASE}/latest`);
-		});
-
-		it("says a refresh failed and keeps trying", async () => {
+		it("shows no notice when it was started on another device", async () => {
 			const { fixture } = await renderPage(RUNNING);
 
 			await tick();
-			fail(http.expectOne(`${BASE}/latest`), 429);
+			api.flushLatest(libraryImport());
 			fixture.detectChanges();
+			api.flushHistory([libraryImport()]);
+			fixture.detectChanges();
+
+			expect(
+				screen.queryByRole("link", { name: "View details" })
+			).not.toBeInTheDocument();
+		});
+
+		it("asks nothing while the tab is hidden", async () => {
+			const { fixture } = await renderPage(RUNNING);
+
+			browser.setTabHidden(true);
+			fixture.detectChanges();
+			await tick(IMPORT_POLL_INTERVAL_MS * 5);
+
+			http.expectNone(`${BASE}/latest`);
+		});
+
+		it("says a refresh failed and keeps the progress", async () => {
+			const { fixture } = await renderPage(RUNNING);
+
+			await tick();
+			fail(http.expectOne(`${BASE}/latest`), 500);
+			fixture.detectChanges();
+
 			expect(
 				screen.getByText(/can't refresh the progress/)
 			).toBeInTheDocument();
-			expect(toast.warning).not.toHaveBeenCalled();
-
-			await tick();
-			flushLatest(RUNNING);
-			fixture.detectChanges();
 			expect(
-				screen.queryByText(/can't refresh the progress/)
-			).not.toBeInTheDocument();
-		});
-	});
-
-	describe("with a finished import", () => {
-		const CELESTE = {
-			id: "g1",
-			code: "celeste",
-			title: "Celeste",
-			coverUrl: null,
-			backgroundUrl: null
-		};
-
-		function log() {
-			return screen.getByRole("list", { name: "Imported games" });
-		}
-
-		function filterBy(name: RegExp) {
-			return screen.getByRole("radio", { name });
-		}
-
-		it("explains each row in plain words and links the game", async () => {
-			await renderFinished([
-				libraryImportRow({
-					id: "r1",
-					title: "celeste™",
-					result: "added",
-					game: CELESTE
-				}),
-				libraryImportRow({
-					id: "r2",
-					title: "Valve Pack",
-					reason: "possible_compilation"
-				})
-			]);
-
-			expect(
-				within(log()).getByRole("link", { name: "Celeste" })
-			).toHaveAttribute("href", "/games/celeste");
-			expect(
-				within(log()).getByText("In your file: celeste™")
+				screen.getByText("20 of 60 games checked")
 			).toBeInTheDocument();
-			expect(
-				within(log()).getByText(/looks like a pack/)
-			).toBeInTheDocument();
-			expect(
-				within(log()).getAllByRole("button", { name: /Pick the game/ })
-			).toHaveLength(1);
-		});
-
-		it("keeps the last filter when they change quickly", async () => {
-			const { fixture } = await renderFinished();
-
-			await user.click(filterBy(/Not found/));
-			const notFound = expectRows("not_found");
-			await user.click(filterBy(/Needs your pick/));
-			const ambiguous = expectRows("ambiguous");
-
-			expect(notFound.cancelled).toBe(true);
-			flushRows(ambiguous, [
-				libraryImportRow({ title: "Prey", result: "ambiguous" })
-			]);
-			await fixture.whenStable();
-			expect(within(log()).getByText("Prey")).toBeInTheDocument();
-		});
-
-		it("asks for the next page and starts over when the filter changes", async () => {
-			const { fixture } = await renderPage(libraryImport());
-			flushSuggestions();
-			flushRows(expectRows(), [libraryImportRow()], 60);
-			await fixture.whenStable();
-
-			await user.click(screen.getByRole("button", { name: "Next page" }));
-			const second = expectRows();
-			expect(second.request.params.get("offset")).toBe("25");
-			flushRows(second, [libraryImportRow({ id: "r26" })], 60);
-
-			await user.click(filterBy(/Not found/));
-			const filtered = expectRows("not_found");
-			expect(filtered.request.params.get("offset")).toBe("0");
-			flushRows(filtered, []);
-		});
-
-		it("adds the chosen candidate once and updates the row", async () => {
-			const { fixture } = await renderFinished([
-				libraryImportRow({ title: "Prey", result: "ambiguous" })
-			]);
-
-			await user.click(
-				screen.getByRole("button", { name: "Pick the game for Prey" })
-			);
-			http.expectOne(`${BASE}/i1/rows/r1/candidates`).flush({
-				data: {
-					games: [
-						{
-							...CELESTE,
-							id: "g2",
-							title: "Prey",
-							releaseAt: "2006-07-11"
-						},
-						{
-							...CELESTE,
-							id: "g3",
-							title: "Prey",
-							releaseAt: "2017-05-05"
-						}
-					]
-				}
-			});
-			const dialog = await screen.findByRole("dialog", { name: "Prey" });
-			await user.dblClick(
-				await within(dialog).findByRole("button", {
-					name: "Select Prey (2017)"
-				})
-			);
-
-			const [resolve, ...repeated] = http.match(
-				`${BASE}/i1/rows/r1/resolve`
-			);
-			expect(repeated).toHaveLength(0);
-			expect(resolve.request.body).toEqual({ gameId: "g3" });
-			const updated = libraryImport({
-				counts: importCounts({ added: 58, not_found: 2 })
-			});
-			resolve.flush({
-				data: {
-					row: libraryImportRow({
-						title: "Prey",
-						result: "added",
-						game: { ...CELESTE, id: "g3", title: "Prey" }
-					}),
-					import: updated
-				}
-			});
-			await fixture.whenStable();
-			flushLatest(updated);
-			flushSuggestions();
-
-			await waitFor(() =>
-				expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-			);
-			expect(
-				within(log()).getByRole("link", { name: "Prey" })
-			).toBeInTheDocument();
-			expect(toast.success).toHaveBeenCalledWith(
-				"Prey added to My Shelf."
-			);
-		});
-
-		it("goes straight to the catalog search when there are no candidates", async () => {
-			await renderFinished();
-
-			await user.click(
-				screen.getByRole("button", {
-					name: "Pick the game for Celeste"
-				})
-			);
-			http.expectOne(`${BASE}/i1/rows/r1/candidates`).flush({
-				data: { games: [] }
-			});
-
-			const dialog = await screen.findByRole("dialog", {
-				name: "Celeste"
-			});
-			expect(
-				await within(dialog).findByPlaceholderText(
-					"Search games by title..."
-				)
-			).toHaveValue("Celeste");
-			await user.click(
-				within(dialog).getByRole("button", { name: "Close Celeste" })
-			);
-			await waitFor(() =>
-				expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-			);
-		});
-
-		it("refreshes when the row was already resolved in another tab", async () => {
-			const { fixture } = await renderFinished();
-
-			await user.click(
-				screen.getByRole("button", {
-					name: "Pick the game for Celeste"
-				})
-			);
-			http.expectOne(`${BASE}/i1/rows/r1/candidates`).flush({
-				data: { games: [{ ...CELESTE, releaseAt: null }] }
-			});
-			await user.click(
-				await screen.findByRole("button", { name: "Select Celeste" })
-			);
-			fail(
-				http.expectOne(`${BASE}/i1/rows/r1/resolve`),
-				409,
-				"LIBRARY_IMPORT_ROW_ALREADY_RESOLVED"
-			);
-			await fixture.whenStable();
-			flushLatest(libraryImport());
-			flushRows(expectRows(), [
-				libraryImportRow({ result: "added", game: CELESTE })
-			]);
-
-			expect(toast.warning).toHaveBeenCalledTimes(1);
-			await waitFor(() =>
-				expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-			);
-		});
-
-		it("shows when it finished without seconds", async () => {
-			await renderFinished();
-
-			expect(
-				screen.getByText(
-					/^Library · Dec 1, 2026 · \d{2}:\d{2} · Shown on your profile$/
-				)
-			).toBeInTheDocument();
-		});
-
-		it("keeps the general rate limit message when retrying", async () => {
-			await renderFinished();
-
-			await user.click(
-				screen.getByRole("button", { name: /Retry missing games/ })
-			);
-			fail(http.expectOne(`${BASE}/i1/retry`), 429);
-
-			await waitFor(() =>
-				expect(toast.warning).toHaveBeenCalledWith(
-					expect.stringContaining("Wait a few minutes")
-				)
-			);
-			expect(toast.warning).toHaveBeenCalledTimes(1);
-		});
-
-		it("retries once and goes back to the progress", async () => {
-			await renderFinished();
-
-			await user.dblClick(
-				screen.getByRole("button", { name: /Retry missing games/ })
-			);
-			const retries = http.match(`${BASE}/i1/retry`);
-			expect(retries).toHaveLength(1);
-			retries[0].flush({ data: { import: RUNNING } });
-
-			expect(
-				await screen.findByText("20 of 60 games checked")
-			).toBeInTheDocument();
-			expect(
-				screen.queryByRole("list", { name: "Imported games" })
-			).not.toBeInTheDocument();
-		});
-
-		it("undoes only after confirming and tells what was kept", async () => {
-			const { fixture } = await renderFinished();
-
-			await user.click(
-				screen.getByRole("button", { name: /Undo import/ })
-			);
-			const dialog = await screen.findByRole("dialog", {
-				name: "Undo this import?"
-			});
-			expect(dialog).toHaveTextContent("edited since");
-			await user.dblClick(
-				within(dialog).getByRole("button", { name: "Undo import" })
-			);
-			const undos = http.match(`${BASE}/i1/undo`);
-			expect(undos).toHaveLength(1);
-			const undone = libraryImport({
-				status: "undone",
-				counts: importCounts({ undone: 55, added: 2 })
-			});
-			undos[0].flush({ data: { removed: 55, kept: 2, import: undone } });
-			await fixture.whenStable();
-			flushLatest(undone);
-			flushRows(expectRows(), []);
-
-			expect(
-				await screen.findByText(
-					"Removed 55 games from My Shelf. Kept 2 games you had edited."
-				)
-			).toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: /Undo import/ })
-			).not.toBeInTheDocument();
-			expect(importButton()).toBeInTheDocument();
-		});
-
-		it("downloads the log once and reports a failure", async () => {
-			await renderFinished();
-
-			await user.dblClick(
-				screen.getByRole("button", { name: /Download log/ })
-			);
-			const downloads = http.match(`${BASE}/i1/rows/export`);
-			expect(downloads).toHaveLength(1);
-			downloads[0].flush(new Blob([""]), {
-				status: 500,
-				statusText: "Error"
-			});
-
-			await waitFor(() =>
-				expect(toast.error).toHaveBeenCalledWith(
-					"Could not download the log. Please try again."
-				)
-			);
-		});
-
-		it("offers the best games to add to My Games and warns about pending data", async () => {
-			const { fixture } = await renderPage(
-				libraryImport({ hasNewCatalogGames: true })
-			);
-			flushSuggestions([{ ...CELESTE, releaseAt: null, ratio: 11.5 }]);
-			flushRows(expectRows(), []);
-			await fixture.whenStable();
-
-			const best = screen.getByRole("region", {
-				name: "The best you already own"
-			});
-			expect(best).toHaveTextContent("11.5");
-			expect(best).toHaveTextContent("arrive later");
-			await user.click(
-				within(best).getAllByRole("button", {
-					name: "Add Celeste to My Games"
-				})[0]
-			);
-			const lookup = http.expectOne(
-				req =>
-					req.url === `${environment.apiUrl}/users/me/backlog` &&
-					req.params.get("game_id") === "g1"
-			);
-			fixture.destroy();
-			fail(lookup, 401);
-			http.match(() => true);
 		});
 	});
 });

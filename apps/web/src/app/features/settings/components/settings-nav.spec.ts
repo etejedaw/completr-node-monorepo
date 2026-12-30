@@ -15,10 +15,13 @@ import { SettingsNav } from "./settings-nav";
 })
 class StubPage {}
 
-const routes = SETTINGS_SECTIONS.map(section => ({
-	path: `settings/${section.path}`,
-	component: StubPage
-}));
+const routes = [
+	...SETTINGS_SECTIONS.map(section => ({
+		path: `settings/${section.path}`,
+		component: StubPage
+	})),
+	{ path: "settings/import/:importId", component: StubPage }
+];
 
 function stubMatchMedia() {
 	vi.stubGlobal(
@@ -81,6 +84,15 @@ describe("SettingsNav", () => {
 			).not.toHaveAttribute("aria-current");
 		});
 
+		it("keeps Import library marked on the page of one import", async () => {
+			await render(SettingsNav, { routes });
+			await TestBed.inject(Router).navigateByUrl("/settings/import/i1");
+
+			expect(
+				await screen.findByRole("link", { name: /Import library/ })
+			).toHaveAttribute("aria-current", "page");
+		});
+
 		it("moves the current page mark when navigating", async () => {
 			await render(SettingsNav, { routes });
 			const router = TestBed.inject(Router);
@@ -118,6 +130,18 @@ describe("SettingsNav", () => {
 			await TestBed.inject(Router).navigateByUrl("/settings/security");
 
 			expect(await screen.findByText("Security")).toBeInTheDocument();
+		});
+
+		it("shows Import library on the page of one import", async () => {
+			await render(SettingsNav, {
+				routes,
+				inputs: { variant: "chips" }
+			});
+			await TestBed.inject(Router).navigateByUrl("/settings/import/i1");
+
+			expect(
+				await screen.findByText("Import library")
+			).toBeInTheDocument();
 		});
 	});
 });

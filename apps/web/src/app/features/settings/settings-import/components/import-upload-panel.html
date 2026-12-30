@@ -11,8 +11,8 @@
 	>
 		<div
 			class="flex md:justify-end"
-			[class.opacity-60]="isLocked()"
-			[inert]="isLocked()"
+			[class.opacity-60]="uploading()"
+			[inert]="uploading()"
 		>
 			<ui-segmented-control
 				label="What to import"
@@ -71,7 +71,7 @@
 				type="button"
 				variant="secondary"
 				[attr.aria-describedby]="error() ? 'library-import-error' : null"
-				[disabled]="isLocked()"
+				[disabled]="uploading()"
 				(click)="openFilePicker()"
 			>
 				<span aria-hidden="true" class="material-icons text-base"
@@ -107,7 +107,7 @@
 		<div class="flex md:justify-end">
 			<ui-switch
 				ariaLabel="Show these games on my profile"
-				[disabled]="isLocked()"
+				[disabled]="uploading()"
 				[(checked)]="isPublic"
 			/>
 		</div>
@@ -122,16 +122,27 @@
 		</ui-alert>
 		}
 		<div class="flex flex-wrap items-center justify-between gap-3">
+			@if (blocked()) {
+			<p
+				id="library-import-blocked"
+				class="m-0 min-w-0 flex-1 text-sm text-fg-secondary"
+			>
+				You can upload another file when the current import finishes.
+			</p>
+			} @else {
 			<p class="m-0 text-sm text-fg-muted">
 				@if (spaceLeft()) { You have space for {{ spaceLeftLabel() }} on
-				{{ copy().destination }}. The rest stay in the log. }
+				{{ copy().destination }}. The rest are listed in the import's
+				details. }
 			</p>
+			}
 			<button
 				uiButton
 				type="button"
 				variant="primary"
 				class="max-sm:w-full"
-				[disabled]="!file() || isLocked()"
+				[attr.aria-describedby]="blocked() ? 'library-import-blocked' : null"
+				[disabled]="!canSubmit()"
 				(click)="submit()"
 			>
 				{{ uploading() ? "Uploading…" : copy().submitLabel }}
