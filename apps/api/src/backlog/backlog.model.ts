@@ -31,6 +31,8 @@ class Backlog extends Model {
 	declare notes?: string;
 	declare compilationGameId?: string | null;
 	declare coopRunId?: string | null;
+	declare isCompilationSummary: boolean;
+	declare compilationPartsCount?: number | null;
 	declare createdAt: Date;
 	declare updatedAt: Date;
 	declare Game: Game;
@@ -88,7 +90,13 @@ Backlog.init(
 		coopRunId: {
 			type: DataTypes.UUID,
 			allowNull: true
-		}
+		},
+		isCompilationSummary: {
+			type: DataTypes.BOOLEAN,
+			allowNull: false,
+			defaultValue: false
+		},
+		compilationPartsCount: DataTypes.VIRTUAL
 	},
 	{
 		sequelize,
@@ -96,7 +104,13 @@ Backlog.init(
 			{ fields: ["userId", "status", "finishedAt"] },
 			{ fields: ["userId", "isPublic"] },
 			{ fields: ["userId", "gameId"] },
-			{ fields: ["gameId", "isPublic"] }
+			{ fields: ["gameId", "isPublic"] },
+			{
+				name: "backlogs_compilation_summary_unique",
+				unique: true,
+				fields: ["userId", "gameId"],
+				where: { isCompilationSummary: true }
+			}
 		]
 	}
 );
