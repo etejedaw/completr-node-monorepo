@@ -199,10 +199,21 @@ export class AuthService {
 	}
 
 	setLargePagesEnabled(largePagesEnabled: boolean) {
+		return this.savePreference({ largePagesEnabled });
+	}
+
+	setCompilationPromptsEnabled(compilationPromptsEnabled: boolean) {
+		return this.savePreference({ compilationPromptsEnabled });
+	}
+
+	private savePreference(
+		preference: Pick<
+			User,
+			"largePagesEnabled" | "compilationPromptsEnabled"
+		>
+	) {
 		return this.http
-			.patch<UserResponse>(`${environment.apiUrl}/users/me`, {
-				largePagesEnabled
-			})
+			.patch<UserResponse>(`${environment.apiUrl}/users/me`, preference)
 			.pipe(
 				tap(res => {
 					this.userWrites++;
