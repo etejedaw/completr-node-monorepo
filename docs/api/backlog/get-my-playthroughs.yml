@@ -39,6 +39,7 @@ docs: |-
     | no_finished_date  | bool   | No       | If `true`, returns only entries with no finishedAt date                      |
     | undated       | bool   | No       | If `true`, returns only entries with neither startedAt nor finishedAt (e.g. for an "unscheduled" count in the calendar) |
     | coop_only     | bool   | No       | If `true`, returns only entries played in co-op (those linked to a coop run) |
+    | coop_with     | string | No       | Comma-separated user ids (uuid), 1–50 after dropping duplicates and empty items. OR semantics: returns entries whose co-op run includes any of those users. See `GET /users/me/coop-partners`. Empty, more than 50 or an invalid id: 422 `COMMON_SCHEMA_INVALID` |
     | platinumed_only | bool | No       | If `true`, returns only entries of games the user platinumed (all their runs, not only the platinum run) |
     | min_score     | number | No       | Filter by score >= value                                                    |
     | max_score     | number | No       | Filter by score <= value                                                    |

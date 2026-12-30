@@ -69,6 +69,16 @@ void describe("buildBacklogWhere", () => {
 		assert.equal("coopRunId" in build({ coop_only: false }).where, false);
 	});
 
+	void it("matches runs shared with any of the coop_with partners", () => {
+		const { andConditions } = build({ coop_with: ["ana", "o'neil"] });
+
+		assert.equal(andConditions.length, 1);
+		assert.match(
+			sqlOfAll(andConditions)[0]!,
+			/partner\."userId" IN \('ana', 'o''neil'\)/
+		);
+	});
+
 	void it("builds date ranges for started and finished dates", () => {
 		const { where } = build({
 			started_from: "2024-01-01",

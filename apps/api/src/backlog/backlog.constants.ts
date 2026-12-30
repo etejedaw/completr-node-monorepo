@@ -23,3 +23,5 @@ export const BACKLOG_GAME_ATTRS = [
 	"isDlc"
 ];
 export const BACKLOG_PLATFORM_ATTRS = ["id", "name", "abbreviation"];
+
+export const MAX_COOP_PARTNERS_IN_FILTER = 50;

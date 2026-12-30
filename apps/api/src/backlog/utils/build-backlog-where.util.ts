@@ -24,6 +24,19 @@ export function buildBacklogWhere(
 	if (filters.platform_id) where.platformId = filters.platform_id;
 	if (filters.coop_only) where.coopRunId = { [Op.ne]: null };
 
+	if (filters.coop_with) {
+		const partnerIds = filters.coop_with
+			.map(id => sequelize.escape(id))
+			.join(", ");
+		andConditions.push({
+			coopRunId: {
+				[Op.in]: literal(
+					`(SELECT partner."coopRunId" FROM "Backlogs" partner WHERE partner."coopRunId" IS NOT NULL AND partner."userId" IN (${partnerIds}))`
+				)
+			}
+		});
+	}
+
 	if (filters.platforms && filters.platforms.length > 0) {
 		const escaped = filters.platforms
 			.map(p => sequelize.escape(p))
