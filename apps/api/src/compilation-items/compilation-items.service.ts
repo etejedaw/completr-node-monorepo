@@ -37,6 +37,29 @@ export async function findByParentGameId(parentGameId: string) {
 	});
 }
 
+export async function findActivePartsByParentGameId(
+	parentGameId: string,
+	gameAttributes: string[],
+	transaction?: Transaction
+) {
+	return CompilationItem.findAll({
+		where: { parentGameId },
+		include: [
+			{
+				association: "ChildGame",
+				attributes: gameAttributes,
+				where: { isActive: true },
+				required: true
+			}
+		],
+		order: [
+			["position", "ASC"],
+			["id", "ASC"]
+		],
+		transaction
+	});
+}
+
 export async function findByChildGameId(childGameId: string) {
 	return CompilationItem.findAll({
 		where: { childGameId },

@@ -192,3 +192,8 @@ export interface ExternalGameDetail {
 	scores: GameScoreEntry[];
 	times: GameTimeEntry[];
 }
+
+export interface CompilationWithParts {
+	game: Game;
+	parts: { game: Game; position: number }[];
+}

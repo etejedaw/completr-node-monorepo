@@ -72,6 +72,7 @@ export {
 export {
 	clearCompilation,
 	existsActiveCompilation,
+	findActiveCompilationWithParts,
 	findCompilationItemsByParent,
 	findCompilationParentsForChild,
 	gameBelongsToCompilation,
