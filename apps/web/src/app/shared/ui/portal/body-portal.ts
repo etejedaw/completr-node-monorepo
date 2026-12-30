@@ -6,10 +6,13 @@ import {
 	inject
 } from "@angular/core";
 
+import { InterruptionsService } from "../../../core/services/interruptions";
+
 export function injectBodyPortal(options: { restoreFocus?: boolean } = {}) {
 	const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 	const document = inject(DOCUMENT);
 	const previouslyFocused = document.activeElement;
+	const releaseInterruptions = inject(InterruptionsService).hold();
 
 	afterNextRender({
 		write: () => {
@@ -21,6 +24,7 @@ export function injectBodyPortal(options: { restoreFocus?: boolean } = {}) {
 	});
 
 	inject(DestroyRef).onDestroy(() => {
+		releaseInterruptions();
 		const focusWasInside = host.contains(document.activeElement);
 		host.remove();
 		if (
