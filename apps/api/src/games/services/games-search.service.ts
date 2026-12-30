@@ -13,6 +13,8 @@ import {
 	buildTextSearchWhere
 } from "../../common/utils/text-search.util";
 import { sequelize } from "../../database/sequelize.database";
+import { type ExternalSource } from "../../game-external/game-external.model";
+import * as gameExternalService from "../../game-external/game-external.service";
 import * as reviewsService from "../../reviews/reviews.service";
 import { Game } from "../game.model";
 import {
@@ -63,6 +65,12 @@ const GAME_LIST_ATTRS = [
 	"releaseAt"
 ];
 
+const GAME_EXTERNAL_MATCH_ATTRS = [
+	...GAME_SUMMARY_ATTRS,
+	"variant",
+	"releaseAt"
+];
+
 const GAME_ADMIN_LIST_ATTRS = [...GAME_LIST_ATTRS, "variant", "isActive"];
 
 export async function findGameByCode(code: string) {
@@ -108,6 +116,24 @@ export async function findGameByCode(code: string) {
 			}
 		],
 		order: [[sequelize.literal('"CompilationItems"."position"'), "ASC"]]
+	});
+}
+
+export async function findActiveGamesByExternalId(
+	source: ExternalSource,
+	externalId: string
+) {
+	const links = await gameExternalService.findManyBySource(source, [
+		externalId
+	]);
+	if (links.length === 0) return [];
+	return Game.findAll({
+		where: { id: links.map(({ gameId }) => gameId), isActive: true },
+		attributes: GAME_EXTERNAL_MATCH_ATTRS,
+		order: [
+			["title", "ASC"],
+			["id", "ASC"]
+		]
 	});
 }
 

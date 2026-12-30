@@ -39,6 +39,11 @@ import {
 	type ResolvedOnlineGame
 } from "./games.interface";
 import { type OnlineSearchSource } from "./games.types";
+import {
+	type LibraryExternalLookupOptions,
+	type LibraryGameQuery,
+	type LibraryOnlineLookupResult
+} from "./games-library-lookup.interface";
 import { igdbToGameMapper } from "./mappers/igdb-to-game.mapper";
 import { rawgToGameMapper } from "./mappers/rawg-to-game.mapper";
 import {
@@ -46,6 +51,7 @@ import {
 	getIgdbSource
 } from "./services/external-data-sources.service";
 import { enqueueImportedGames } from "./services/games-import-enrichment.service";
+import { LibraryOnlineLookup } from "./services/games-library-online.service";
 import {
 	findGameByCode,
 	findGameById,
@@ -81,12 +87,14 @@ export {
 	assertExternalIdResolverAvailable,
 	completeExternalIds
 } from "./services/games-external-ids.service";
+export { findLibraryGamesInCatalog } from "./services/games-library-catalog.service";
 export {
 	assignFranchiseToGames,
 	clearFranchiseFromGames,
 	countActiveGamesByFranchiseIds,
 	existsActiveGameById,
 	existsGameById,
+	findActiveGamesByExternalId,
 	findActiveGamesForExternalData,
 	findActiveGameSummaries,
 	findActiveGamesWithRatioByIds,
@@ -131,6 +139,16 @@ const onlineSearch = new RawgSearchHandler(rawg, resolveRawgResult, {
 onlineSearch.setNext(
 	new IgdbSearchHandler(getIgdbSource, getIgdbRequestPacer, resolveIgdbResult)
 );
+const libraryOnlineLookup = new LibraryOnlineLookup({
+	rawg,
+	getIgdbSource,
+	getIgdbRequestPacer,
+	registerGame: async (mapped, importedFrom, externalIds) =>
+		registerGame({
+			...(await toRegisterGameDto(mapped, importedFrom)),
+			externalIds
+		})
+});
 const logger = new PinoLogger("GamesService");
 
 export async function registerGame(registerGameDto: RegisterGameDto) {
@@ -343,6 +361,13 @@ export async function searchGames(query: string, forceOnline = false) {
 	};
 }
 
+export async function findLibraryGamesOnline(
+	queries: readonly LibraryGameQuery[],
+	options: LibraryExternalLookupOptions
+): Promise<LibraryOnlineLookupResult> {
+	return libraryOnlineLookup.findGames(queries, options);
+}
+
 async function resolveOnlineGame(
 	source: OnlineSearchSource,
 	externalId: string,
@@ -364,19 +389,28 @@ async function resolveOnlineGame(
 		return { game: existingByCode, justImported: false };
 	}
 
-	const game = await registerGame({
-		...mapped.game,
-		scores: await keepCatalogedScores(mapped.enrichment.scores, {
-			source,
-			externalId
-		}),
-		times: mapped.enrichment.times,
-		genres: mapped.enrichment.genreSlugs ?? []
-	});
+	const game = await registerGame(
+		await toRegisterGameDto(mapped, { source, externalId })
+	);
 
 	await gameExternalService.create(game.id, source, externalId);
 
 	return { game, justImported: true };
+}
+
+async function toRegisterGameDto(
+	mapped: RawgMappedData,
+	importedFrom: { source: OnlineSearchSource; externalId: string }
+): Promise<RegisterGameDto> {
+	return {
+		...mapped.game,
+		scores: await keepCatalogedScores(
+			mapped.enrichment.scores,
+			importedFrom
+		),
+		times: mapped.enrichment.times,
+		genres: mapped.enrichment.genreSlugs ?? []
+	};
 }
 
 async function resolveRawgResult(rawgNumericId: number) {

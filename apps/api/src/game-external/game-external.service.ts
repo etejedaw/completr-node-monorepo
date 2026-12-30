@@ -15,6 +15,17 @@ export async function findByExternalId(
 	});
 }
 
+export async function findManyBySource(
+	source: ExternalSource,
+	externalIds: readonly string[]
+) {
+	if (externalIds.length === 0) return [];
+	return GameExternal.findAll({
+		where: { source, externalId: [...externalIds] },
+		attributes: ["gameId", "externalId"]
+	});
+}
+
 export async function create(
 	gameId: string,
 	source: ExternalSource,
