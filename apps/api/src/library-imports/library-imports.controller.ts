@@ -23,6 +23,7 @@ import {
 import { type LibraryImportIdParam } from "./schemas/library-import-id-params.schema";
 import { type LibraryImportRowParams } from "./schemas/library-import-row-params.schema";
 import { type LibraryImportRowsQuery } from "./schemas/library-import-rows-query.schema";
+import { type LibraryImportsQuery } from "./schemas/library-imports-query.schema";
 import { type UploadLibraryImportQuery } from "./schemas/upload-library-import-query.schema";
 import { readLibraryFile } from "./services/library-import-file.service";
 import { wakeLibraryImportQueue } from "./services/library-import-queue.service";
@@ -60,6 +61,32 @@ export async function postLibraryImport(request: Request, response: Response) {
 		await refundQuota(libraryImportUploadLimiter, reservation);
 		throw error;
 	}
+}
+
+export async function getLibraryImports(request: Request, response: Response) {
+	const user = request.locals.user as RequestUser;
+	const query = request.locals.query as LibraryImportsQuery;
+
+	const { overviews, total } = await libraryImportsService.findLibraryImports(
+		user.id,
+		query
+	);
+
+	const data = { imports: overviews.map(libraryImportSerializer), total };
+	return response.status(200).json({ data });
+}
+
+export async function getLibraryImport(request: Request, response: Response) {
+	const user = request.locals.user as RequestUser;
+	const { importId } = request.locals.params as LibraryImportIdParam;
+
+	const overview = await libraryImportsService.findLibraryImport(
+		user.id,
+		importId
+	);
+
+	const data = { import: libraryImportSerializer(overview) };
+	return response.status(200).json({ data });
 }
 
 export async function getLatestLibraryImport(

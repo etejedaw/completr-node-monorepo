@@ -1,4 +1,4 @@
-import { Op, QueryTypes, type Transaction } from "sequelize";
+import { Op, type Order, QueryTypes, type Transaction } from "sequelize";
 
 import * as backlogService from "../../backlog/backlog.service";
 import { libraryImportRetryLimiter } from "../../common/config/rate-limiter.config";
@@ -15,6 +15,7 @@ import { LibraryImport } from "../library-import.model";
 import { LibraryImportRow } from "../library-import-row.model";
 import {
 	ACTIVE_IMPORT_STATUSES,
+	DEFAULT_IMPORTS_PAGE_SIZE,
 	DEFAULT_ROWS_PAGE_SIZE,
 	IMPORT_GAME_ATTRS,
 	type LibraryImportRowResult,
@@ -33,12 +34,17 @@ import {
 	type ResolvedLibraryImportRow,
 	type UndoneLibraryImport
 } from "../library-imports.interface";
-import { type LibraryImportRowCounts } from "../library-imports.types";
 import { type LibraryImportRowsQuery } from "../schemas/library-import-rows-query.schema";
+import { type LibraryImportsQuery } from "../schemas/library-imports-query.schema";
 import { toRowResultCounts } from "../utils/to-row-result-counts.util";
 import { importDestinationOf } from "./library-import-destinations.service";
 import { refundQuota, reserveQuota } from "./library-import-quota.service";
 import { findSteamPlatform } from "./steam-platform.service";
+
+const NEWEST_QUEUED_ORDER: Order = [
+	["queuedAt", "DESC"],
+	["id", "DESC"]
+];
 
 function rowGameInclude() {
 	return gamesService.gameInclude({
@@ -47,28 +53,37 @@ function rowGameInclude() {
 	});
 }
 
-async function countRowResults(
-	importId: string,
+async function toOverviews(
+	libraryImports: LibraryImport[],
 	transaction?: Transaction
-): Promise<LibraryImportRowCounts> {
+): Promise<LibraryImportOverview[]> {
+	if (libraryImports.length === 0) return [];
 	const groups = await sequelize.query<{
+		importId: string;
 		result: LibraryImportRowResult;
 		total: number;
 	}>(
-		`SELECT result, COUNT(*)::int AS total FROM "LibraryImportRows" WHERE "importId" = :importId GROUP BY result`,
-		{ replacements: { importId }, type: QueryTypes.SELECT, transaction }
+		`SELECT "importId", result, COUNT(*)::int AS total FROM "LibraryImportRows" WHERE "importId" IN (:importIds) GROUP BY "importId", result`,
+		{
+			replacements: { importIds: libraryImports.map(({ id }) => id) },
+			type: QueryTypes.SELECT,
+			transaction
+		}
 	);
-	return toRowResultCounts(groups);
+	return libraryImports.map(libraryImport => ({
+		libraryImport,
+		counts: toRowResultCounts(
+			groups.filter(({ importId }) => importId === libraryImport.id)
+		)
+	}));
 }
 
 async function toOverview(
 	libraryImport: LibraryImport,
 	transaction?: Transaction
 ): Promise<LibraryImportOverview> {
-	return {
-		libraryImport,
-		counts: await countRowResults(libraryImport.id, transaction)
-	};
+	const [overview] = await toOverviews([libraryImport], transaction);
+	return overview!;
 }
 
 async function requireOwnImport(
@@ -165,15 +180,32 @@ export async function createLibraryImport({
 	}
 }
 
+export async function findLibraryImports(
+	userId: string,
+	{ limit, offset }: LibraryImportsQuery
+) {
+	const { rows, count } = await LibraryImport.findAndCountAll({
+		where: { userId },
+		order: NEWEST_QUEUED_ORDER,
+		limit: limit ?? DEFAULT_IMPORTS_PAGE_SIZE,
+		offset: offset ?? 0
+	});
+	return { overviews: await toOverviews(rows), total: count };
+}
+
+export async function findLibraryImport(
+	userId: string,
+	importId: string
+): Promise<LibraryImportOverview> {
+	return toOverview(await requireOwnImport(userId, importId));
+}
+
 export async function findLatestLibraryImport(
 	userId: string
 ): Promise<LibraryImportOverview | null> {
 	const libraryImport = await LibraryImport.findOne({
 		where: { userId },
-		order: [
-			["queuedAt", "DESC"],
-			["id", "DESC"]
-		]
+		order: NEWEST_QUEUED_ORDER
 	});
 	return libraryImport ? toOverview(libraryImport) : null;
 }

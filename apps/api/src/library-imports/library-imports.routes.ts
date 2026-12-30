@@ -11,6 +11,7 @@ import * as libraryImportsController from "./library-imports.controller";
 import { LibraryImportIdParamSchema } from "./schemas/library-import-id-params.schema";
 import { LibraryImportRowParamsSchema } from "./schemas/library-import-row-params.schema";
 import { LibraryImportRowsQuerySchema } from "./schemas/library-import-rows-query.schema";
+import { LibraryImportsQuerySchema } from "./schemas/library-imports-query.schema";
 import { ResolveLibraryImportRowSchema } from "./schemas/resolve-library-import-row.schema";
 import { UploadLibraryImportQuerySchema } from "./schemas/upload-library-import-query.schema";
 
@@ -28,12 +29,32 @@ router.post(
 );
 
 router.get(
+	"/",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(LibraryImportsQuerySchema, "query")
+	],
+	libraryImportsController.getLibraryImports
+);
+
+router.get(
 	"/latest",
 	[
 		authMiddleware("user", "premium", "moderator"),
 		rateLimiterMiddleware(userLimiter)
 	],
 	libraryImportsController.getLatestLibraryImport
+);
+
+router.get(
+	"/:importId",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(LibraryImportIdParamSchema, "params")
+	],
+	libraryImportsController.getLibraryImport
 );
 
 router.get(

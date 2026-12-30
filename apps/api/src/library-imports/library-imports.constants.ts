@@ -68,6 +68,8 @@ export const QUEUE_RECOVERY_DELAY_MS = 30_000;
 export const STEAM_PLATFORM_CODE = "steam";
 
 export const DEFAULT_ROWS_PAGE_SIZE = 50;
+export const DEFAULT_IMPORTS_PAGE_SIZE = 10;
+export const MAX_IMPORTS_PAGE_SIZE = 50;
 export const MAX_ROW_CANDIDATES = 10;
 export const MAX_SUGGESTIONS = 12;
 
