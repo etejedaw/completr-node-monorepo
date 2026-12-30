@@ -16,15 +16,15 @@ export type UiAvatarRing = "premium" | "admin" | null;
 	selector: "ui-avatar",
 	imports: [NgpAvatar, NgpAvatarImage, NgpAvatarFallback],
 	template: `
-		@for (source of [src()]; track source) {
+		@for (photo of [{ source: src() }]; track photo.source) {
 			<span
 				ngpAvatar
 				class="relative block w-full h-full rounded-full overflow-hidden bg-brand-subtle text-brand"
 			>
-				@if (source) {
+				@if (photo.source) {
 					<img
 						ngpAvatarImage
-						[src]="source"
+						[src]="photo.source"
 						[alt]="alt() || name() || ''"
 						class="w-full h-full object-cover"
 					/>
