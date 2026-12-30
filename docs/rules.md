@@ -122,7 +122,9 @@ Cada entrada dice la regla y la razón, y está pensada para quien va a escribir
 - **Un bundle de IGDB que no está en el catálogo no se crea**: se informa como posible compilación, porque una compilación necesita sus partes y eso lo arma un moderador.
 - **La búsqueda en el catálogo carga los títulos y compara en memoria**, porque `normalizeGameTitle` no tiene equivalente en SQL y una consulta por fila no escala a 5.000.
 - **`LibraryImportRows` no cuenta para `GAME_IN_USE`.** Apunta a `Games` con `SET NULL`: borrar un juego conserva el registro con el nombre original.
-- **En la web, salir de Settings no cancela la subida**: cancelarla perdería la importación sin aviso. El progreso se consulta solo con la importación activa y la pestaña visible.
+- **En la web, salir de Settings no cancela la subida ni un reintento**: cancelarlos perdería la importación sin aviso. El progreso se consulta solo con la importación activa y la pestaña visible.
+- **El aviso de importación terminada solo sale en el dispositivo que la subió o la reintentó.** El id se guarda por usuario en `localStorage` hasta que se cierra el aviso; así las importaciones antiguas no avisan de nada. El resultado siempre queda en el historial.
+- **El historial se ordena por `queuedAt`, no por `createdAt`**, así que una importación reintentada vuelve al primer puesto. La web muestra la fecha en que terminó para que el orden se entienda.
 
 ---
 
