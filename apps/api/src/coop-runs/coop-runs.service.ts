@@ -3,6 +3,7 @@ import { Op, type Transaction } from "sequelize";
 import { type CoopMemberSummary } from "../backlog/backlog.interface";
 import { type Backlog } from "../backlog/backlog.model";
 import * as backlogService from "../backlog/backlog.service";
+import * as backlogServiceError from "../backlog/errors/backlog.service-error";
 import * as backlogCoopService from "../backlog/services/backlog-coop.service";
 import { sequelize } from "../database/sequelize.database";
 import * as userFollowersService from "../user-followers/user-followers.service";
@@ -23,6 +24,13 @@ async function loadOwnedBacklog(backlogId: string, userId: string) {
 	const backlog = await backlogService.findBacklogBasicById(backlogId);
 	if (!backlog || backlog.userId !== userId)
 		throw coopServiceError.backlogNotFoundError();
+	return backlog;
+}
+
+async function loadCoopEligibleBacklog(backlogId: string, userId: string) {
+	const backlog = await loadOwnedBacklog(backlogId, userId);
+	if (backlog.isCompilationSummary)
+		throw backlogServiceError.compilationSummaryLockedError();
 	return backlog;
 }
 
@@ -72,7 +80,7 @@ export async function addMember(
 
 	await assertFollowing(currentUserId, targetUserId);
 
-	const myBacklog = await loadOwnedBacklog(myBacklogId, currentUserId);
+	const myBacklog = await loadCoopEligibleBacklog(myBacklogId, currentUserId);
 	if (myBacklog.coopRunId)
 		await assertNotInRun(myBacklog.coopRunId, targetUserId);
 
@@ -162,7 +170,7 @@ export async function findCandidatesForTarget(
 
 	await assertFollowing(currentUserId, targetUserId);
 
-	const myBacklog = await loadOwnedBacklog(myBacklogId, currentUserId);
+	const myBacklog = await loadCoopEligibleBacklog(myBacklogId, currentUserId);
 	const canSee = await canView(currentUserId, target, "backlog");
 	if (!canSee) return { accessible: false, candidates: [] };
 
