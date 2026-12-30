@@ -503,3 +503,113 @@ void describe("POST /users/me/backlog/:backlogId/coop/sync", () => {
 		assert.equal(response.body.type, "COMMON_SCHEMA_INVALID");
 	});
 });
+
+void describe("co-op partners filter", () => {
+	async function seedTwoPartners() {
+		const {
+			host,
+			partner: ana,
+			platform,
+			hostBacklog
+		} = await seedCoopPair();
+		const luis = await createUserWithSession();
+		await follow(host, luis);
+		const withBoth = await createBacklog(
+			host.user.id,
+			(await createGame()).id,
+			platform.id
+		);
+		const solo = await createBacklog(
+			host.user.id,
+			(await createGame()).id,
+			platform.id
+		);
+		await addMember(host, hostBacklog.id, { userId: ana.user.id }).expect(
+			201
+		);
+		await addMember(host, withBoth.id, { userId: ana.user.id }).expect(201);
+		await addMember(host, withBoth.id, { userId: luis.user.id }).expect(
+			201
+		);
+		return { host, ana, luis, withAna: hostBacklog, withBoth, solo };
+	}
+
+	async function filteredIds(account: Account, coopWith: string) {
+		const response = await api()
+			.get("/users/me/backlog")
+			.query({ coop_with: coopWith })
+			.set("Authorization", account.authorization)
+			.expect(200);
+		const { backlog, total } = response.body.data as {
+			backlog: { id: string }[];
+			total: number;
+		};
+		assert.equal(total, backlog.length);
+		return backlog.map(entry => entry.id).sort();
+	}
+
+	async function getPartners(account: Account) {
+		const response = await api()
+			.get("/users/me/coop-partners")
+			.set("Authorization", account.authorization)
+			.expect(200);
+		return (
+			response.body.data.partners as {
+				userId: string;
+				sharedRuns: number;
+			}[]
+		).map(partner => [partner.userId, partner.sharedRuns]);
+	}
+
+	void it("returns the runs shared with any of the chosen partners", async () => {
+		const { host, ana, luis, withAna, withBoth } = await seedTwoPartners();
+
+		assert.deepEqual(await filteredIds(host, luis.user.id), [withBoth.id]);
+		assert.deepEqual(
+			await filteredIds(host, `${ana.user.id},${luis.user.id}`),
+			[withAna.id, withBoth.id].sort()
+		);
+		assert.deepEqual(await filteredIds(host, randomUUID()), []);
+	});
+
+	void it("lists partners by shared runs, even after unfollowing them", async () => {
+		const { host, ana, luis } = await seedTwoPartners();
+		await api()
+			.delete(`/users/${ana.user.username}/follow`)
+			.set("Authorization", host.authorization);
+
+		assert.deepEqual(await getPartners(host), [
+			[ana.user.id, 2],
+			[luis.user.id, 1]
+		]);
+	});
+
+	void it("lists nobody for a user without co-op runs", async () => {
+		assert.deepEqual(await getPartners(await createUserWithSession()), []);
+	});
+
+	void it("answers 422 AUTH_SCHEMA_INVALID when listing partners without a token", async () => {
+		const response = await api().get("/users/me/coop-partners");
+
+		assert.equal(response.status, 422);
+		assert.equal(response.body.type, "AUTH_SCHEMA_INVALID");
+	});
+
+	void it("applies coop_with in the stats of a saved view", async () => {
+		const { host, luis } = await seedTwoPartners();
+		const created = await api()
+			.post("/users/me/saved-filters")
+			.set("Authorization", host.authorization)
+			.send({ name: "With Luis", filters: { coop_with: luis.user.id } })
+			.expect(201);
+
+		const stats = await api()
+			.get(
+				`/users/me/saved-filters/${created.body.data.savedFilter.id}/stats`
+			)
+			.set("Authorization", host.authorization)
+			.expect(200);
+
+		assert.equal(stats.body.data.stats.totalEntries, 1);
+	});
+});

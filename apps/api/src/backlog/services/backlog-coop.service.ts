@@ -1,6 +1,8 @@
-import { Op, type Transaction } from "sequelize";
+import { col, fn, literal, Op, type Transaction } from "sequelize";
 
+import { sequelize } from "../../database/sequelize.database";
 import * as usersService from "../../users/services/users.service";
+import { type CoopPartnerCount } from "../backlog.interface";
 import { Backlog } from "../backlog.model";
 
 function coopPeerUserInclude() {
@@ -141,6 +143,32 @@ export async function findBacklogsOfCoopRunsWithUser(coopRunIds: string[]) {
 		where: { coopRunId: { [Op.in]: coopRunIds } },
 		include: coopPeerUserInclude()
 	});
+}
+
+export async function countSharedRunsByPartner(
+	userId: string
+): Promise<CoopPartnerCount[]> {
+	const rows = (await Backlog.findAll({
+		where: {
+			userId: { [Op.ne]: userId },
+			coopRunId: {
+				[Op.in]: literal(
+					`(SELECT own."coopRunId" FROM "Backlogs" own WHERE own."coopRunId" IS NOT NULL AND own."userId" = ${sequelize.escape(userId)})`
+				)
+			}
+		},
+		attributes: [
+			"userId",
+			[fn("COUNT", fn("DISTINCT", col("coopRunId"))), "sharedRuns"]
+		],
+		group: ["userId"],
+		raw: true
+	})) as unknown as { userId: string; sharedRuns: string }[];
+
+	return rows.map(row => ({
+		userId: row.userId,
+		sharedRuns: Number(row.sharedRuns)
+	}));
 }
 
 export async function clearCoopRunFromBacklogs(coopRunIds: string[]) {

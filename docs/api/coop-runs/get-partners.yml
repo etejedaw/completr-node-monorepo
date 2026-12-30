@@ -1,0 +1,42 @@
+info:
+    name: Get Co-op Partners
+    type: http
+    seq: 6
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/coop-partners"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Co-op Partners
+
+    Returns every user who shares at least one co-op run with the caller, whether or not they follow each other today. `sharedRuns` is the number of runs in common. Sorted by `sharedRuns` descending, then `username`.
+
+    Use the `userId` values in the `coop_with` filter of `GET /users/me/backlog`.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 100 requests per minute.
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "partners": [
+          {
+            "userId": "uuid",
+            "username": "jony",
+            "name": "Jony",
+            "avatarUrl": "https://...",
+            "sharedRuns": 4
+          }
+        ]
+      }
+    }
+    ```
+
+    Empty array when the caller has no co-op runs.

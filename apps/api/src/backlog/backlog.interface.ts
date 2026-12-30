@@ -9,6 +9,11 @@ export interface CoopMemberSummary {
 	backlogId: string;
 }
 
+export interface CoopPartnerCount {
+	userId: string;
+	sharedRuns: number;
+}
+
 export interface CreatedBacklog {
 	backlog: Backlog;
 	reviewCreated: boolean;

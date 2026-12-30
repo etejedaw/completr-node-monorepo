@@ -73,6 +73,13 @@ export async function getMembers(request: Request, response: Response) {
 	return response.status(200).json({ data: { members } });
 }
 
+export async function getPartners(request: Request, response: Response) {
+	const user = request.locals.user as RequestUser;
+
+	const partners = await coopService.findCoopPartners(user.id);
+	return response.status(200).json({ data: { partners } });
+}
+
 export async function getCandidates(request: Request, response: Response) {
 	const user = request.locals.user as RequestUser;
 	const params = request.locals.params as BacklogIdParams;
