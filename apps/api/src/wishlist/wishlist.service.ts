@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Op, type Transaction } from "sequelize";
 
 import { rethrowSequelizeError } from "../common/errors/sequelize-error.mapper";
@@ -16,7 +18,12 @@ import * as wishlistServiceError from "./errors/wishlist.service-error";
 import { type WishlistExportQuery } from "./schemas/wishlist-export-query.schema";
 import { type WishlistQuery } from "./schemas/wishlist-query.schema";
 import { FREE_WISHLIST_LIMIT, WISHLIST_ORDER } from "./wishlist.constants";
+import {
+	type ImportWishlistEntriesInput,
+	type WishlistUsage
+} from "./wishlist.interface";
 import { Wishlist } from "./wishlist.model";
+import { type WishlistImportStatus } from "./wishlist.types";
 
 function wishlistInclude() {
 	return [gamesService.gameInclude(), platformsService.platformInclude()];
@@ -56,21 +63,27 @@ export async function replaceWishlist(user: RequestUser, gameIds: string[]) {
 		await lockUserWishlist(user.id, transaction);
 		const current = await Wishlist.findAll({
 			where: { userId: user.id },
-			attributes: ["gameId", "platformId"],
+			attributes: ["id", "gameId", "platformId", "createdAt"],
 			transaction
 		});
-		const platformByGameId = new Map(
-			current.map(entry => [entry.gameId, entry.platformId])
+		const currentByGameId = new Map(
+			current.map(entry => [entry.gameId, entry])
 		);
+		const now = new Date();
 
 		await Wishlist.destroy({ where: { userId: user.id }, transaction });
 		await Wishlist.bulkCreate(
-			gameIds.map((gameId, index) => ({
-				userId: user.id,
-				gameId,
-				platformId: platformByGameId.get(gameId) ?? null,
-				position: index + 1
-			})),
+			gameIds.map((gameId, index) => {
+				const kept = currentByGameId.get(gameId);
+				return {
+					id: kept?.id ?? randomUUID(),
+					userId: user.id,
+					gameId,
+					platformId: kept?.platformId ?? null,
+					position: index + 1,
+					createdAt: kept?.createdAt ?? now
+				};
+			}),
 			{ transaction }
 		);
 	});
@@ -81,6 +94,104 @@ export async function replaceWishlist(user: RequestUser, gameIds: string[]) {
 		include: wishlistInclude(),
 		order: WISHLIST_ORDER
 	});
+}
+
+export async function withLockedWishlist<Result>(
+	userId: string,
+	work: (transaction: Transaction) => Promise<Result>
+): Promise<Result> {
+	return sequelize.transaction(async transaction => {
+		await lockUserWishlist(userId, transaction);
+		return work(transaction);
+	});
+}
+
+export async function resolveWishlistLimit(
+	user: Pick<RequestUser, "id" | "role">
+): Promise<number | null> {
+	const { allowed } = await resolvePremiumAccess(user, "wishlist.unlimited");
+	return allowed ? null : FREE_WISHLIST_LIMIT;
+}
+
+export async function countWishlistEntries(
+	userId: string,
+	transaction?: Transaction
+) {
+	return Wishlist.count({ where: { userId }, transaction });
+}
+
+export async function findWishlistUsage(
+	user: Pick<RequestUser, "id" | "role">
+): Promise<WishlistUsage> {
+	const [used, limit] = await Promise.all([
+		countWishlistEntries(user.id),
+		resolveWishlistLimit(user)
+	]);
+	return { used, limit };
+}
+
+async function findLastPosition(userId: string, transaction: Transaction) {
+	const lastPosition = await Wishlist.max<number | null, Wishlist>(
+		"position",
+		{ where: { userId }, transaction }
+	);
+	return lastPosition ?? 0;
+}
+
+export async function importWishlistEntries(
+	{ userId, platformId, limit, entries }: ImportWishlistEntriesInput,
+	transaction: Transaction
+): Promise<Map<string, WishlistImportStatus>> {
+	if (entries.length === 0) return new Map();
+
+	const wantedEntries = await Wishlist.findAll({
+		where: { userId, gameId: entries.map(({ gameId }) => gameId) },
+		attributes: ["gameId"],
+		transaction
+	});
+	const wantedGameIds = new Set(wantedEntries.map(({ gameId }) => gameId));
+	const lastPosition = await findLastPosition(userId, transaction);
+	const freeSlots =
+		limit === null
+			? Number.POSITIVE_INFINITY
+			: limit - (await countWishlistEntries(userId, transaction));
+
+	const statuses = new Map<string, WishlistImportStatus>();
+	const newEntries: Record<string, unknown>[] = [];
+	for (const { id, gameId } of entries) {
+		if (wantedGameIds.has(gameId)) {
+			statuses.set(id, "already_owned");
+			continue;
+		}
+		if (newEntries.length >= freeSlots) {
+			statuses.set(id, "limit_reached");
+			continue;
+		}
+		newEntries.push({
+			id,
+			userId,
+			gameId,
+			platformId,
+			position: lastPosition + newEntries.length + 1
+		});
+		wantedGameIds.add(gameId);
+		statuses.set(id, "added");
+	}
+	await Wishlist.bulkCreate(newEntries, { transaction });
+	return statuses;
+}
+
+export async function removeWishlistEntries(
+	userId: string,
+	ids: string[],
+	transaction: Transaction
+) {
+	const removedCount = await Wishlist.destroy({
+		where: { id: ids, userId },
+		transaction
+	});
+	if (removedCount > 0) await compactPositions(userId, transaction);
+	return removedCount;
 }
 
 async function addEntry(
@@ -98,23 +209,17 @@ async function addEntry(
 	});
 	if (existing) throw wishlistServiceError.alreadyExistsError();
 
-	const count = await Wishlist.count({
-		where: { userId: user.id },
-		transaction
-	});
+	const count = await countWishlistEntries(user.id, transaction);
 	if (!unlimited && count >= FREE_WISHLIST_LIMIT)
 		throw wishlistServiceError.limitReachedError();
 
-	const lastPosition = await Wishlist.max<number | null, Wishlist>(
-		"position",
-		{ where: { userId: user.id }, transaction }
-	);
+	const lastPosition = await findLastPosition(user.id, transaction);
 	await Wishlist.create(
 		{
 			userId: user.id,
 			gameId,
 			platformId,
-			position: (lastPosition ?? 0) + 1
+			position: lastPosition + 1
 		},
 		{ transaction }
 	);
