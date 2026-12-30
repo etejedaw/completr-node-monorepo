@@ -91,6 +91,19 @@ Cada entrada dice la regla y la razón, y está pensada para quien va a escribir
 
 ---
 
+## Resumen de una compilación
+
+- **Cerrar una compilación crea una run de resumen (`isCompilationSummary`) que se ve como cualquier run pero no cuenta en ninguna métrica.** Sus partes ya sumaron sus juegos y sus horas, así que contarla los duplicaría. Una consulta nueva que cuente, sume o promedie runs filtra `isCompilationSummary = false`; una que las liste (My Games, Diary, terminados del perfil, exports) las incluye. El estado por juego de listas y sagas, y el progreso de las listas, sí la cuentan: dicen si ese juego está terminado, no cuántas runs u horas suma, así que la compilación sale `completed` y el progreso coincide. "¿Tiene este juego en su biblioteca?" sí la cuenta, porque responde por presencia y no por cantidad. Una compilación registrada a mano como una sola run no es un resumen y cuenta como siempre.
+- **Las horas del resumen no se guardan: se suman al leer.** Así corregir las horas de una parte, reabrirla, borrarla o cambiar las partes de la compilación se refleja sin sincronizar nada. La columna `realDuration` de un resumen queda en `null`, y quien lea una run para mostrarla o exportarla usa `buildBacklogReadAttributes(publicOnly)`, que devuelve la suma con el mismo nombre en la misma consulta. El orden y los filtros por horas usan la misma expresión (`effectiveHoursSql()`). Las fechas sí se guardan, porque son editables en las partes y el resumen registra cuándo se cerró la compilación.
+- **Un visitante ve la suma de las runs públicas y el dueño la de todas.** Con una sola suma, volver privada una parte seguiría mostrando sus horas dentro del total, y restando las partes visibles se sabría cuántas son. Vale para el backlog público, los destacados y terminados del perfil y las listas ajenas, y también para el orden y los filtros por horas, que si no delatarían el total real por la posición o por aparecer en un rango. Por eso el mismo resumen puede mostrar menos horas a un visitante, o ninguna.
+- **El export de My Games marca los resúmenes con `isCompilationSummary`.** La fila trae horas que sus partes ya traen, y sin la marca quien sume la columna en una hoja de cálculo las contaría dos veces.
+- **El resumen no tiene ratio personal.** No guarda `score`, porque no hay una nota de referencia para la suma de varios juegos; por eso ordena al final por `personalRatio` y no entra en sus filtros.
+- **Solo cuentan las partes activas en el catálogo**, igual que en la ficha de la compilación: una parte inactiva ya no se encuentra en el catálogo y bloquearía el cierre sin que el usuario vea por qué.
+- **Crear el resumen toma el lock de la queue del usuario (`queue:<userId>`), el mismo que editar y borrar runs.** Así una parte no se puede reabrir entre la comprobación y la escritura, y dos clics no crean dos resúmenes. El índice único parcial `backlogs_compilation_summary_unique` lo garantiza además en la base.
+- **Un resumen no se vincula a una partida co-op desde ningún lado.** Sincronizar o invitar escribiría estado, fechas u horas que el resumen no deja editar. Al buscar runs de otra persona para vincular, el suyo se omite como si no existiera.
+
+---
+
 ## Datos externos
 
 - **El refresco individual tiene un plazo de 45 s** (`EXTERNAL_DATA_REFRESH_DEADLINE_MS`), por debajo del `proxy_read_timeout` de 60 s del nginx de producción y de los 100 s de Cloudflare. Sin plazo, un refresco que espera detrás del job o de la cola y suma reintentos pasa de 60 s: el proxy corta y el cliente ve un error genérico mientras el servidor sigue trabajando. Al vencer, lo no terminado queda `EXTERNAL_DATA_DEADLINE_EXCEEDED`, la respuesta lleva lo que sí terminó y ninguna respuesta tardía se escribe.
