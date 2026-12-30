@@ -19,8 +19,8 @@ import { ImportDetail } from "./components/import-detail";
 				>
 				Back to Import library
 			</a>
-			@for (id of [importId()]; track id) {
-				<app-import-detail [importId]="id" />
+			@for (page of [{ importId: importId() }]; track page.importId) {
+				<app-import-detail [importId]="page.importId" />
 			}
 		</div>
 	`,
