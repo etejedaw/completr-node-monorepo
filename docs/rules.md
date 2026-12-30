@@ -104,6 +104,26 @@ Cada entrada dice la regla y la razón, y está pensada para quien va a escribir
 
 ---
 
+## Importación de la biblioteca
+
+- **Todo lo que cambia una importación (un lote, resolver una fila, reintentar, deshacer) va bajo el lock `game-shelf:<userId>`** y vuelve a leer el estado dentro de la transacción. Es el mismo lock que protege el límite de My Shelf, así que no hay un segundo lock con el que interbloquearse.
+- **Las copias y el resultado de sus filas se guardan en la misma transacción.** Un corte deja las filas en `pending` y el siguiente arranque continúa sin duplicar. `GameShelves` no tiene una restricción única que lo impida, porque hay copias repetidas anteriores.
+- **Deshacer reconoce una copia editada porque `updatedAt` difiere de `createdAt`.** Un proceso que modifique `GameShelves` sin que lo pida el usuario tiene que conservar `updatedAt`, o esas copias dejarán de poder deshacerse.
+- **Las copias importadas llevan `createdAt` igual a `queuedAt` más su posición en milisegundos**, para conservar el orden del archivo.
+- **La cola supone una sola instancia de la API y procesa una importación a la vez.** Al arrancar, toda importación `running` vuelve a la cola: con varias réplicas, una le quitaría el trabajo a otra.
+- **Cada importación busca como máximo 200 títulos en RAWG, reintentos incluidos** (`RAWG_LOOKUPS_PER_IMPORT`), porque su plan gratis da 20.000 consultas al mes y un archivo inventado podría gastarlas. Se suma después de cada lote, para que un corte no pierda la cuenta. Al agotarlo se sigue solo con IGDB.
+- **Subir y reintentar tienen cada uno un cupo por usuario en 24 h, no por IP.** Ocupan la cola de todos y gastan consultas externas. El cupo se gasta después de validar y se devuelve si no se llega a encolar nada. Vive en memoria, así que un reinicio lo vacía.
+- **El job de notas y duraciones que se lanza al terminar tiene el mismo tope de juegos que la corrida nocturna**, para no cargar a los sitios que se leen por scraping. Lo que quede lo completa la noche.
+- **Un id de Steam solo se guarda si IGDB lo confirma, y nunca reemplaza uno existente ni se asigna a un segundo juego.** El usuario puede editar el CSV, y `GameExternals` es de todo el catálogo.
+- **No se enlaza con un juego del mismo nombre si el año difiere en más de 1 o si ya tiene otro id de esa fuente.** Hay juegos distintos con el mismo nombre: la fila queda `ambiguous` y elige el usuario. El buscador normal no aplica esta regla.
+- **Una fuente caída da `unavailable`, nunca `not_found`**, para que el usuario sepa que vale la pena reintentar.
+- **Un bundle de IGDB que no está en el catálogo no se crea**: se informa como posible compilación, porque una compilación necesita sus partes y eso lo arma un moderador.
+- **La búsqueda en el catálogo carga los títulos y compara en memoria**, porque `normalizeGameTitle` no tiene equivalente en SQL y una consulta por fila no escala a 5.000.
+- **`LibraryImportRows` no cuenta para `GAME_IN_USE`.** Apunta a `Games` con `SET NULL`: borrar un juego conserva el registro con el nombre original.
+- **En la web, salir de Settings no cancela la subida**: cancelarla perdería la importación sin aviso. El progreso se consulta solo con la importación activa y la pestaña visible.
+
+---
+
 ## Rewind
 
 - **Mientras el periodo está abierto, las cifras se calculan en vivo, con la privacidad de quien mira.** Por eso un año que solo tiene runs privadas no existe para un visitante aunque esté generado, e `includesPrivateRuns` cambia solo la entrada de la IA y de las estadísticas premium, nunca las cifras en vivo.
