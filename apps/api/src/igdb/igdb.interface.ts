@@ -42,6 +42,16 @@ export interface IgdbGame {
 	screenshots?: IgdbImage[];
 }
 
+export interface IgdbExternalGame {
+	uid: string;
+	game?: IgdbGame | number;
+}
+
+export interface IgdbSteamGame {
+	steamId: string;
+	game: IgdbGame;
+}
+
 export interface IgdbSearchOptions {
 	limit?: number;
 	mainGamesOnly?: boolean;

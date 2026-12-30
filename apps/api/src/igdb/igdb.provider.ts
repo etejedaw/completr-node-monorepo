@@ -1,12 +1,22 @@
 import { isTimeoutError } from "../common/utils/is-timeout-error.util";
 import * as igdbServiceError from "./errors/igdb.service-error";
 import {
+	EXTERNAL_GAME_FIELDS,
 	GAME_FIELDS,
+	IGDB_EXTERNAL_GAMES_URL,
 	IGDB_GAMES_URL,
 	IGDB_REQUEST_TIMEOUT_MS,
-	MAIN_GAME_TYPE_ID
+	MAIN_GAME_TYPE_ID,
+	MAX_SEARCH_LIMIT,
+	STEAM_APP_ID_PATTERN,
+	STEAM_EXTERNAL_GAME_SOURCE_ID
 } from "./igdb.constants";
-import { type IgdbGame, type IgdbSearchOptions } from "./igdb.interface";
+import {
+	type IgdbExternalGame,
+	type IgdbGame,
+	type IgdbSearchOptions,
+	type IgdbSteamGame
+} from "./igdb.interface";
 import { IgdbTokenClient } from "./igdb-token.client";
 import { escapeApicalypseString } from "./utils/escape-apicalypse-string.util";
 import { normalizeSearchLimit } from "./utils/normalize-search-limit.util";
@@ -27,6 +37,10 @@ export abstract class IgdbClient {
 	abstract getGameById(id: number): Promise<IgdbGame>;
 
 	abstract getGameBySlug(slug: string): Promise<IgdbGame>;
+
+	abstract findGamesBySteamIds(
+		steamIds: readonly string[]
+	): Promise<IgdbSteamGame[]>;
 }
 
 export class IgdbProvider extends IgdbClient {
@@ -58,7 +72,7 @@ export class IgdbProvider extends IgdbClient {
 			clauses.push(`where game_type = ${MAIN_GAME_TYPE_ID};`);
 		clauses.push(`limit ${normalizeSearchLimit(options.limit)};`);
 
-		return await this.request(clauses.join(" "));
+		return await this.request<IgdbGame>(IGDB_GAMES_URL, clauses.join(" "));
 	}
 
 	async getGameById(id: number): Promise<IgdbGame> {
@@ -76,28 +90,52 @@ export class IgdbProvider extends IgdbClient {
 		);
 	}
 
+	async findGamesBySteamIds(
+		steamIds: readonly string[]
+	): Promise<IgdbSteamGame[]> {
+		const validIds = [...new Set(steamIds)].filter(steamId =>
+			STEAM_APP_ID_PATTERN.test(steamId)
+		);
+		if (validIds.length === 0) return [];
+
+		const uids = validIds.map(steamId => `"${steamId}"`).join(",");
+		const externalGames = await this.request<IgdbExternalGame>(
+			IGDB_EXTERNAL_GAMES_URL,
+			`fields ${EXTERNAL_GAME_FIELDS}; where external_game_source = ${STEAM_EXTERNAL_GAME_SOURCE_ID} & uid = (${uids}); limit ${MAX_SEARCH_LIMIT};`
+		);
+		return externalGames.flatMap(({ uid, game }) =>
+			typeof game === "object" && game !== null && game.name
+				? [{ steamId: uid, game }]
+				: []
+		);
+	}
+
 	private async requestSingle(whereClause: string): Promise<IgdbGame> {
-		const [game] = await this.request(
+		const [game] = await this.request<IgdbGame>(
+			IGDB_GAMES_URL,
 			`fields ${GAME_FIELDS}; ${whereClause} limit 1;`
 		);
 		if (!game) throw igdbServiceError.notFoundError();
 		return game;
 	}
 
-	private async request(body: string): Promise<IgdbGame[]> {
-		const response = await this.sendWithFreshToken(body);
+	private async request<T>(url: string, body: string): Promise<T[]> {
+		const response = await this.sendWithFreshToken(url, body);
 		this.handleErrors(response);
-		return await this.parseGames(response);
+		return await this.parseRows<T>(response);
 	}
 
-	private async sendWithFreshToken(body: string): Promise<Response> {
+	private async sendWithFreshToken(
+		url: string,
+		body: string
+	): Promise<Response> {
 		const token = await this.tokenClient.getToken();
-		const response = await this.fetchIgdb(body, token);
+		const response = await this.fetchIgdb(url, body, token);
 		if (response.status !== 401) return response;
 
 		this.tokenClient.invalidate(token);
 		const renewedToken = await this.tokenClient.getToken();
-		const retried = await this.fetchIgdb(body, renewedToken);
+		const retried = await this.fetchIgdb(url, body, renewedToken);
 		if (retried.status === 401)
 			throw igdbServiceError.authError(
 				"IGDB rejected the access token after renewing it"
@@ -105,9 +143,13 @@ export class IgdbProvider extends IgdbClient {
 		return retried;
 	}
 
-	private async fetchIgdb(body: string, token: string): Promise<Response> {
+	private async fetchIgdb(
+		url: string,
+		body: string,
+		token: string
+	): Promise<Response> {
 		try {
-			return await fetch(IGDB_GAMES_URL, {
+			return await fetch(url, {
 				method: "POST",
 				headers: {
 					"Client-ID": this.clientId,
@@ -134,7 +176,7 @@ export class IgdbProvider extends IgdbClient {
 			);
 	}
 
-	private async parseGames(response: Response): Promise<IgdbGame[]> {
+	private async parseRows<T>(response: Response): Promise<T[]> {
 		let body: unknown;
 		try {
 			body = await response.json();
@@ -147,7 +189,7 @@ export class IgdbProvider extends IgdbClient {
 			throw igdbServiceError.parseError(
 				"IGDB response body is not an array"
 			);
-		return body as IgdbGame[];
+		return body as T[];
 	}
 
 	private timeoutError() {
@@ -169,6 +211,10 @@ export class DisabledIgdbProvider extends IgdbClient {
 	}
 
 	getGameBySlug(): Promise<IgdbGame> {
+		return Promise.reject(igdbServiceError.disabledError());
+	}
+
+	findGamesBySteamIds(): Promise<IgdbSteamGame[]> {
 		return Promise.reject(igdbServiceError.disabledError());
 	}
 }
