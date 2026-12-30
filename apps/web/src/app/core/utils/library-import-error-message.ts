@@ -4,6 +4,7 @@ import { problemType } from "./problem-details";
 import { isToastedByErrorInterceptor } from "./toasted-error-statuses";
 
 const CONFLICT_STATUS = 409;
+const NOT_FOUND_STATUS = 404;
 const PAYLOAD_TOO_LARGE_STATUS = 413;
 const RATE_LIMIT_STATUS = 429;
 
@@ -15,7 +16,7 @@ const DAILY_UPLOAD_LIMIT_MESSAGE =
 
 const LIBRARY_IMPORT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	LIBRARY_IMPORT_ALREADY_ACTIVE:
-		"You already have an import running. Here's how it's going.",
+		"You already have an import running. Wait until it finishes and try again.",
 	LIBRARY_IMPORT_NOT_FINISHED:
 		"This import is still running. Wait until it finishes and try again.",
 	LIBRARY_IMPORT_ALREADY_UNDONE: "This import was already undone.",
@@ -37,6 +38,8 @@ const LIBRARY_IMPORT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 		"You've reached the maximum of 5 retries a day. Try again tomorrow.",
 	GAME_NOT_FOUND: "That game is no longer available. Pick another one."
 };
+
+const INVALID_IMPORT_ID_TYPE = "COMMON_SCHEMA_INVALID";
 
 const REJECTED_FILE_TYPES: ReadonlySet<string> = new Set([
 	"LIBRARY_IMPORT_INVALID_FILE",
@@ -80,6 +83,14 @@ export function isRejectedImportFile(error: unknown): boolean {
 
 export function isOutdatedImport(error: unknown): boolean {
 	return OUTDATED_IMPORT_TYPES.has(problemType(error) ?? "");
+}
+
+export function isMissingImport(error: unknown): boolean {
+	return (
+		(error instanceof HttpErrorResponse &&
+			error.status === NOT_FOUND_STATUS) ||
+		problemType(error) === INVALID_IMPORT_ID_TYPE
+	);
 }
 
 export function isImportAlreadyActive(error: unknown): boolean {

@@ -22,6 +22,16 @@ export interface LatestLibraryImport {
 	wishlist: ImportSpace;
 }
 
+export interface LibraryImportsQuery {
+	limit: number;
+	offset: number;
+}
+
+export interface LibraryImportsPage {
+	imports: LibraryImport[];
+	total: number;
+}
+
 export interface LibraryImportRowsQuery {
 	result: LibraryImportRowResult | null;
 	limit: number;

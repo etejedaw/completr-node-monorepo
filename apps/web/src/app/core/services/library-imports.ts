@@ -1,11 +1,12 @@
 import { HttpClient, HttpContext } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { finalize, map, type Observable, shareReplay } from "rxjs";
+import { finalize, map, type Observable, shareReplay, tap } from "rxjs";
 
 import { environment } from "../../../environments/environment";
 import {
 	SUPPRESS_CONFLICT_TOAST,
-	SUPPRESS_RATE_LIMIT_TOAST
+	SUPPRESS_RATE_LIMIT_TOAST,
+	SUPPRESS_VALIDATION_TOAST
 } from "../../shared/utils/validation-errors";
 import {
 	type LibraryImport,
@@ -18,10 +19,13 @@ import {
 	type LatestLibraryImport,
 	type LibraryImportRowsPage,
 	type LibraryImportRowsQuery,
+	type LibraryImportsPage,
+	type LibraryImportsQuery,
 	type LibraryImportUpload,
 	type ResolvedLibraryImportRow,
 	type UndoneLibraryImport
 } from "./library-imports.model";
+import { LibraryImportsNoticeService } from "./library-imports-notice";
 
 const LIBRARY_IMPORTS_URL = `${environment.apiUrl}/users/me/library-imports`;
 
@@ -43,6 +47,7 @@ function withoutInterceptorToasts(): HttpContext {
 export class LibraryImportsService {
 	private readonly http = inject(HttpClient);
 	private readonly exportService = inject(ExportService);
+	private readonly notice = inject(LibraryImportsNoticeService);
 	private uploadInFlight: Observable<LibraryImport> | null = null;
 
 	pendingUpload(): Observable<LibraryImport> | null {
@@ -55,7 +60,7 @@ export class LibraryImportsService {
 		isPublic
 	}: LibraryImportUpload): Observable<LibraryImport> {
 		if (this.uploadInFlight) return this.uploadInFlight;
-		this.uploadInFlight = this.http
+		const request = this.http
 			.post<{ data: { import: LibraryImport } }>(
 				LIBRARY_IMPORTS_URL,
 				file,
@@ -65,11 +70,11 @@ export class LibraryImportsService {
 					context: withoutInterceptorToasts()
 				}
 			)
-			.pipe(
-				map(res => res.data.import),
-				finalize(() => (this.uploadInFlight = null)),
-				shareReplay({ bufferSize: 1, refCount: false })
-			);
+			.pipe(map(res => res.data.import));
+		this.uploadInFlight = this.notice.rememberWhenQueued(request).pipe(
+			finalize(() => (this.uploadInFlight = null)),
+			shareReplay({ bufferSize: 1, refCount: false })
+		);
 		return this.uploadInFlight;
 	}
 
@@ -80,6 +85,26 @@ export class LibraryImportsService {
 				{ context: withoutInterceptorToasts() }
 			)
 			.pipe(map(res => res.data));
+	}
+
+	list(query: LibraryImportsQuery): Observable<LibraryImportsPage> {
+		return this.http
+			.get<{ data: LibraryImportsPage }>(LIBRARY_IMPORTS_URL, {
+				params: buildHttpParams({ ...query }),
+				context: withoutInterceptorToasts()
+			})
+			.pipe(map(res => res.data));
+	}
+
+	find(importId: string): Observable<LibraryImport> {
+		return this.http
+			.get<{ data: { import: LibraryImport } }>(importUrl(importId), {
+				context: withoutInterceptorToasts().set(
+					SUPPRESS_VALIDATION_TOAST,
+					true
+				)
+			})
+			.pipe(map(res => res.data.import));
 	}
 
 	rows(
@@ -106,13 +131,16 @@ export class LibraryImportsService {
 	}
 
 	retry(importId: string): Observable<LibraryImport> {
-		return this.http
+		const request = this.http
 			.post<{ data: { import: LibraryImport } }>(
 				`${importUrl(importId)}/retry`,
 				null,
 				{ context: withoutInterceptorToasts() }
 			)
 			.pipe(map(res => res.data.import));
+		return this.notice
+			.rememberWhenQueued(request)
+			.pipe(shareReplay({ bufferSize: 1, refCount: false }));
 	}
 
 	candidates(
@@ -148,7 +176,10 @@ export class LibraryImportsService {
 				null,
 				{ context: withoutInterceptorToasts() }
 			)
-			.pipe(map(res => res.data));
+			.pipe(
+				map(res => res.data),
+				tap(() => this.notice.forget(importId))
+			);
 	}
 
 	suggestions(importId: string): Observable<LibraryImportSuggestion[]> {

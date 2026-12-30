@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 
 import {
+	isMissingImport,
 	isOutdatedImport,
 	isRejectedImportFile,
 	libraryImportErrorMessage
@@ -88,5 +89,17 @@ describe("libraryImportErrorMessage", () => {
 		expect(
 			isOutdatedImport(failure(400, "LIBRARY_IMPORT_INVALID_FILE"))
 		).toBe(false);
+	});
+
+	it("treats a foreign import and an id that is not valid as missing, but not a failure of the server", () => {
+		expect(isMissingImport(failure(404, "LIBRARY_IMPORT_NOT_FOUND"))).toBe(
+			true
+		);
+		expect(isMissingImport(failure(422, "COMMON_SCHEMA_INVALID"))).toBe(
+			true
+		);
+		expect(isMissingImport(failure(500))).toBe(false);
+		expect(isMissingImport(failure(0))).toBe(false);
+		expect(isMissingImport(null)).toBe(false);
 	});
 });

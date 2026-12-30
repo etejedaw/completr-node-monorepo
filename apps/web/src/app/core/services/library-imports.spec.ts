@@ -88,6 +88,23 @@ describe("LibraryImportsService", () => {
 		expect(received).toHaveBeenCalledWith(data);
 	});
 
+	it("reads a page of the history and a single import", () => {
+		const received = vi.fn();
+		service.list({ limit: 10, offset: 20 }).subscribe(received);
+		const list = http.expectOne(request => request.url === BASE);
+		expect(list.request.method).toBe("GET");
+		expect(list.request.params.toString()).toBe("limit=10&offset=20");
+		list.flush({ data: { imports: [], total: 20 } });
+
+		service.find("../x").subscribe(received);
+		http.expectOne(`${BASE}/..%2Fx`).flush({ data: { import: "found" } });
+
+		expect(received.mock.calls.flat()).toEqual([
+			{ imports: [], total: 20 },
+			"found"
+		]);
+	});
+
 	it("asks for one result at a time and leaves it out when there is no filter", () => {
 		service
 			.rows("i 1", { result: "not_found", limit: 25, offset: 50 })
