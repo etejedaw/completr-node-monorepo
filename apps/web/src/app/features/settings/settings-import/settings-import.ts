@@ -5,17 +5,23 @@ import {
 	Component,
 	computed,
 	DestroyRef,
+	effect,
 	ElementRef,
 	inject,
 	Injector,
+	linkedSignal,
 	type OnInit,
 	signal,
+	untracked,
 	viewChild
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { type Observable } from "rxjs";
 
-import { type LibraryImport } from "../../../core/models";
+import {
+	type LibraryImport,
+	type LibraryImportType
+} from "../../../core/models";
 import { LibraryImportsService } from "../../../core/services/library-imports";
 import { ToastService } from "../../../core/services/toast";
 import {
@@ -31,10 +37,12 @@ import {
 	UiSkeleton
 } from "../../../shared/ui";
 import { reportHttpFailure } from "../../../shared/utils/http-failure";
+import { WishlistService } from "../../wishlist/wishlist";
 import { ImportLogPanel } from "./components/import-log-panel";
 import { ImportStatusPanel } from "./components/import-status-panel";
 import { ImportSuggestions } from "./components/import-suggestions";
 import { ImportUploadPanel } from "./components/import-upload-panel";
+import { IMPORT_COPY } from "./import-copy";
 import { injectImportTracker } from "./import-tracker";
 import { type ImportUndoSummary } from "./settings-import.model";
 
@@ -56,6 +64,7 @@ import { type ImportUndoSummary } from "./settings-import.model";
 })
 export class SettingsImport implements OnInit {
 	private readonly importsService = inject(LibraryImportsService);
+	private readonly wishlistService = inject(WishlistService);
 	private readonly toast = inject(ToastService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly injector = inject(Injector);
@@ -63,6 +72,22 @@ export class SettingsImport implements OnInit {
 	protected readonly tracker = injectImportTracker();
 	protected readonly libraryImport = this.tracker.current;
 
+	private readonly latestType = computed<LibraryImportType>(
+		() => this.libraryImport()?.type ?? "library"
+	);
+	private readonly wishlistChanges = computed(() => {
+		const current = this.libraryImport();
+		return current?.type === "wishlist"
+			? `${current.id}|${current.status}|${current.counts.added}`
+			: null;
+	});
+	protected readonly undoCopy = computed(
+		() => IMPORT_COPY[this.latestType()]
+	);
+	protected readonly type = linkedSignal(() => this.latestType());
+	protected readonly space = computed(
+		() => this.tracker.spaces()?.[this.type()] ?? null
+	);
 	protected readonly file = signal<File | null>(null);
 	protected readonly isPublic = signal(true);
 	protected readonly uploadError = signal<string | null>(null);
@@ -92,6 +117,13 @@ export class SettingsImport implements OnInit {
 		ElementRef<HTMLElement>
 	>(ImportStatusPanel, { read: ElementRef });
 
+	constructor() {
+		effect(() => {
+			if (this.wishlistChanges() === null) return;
+			untracked(() => this.wishlistService.forgetLoadedIds());
+		});
+	}
+
 	ngOnInit() {
 		const pendingUpload = this.importsService.pendingUpload();
 		if (!pendingUpload) {
@@ -105,7 +137,13 @@ export class SettingsImport implements OnInit {
 	protected upload() {
 		const file = this.file();
 		if (!file || this.isBusy()) return;
-		this.followUpload(this.importsService.upload(file, this.isPublic()));
+		this.followUpload(
+			this.importsService.upload({
+				file,
+				type: this.type(),
+				isPublic: this.isPublic()
+			})
+		);
 	}
 
 	protected retry(libraryImport: LibraryImport) {
@@ -225,7 +263,7 @@ export class SettingsImport implements OnInit {
 		}
 		if (isRejectedImportFile(error)) this.file.set(null);
 		this.uploadError.set(message);
-		if (!this.tracker.shelf()) this.tracker.refreshQuietly();
+		if (!this.tracker.spaces()) this.tracker.refreshQuietly();
 	}
 
 	private forgetUploadForm() {

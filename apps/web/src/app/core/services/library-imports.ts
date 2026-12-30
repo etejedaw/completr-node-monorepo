@@ -18,6 +18,7 @@ import {
 	type LatestLibraryImport,
 	type LibraryImportRowsPage,
 	type LibraryImportRowsQuery,
+	type LibraryImportUpload,
 	type ResolvedLibraryImportRow,
 	type UndoneLibraryImport
 } from "./library-imports.model";
@@ -48,7 +49,11 @@ export class LibraryImportsService {
 		return this.uploadInFlight;
 	}
 
-	upload(file: Blob, isPublic: boolean): Observable<LibraryImport> {
+	upload({
+		file,
+		type,
+		isPublic
+	}: LibraryImportUpload): Observable<LibraryImport> {
 		if (this.uploadInFlight) return this.uploadInFlight;
 		this.uploadInFlight = this.http
 			.post<{ data: { import: LibraryImport } }>(
@@ -56,7 +61,7 @@ export class LibraryImportsService {
 				file,
 				{
 					headers: { "Content-Type": "text/csv" },
-					params: buildHttpParams({ is_public: isPublic }),
+					params: buildHttpParams({ type, is_public: isPublic }),
 					context: withoutInterceptorToasts()
 				}
 			)

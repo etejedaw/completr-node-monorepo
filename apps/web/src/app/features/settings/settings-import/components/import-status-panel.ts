@@ -13,6 +13,7 @@ import {
 } from "../../../../core/models";
 import { UiAlert, UiBadge, UiButton, UiProgress } from "../../../../shared/ui";
 import { SettingsPanel } from "../../components/settings-panel";
+import { IMPORT_COPY } from "../import-copy";
 import {
 	canRetryImport,
 	canUndoImport,
@@ -24,9 +25,8 @@ import {
 } from "../import-display";
 import { type ImportUndoSummary } from "../settings-import.model";
 
-const HEADINGS: Record<LibraryImportStatus, string> = {
+const HEADINGS: Record<Exclude<LibraryImportStatus, "running">, string> = {
 	queued: "Your import is in line",
-	running: "Importing your library",
 	completed: "Import finished",
 	failed: "The import stopped early",
 	undone: "Import undone"
@@ -52,9 +52,15 @@ export class ImportStatusPanel {
 	readonly logRequested = output<void>();
 	readonly uploadToggled = output<void>();
 
-	protected readonly heading = computed(
-		() => HEADINGS[this.libraryImport().status]
+	protected readonly copy = computed(
+		() => IMPORT_COPY[this.libraryImport().type]
 	);
+	protected readonly heading = computed(() => {
+		const { status } = this.libraryImport();
+		return status === "running"
+			? this.copy().runningHeading
+			: HEADINGS[status];
+	});
 	protected readonly isActive = computed(() =>
 		isImportActive(this.libraryImport())
 	);
@@ -72,14 +78,13 @@ export class ImportStatusPanel {
 		resultsPresentIn(this.libraryImport()).map(result => ({
 			result,
 			count: formatCount(this.libraryImport().counts[result]),
-			display: importResultDisplay(result)
+			display: importResultDisplay(this.libraryImport().type, result)
 		}))
 	);
 	protected readonly undoOutcome = computed(() => {
 		const summary = this.undoSummary();
-		if (!summary)
-			return "The games it added are no longer on My Shelf, except the ones you had edited.";
-		const removed = `Removed ${countOfGames(summary.removed)} from My Shelf.`;
+		if (!summary) return this.copy().undoneOutcome;
+		const removed = `Removed ${countOfGames(summary.removed)} from ${this.copy().destination}.`;
 		return summary.kept > 0
 			? `${removed} Kept ${countOfGames(summary.kept)} you had edited.`
 			: removed;

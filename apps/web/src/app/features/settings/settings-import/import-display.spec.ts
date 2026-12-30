@@ -1,12 +1,14 @@
 import {
 	type LibraryImport,
-	type LibraryImportRow
+	type LibraryImportRow,
+	type LibraryImportRowResult
 } from "../../../core/models";
 import {
 	canMatchRow,
 	canRetryImport,
 	canUndoImport,
 	countOfGames,
+	importResultDisplay,
 	rowExplanation,
 	rowTitle
 } from "./import-display";
@@ -24,8 +26,10 @@ describe("import display", () => {
 		const pack = libraryImportRow({ reason: "possible_compilation" });
 		const miss = libraryImportRow({ reason: null });
 
-		expect(rowExplanation(pack)).toContain("pack with several games");
-		expect(rowExplanation(miss)).toContain("couldn't match");
+		expect(rowExplanation("library", pack)).toContain(
+			"pack with several games"
+		);
+		expect(rowExplanation("library", miss)).toContain("couldn't match");
 	});
 
 	it("falls back to the result when the reason is unknown", () => {
@@ -34,9 +38,27 @@ describe("import display", () => {
 			reason: "constructor"
 		});
 
-		expect(rowExplanation(row)).toBe(
+		expect(rowExplanation("library", row)).toBe(
 			"We couldn't read this row of your file."
 		);
+	});
+
+	it("names the place where each type of import puts its games", () => {
+		const owned = libraryImportRow({ result: "already_owned" });
+
+		expect(importResultDisplay("library", "already_owned").label).toBe(
+			"Already on My Shelf"
+		);
+		expect(importResultDisplay("wishlist", "already_owned").label).toBe(
+			"Already on Want to Get"
+		);
+		expect(rowExplanation("wishlist", owned)).toContain("Want to Get");
+		for (const result of Object.keys(
+			importWith({}).counts
+		) as LibraryImportRowResult[])
+			expect(
+				importResultDisplay("wishlist", result).explanation
+			).not.toContain("My Shelf");
 	});
 
 	it("names a row without title by its position", () => {

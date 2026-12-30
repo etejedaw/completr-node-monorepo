@@ -52,6 +52,7 @@ export class ImportMatchDialog implements OnInit {
 	private readonly candidatesLoader = injectLatestLoader();
 
 	readonly importId = input.required<string>();
+	readonly destination = input.required<string>();
 	readonly row = input.required<LibraryImportRow>();
 	readonly resolved = output<ResolvedLibraryImportRow>();
 	readonly outdated = output<void>();

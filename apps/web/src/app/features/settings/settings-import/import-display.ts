@@ -1,13 +1,18 @@
 import {
 	type LibraryImport,
 	type LibraryImportRow,
-	type LibraryImportRowResult
+	type LibraryImportRowResult,
+	type LibraryImportType
 } from "../../../core/models";
+import { IMPORT_COPY } from "./import-copy";
 import { type ImportResultDisplay } from "./import-display.model";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
 
-const RESULT_DISPLAY: Record<LibraryImportRowResult, ImportResultDisplay> = {
+const LIBRARY_RESULT_DISPLAY: Record<
+	LibraryImportRowResult,
+	ImportResultDisplay
+> = {
 	added: {
 		label: "Added",
 		icon: "check_circle",
@@ -71,15 +76,49 @@ const RESULT_DISPLAY: Record<LibraryImportRowResult, ImportResultDisplay> = {
 	}
 };
 
+const WISHLIST_RESULT_DISPLAY: Record<
+	LibraryImportRowResult,
+	ImportResultDisplay
+> = {
+	...LIBRARY_RESULT_DISPLAY,
+	added: {
+		...LIBRARY_RESULT_DISPLAY.added,
+		explanation: "Added to Want to Get."
+	},
+	already_owned: {
+		...LIBRARY_RESULT_DISPLAY.already_owned,
+		label: "Already on Want to Get",
+		icon: IMPORT_COPY.wishlist.icon,
+		explanation: "It was already on Want to Get, so nothing changed."
+	},
+	limit_reached: {
+		...LIBRARY_RESULT_DISPLAY.limit_reached,
+		explanation:
+			"Want to Get was full. Make room there and retry the import."
+	},
+	undone: {
+		...LIBRARY_RESULT_DISPLAY.undone,
+		explanation: "Taken off Want to Get when you undid the import."
+	}
+};
+
+const RESULT_DISPLAY: Record<
+	LibraryImportType,
+	Record<LibraryImportRowResult, ImportResultDisplay>
+> = {
+	library: LIBRARY_RESULT_DISPLAY,
+	wishlist: WISHLIST_RESULT_DISPLAY
+};
+
 const REASON_EXPLANATIONS: Readonly<Record<string, string>> = {
 	possible_compilation:
-		"This looks like a pack with several games. Find the ones it includes and add them to My Shelf, or pick a match here.",
+		"This looks like a pack with several games. Find the ones it includes and add them yourself, or pick a match here.",
 	invalid_steam_id: "The id in this row isn't a valid Steam id.",
 	missing_title: "This row has no title."
 };
 
 const RESULTS_IN_ORDER = Object.keys(
-	RESULT_DISPLAY
+	LIBRARY_RESULT_DISPLAY
 ) as LibraryImportRowResult[];
 
 const RETRYABLE_RESULTS: readonly LibraryImportRowResult[] = [
@@ -94,15 +133,19 @@ const MATCHABLE_RESULTS: ReadonlySet<LibraryImportRowResult> = new Set([
 ]);
 
 export function importResultDisplay(
+	type: LibraryImportType,
 	result: LibraryImportRowResult
 ): ImportResultDisplay {
-	return RESULT_DISPLAY[result];
+	return RESULT_DISPLAY[type][result];
 }
 
-export function rowExplanation(row: LibraryImportRow): string {
+export function rowExplanation(
+	type: LibraryImportType,
+	row: LibraryImportRow
+): string {
 	if (row.reason !== null && Object.hasOwn(REASON_EXPLANATIONS, row.reason))
 		return REASON_EXPLANATIONS[row.reason];
-	return RESULT_DISPLAY[row.result].explanation;
+	return RESULT_DISPLAY[type][row.result].explanation;
 }
 
 export function rowTitle(row: LibraryImportRow): string {

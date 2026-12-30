@@ -33,7 +33,8 @@
 	/>
 	} @if (showsUpload()) {
 	<app-import-upload-panel
-		[shelf]="tracker.shelf()"
+		[space]="space()"
+		[(type)]="type"
 		[uploading]="uploading()"
 		[disabled]="retrying() || undoing()"
 		[(file)]="file"
@@ -42,7 +43,7 @@
 		(submitted)="upload()"
 	/>
 	} @if (libraryImport(); as current) { @if (!tracker.isActive()) { @if
-	(current.status === "completed") {
+	(current.type === "library" && current.status === "completed") {
 	<app-import-suggestions [libraryImport]="current" />
 	}
 	<app-import-log-panel
@@ -55,7 +56,7 @@
 
 @if (confirmingUndo()) {
 <ui-dialog
-	eyebrow="Import library"
+	[eyebrow]="undoCopy().submitLabel"
 	icon="undo"
 	tone="danger"
 	size="sm"
@@ -66,12 +67,11 @@
 	<div class="flex flex-col gap-3 text-sm text-fg-secondary">
 		<p class="m-0">
 			<strong class="font-semibold text-fg">Removed:</strong> the games
-			this import added to My Shelf.
+			this import added to {{ undoCopy().destination }}.
 		</p>
 		<p class="m-0">
-			<strong class="font-semibold text-fg">Kept:</strong> the ones you've
-			edited since, the games you already had on My Shelf and all your
-			runs in My Games.
+			<strong class="font-semibold text-fg">Kept:</strong>
+			{{ undoCopy().keptOnUndo }}
 		</p>
 		<p class="m-0">
 			To get the removed games back you'd have to import the file again.

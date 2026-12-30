@@ -1,8 +1,28 @@
 <app-settings-panel
-	heading="Import your Steam library"
+	[heading]="copy().uploadHeading"
 	headingId="library-import-heading"
-	description="Add the games you own on Steam to My Shelf from a file. It doesn't create runs in My Games."
+	[description]="copy().uploadDescription"
 >
+	<app-settings-row
+		label="What to import"
+		icon="category"
+		iconColor="text-brand"
+		hint="Each one has its own file."
+	>
+		<div
+			class="flex md:justify-end"
+			[class.opacity-60]="isLocked()"
+			[inert]="isLocked()"
+		>
+			<ui-segmented-control
+				label="What to import"
+				[options]="typeOptions"
+				[value]="type()"
+				(valueChange)="chooseType($event)"
+			/>
+		</div>
+	</app-settings-row>
+
 	<app-settings-row
 		label="Get your file"
 		icon="download"
@@ -17,7 +37,7 @@
 					class="tap-area font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand"
 					target="_blank"
 					rel="noopener noreferrer"
-					[href]="steamExportUrl"
+					[href]="copy().exportUrl"
 					>Lorenzo Stanco's Steam tools<span
 						aria-hidden="true"
 						class="material-icons ml-1 align-middle text-sm"
@@ -25,10 +45,7 @@
 					><span class="sr-only"> (opens in a new tab)</span></a
 				>.
 			</li>
-			<li>
-				Load your library with your Steam profile. Its game details must
-				be public on Steam.
-			</li>
+			<li>{{ copy().exportStep }}</li>
 			<li>Export it as CSV and choose that file here.</li>
 		</ol>
 	</app-settings-row>
@@ -44,7 +61,7 @@
 			#fileInput
 			hidden
 			type="file"
-			aria-label="Steam library CSV"
+			[attr.aria-label]="copy().fileLabel"
 			[accept]="accept"
 			(change)="onFileChosen()"
 		/>
@@ -80,6 +97,7 @@
 		}
 	</app-settings-row>
 
+	@if (type() === "library") {
 	<app-settings-row
 		label="Show these games on my profile"
 		icon="visibility"
@@ -94,17 +112,19 @@
 			/>
 		</div>
 	</app-settings-row>
+	}
 
 	<div class="flex flex-col gap-3 py-4">
 		@if (spaceLeft() === 0) {
 		<ui-alert tone="warning" role="status">
-			My Shelf is full, so no new games will be added. Remove some first.
+			{{ copy().destination }} is full, so no new games will be added.
+			Remove some first.
 		</ui-alert>
 		}
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<p class="m-0 text-sm text-fg-muted">
 				@if (spaceLeft()) { You have space for {{ spaceLeftLabel() }} on
-				My Shelf. The rest stay in the log. }
+				{{ copy().destination }}. The rest stay in the log. }
 			</p>
 			<button
 				uiButton
@@ -114,7 +134,7 @@
 				[disabled]="!file() || isLocked()"
 				(click)="submit()"
 			>
-				{{ uploading() ? "Uploading…" : "Import library" }}
+				{{ uploading() ? "Uploading…" : copy().submitLabel }}
 			</button>
 		</div>
 	</div>

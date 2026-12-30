@@ -36,6 +36,7 @@ import {
 import { isNotFound } from "../../../../shared/utils/http-failure";
 import { injectLatestLoader } from "../../../../shared/utils/inject-latest-loader";
 import { SettingsPanel } from "../../components/settings-panel";
+import { IMPORT_COPY } from "../import-copy";
 import {
 	canMatchRow,
 	importResultDisplay,
@@ -78,8 +79,6 @@ export class ImportLogPanel {
 
 	protected readonly pageSize = IMPORT_LOG_PAGE_SIZE;
 	protected readonly skeletonRows = [0, 1, 2, 3, 4];
-	protected readonly display = importResultDisplay;
-	protected readonly explanation = rowExplanation;
 	protected readonly title = rowTitle;
 
 	protected readonly filter = signal<LibraryImportRowResult | null>(null);
@@ -90,6 +89,9 @@ export class ImportLogPanel {
 	protected readonly matchingRow = signal<LibraryImportRow | null>(null);
 	private readonly reloads = signal(0);
 
+	protected readonly destination = computed(
+		() => IMPORT_COPY[this.libraryImport().type].destination
+	);
 	protected readonly filterValue = computed(() => [
 		this.filter() ?? ALL_RESULTS
 	]);
@@ -109,7 +111,7 @@ export class ImportLogPanel {
 			},
 			...results.map(result => ({
 				value: result,
-				label: importResultDisplay(result).label,
+				label: this.display(result).label,
 				count: libraryImport.counts[result]
 			}))
 		];
@@ -130,6 +132,14 @@ export class ImportLogPanel {
 			this.requestKey();
 			untracked(() => this.loadPage());
 		});
+	}
+
+	protected display(result: LibraryImportRowResult) {
+		return importResultDisplay(this.libraryImport().type, result);
+	}
+
+	protected explanation(row: LibraryImportRow): string {
+		return rowExplanation(this.libraryImport().type, row);
 	}
 
 	protected canMatch(row: LibraryImportRow): boolean {
@@ -153,8 +163,8 @@ export class ImportLogPanel {
 		this.matchingRow.set(null);
 		this.toast.success(
 			row.result === "added"
-				? `${rowTitle(row)} added to My Shelf.`
-				: `${rowTitle(row)}: ${rowExplanation(row)}`
+				? `${rowTitle(row)} added to ${this.destination()}.`
+				: `${rowTitle(row)}: ${this.explanation(row)}`
 		);
 		this.replaceRow(row);
 		this.importChanged.emit(updated);

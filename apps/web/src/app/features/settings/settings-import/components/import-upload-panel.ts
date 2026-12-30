@@ -9,19 +9,21 @@ import {
 	viewChild
 } from "@angular/core";
 
-import { type ShelfUsage } from "../../../../core/services/library-imports.model";
+import { type LibraryImportType } from "../../../../core/models";
+import { type ImportSpace } from "../../../../core/services/library-imports.model";
 import {
 	UiAlert,
 	UiButton,
 	UiFieldError,
+	UiSegmentedControl,
 	UiSwitch
 } from "../../../../shared/ui";
 import { SettingsPanel } from "../../components/settings-panel";
 import { SettingsRow } from "../../components/settings-row";
+import { IMPORT_COPY, IMPORT_TYPE_OPTIONS } from "../import-copy";
 import { countOfGames } from "../import-display";
 import { IMPORT_FILE_ACCEPT, importFileProblem } from "../import-file";
 
-const STEAM_EXPORT_URL = "https://www.lorenzostanco.com/lab/steam/";
 const BYTES_PER_KILOBYTE = 1024;
 
 @Component({
@@ -32,6 +34,7 @@ const BYTES_PER_KILOBYTE = 1024;
 		UiAlert,
 		UiButton,
 		UiFieldError,
+		UiSegmentedControl,
 		UiSwitch
 	],
 	templateUrl: "./import-upload-panel.html",
@@ -39,9 +42,10 @@ const BYTES_PER_KILOBYTE = 1024;
 	changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ImportUploadPanel {
-	readonly shelf = input.required<ShelfUsage | null>();
+	readonly space = input.required<ImportSpace | null>();
 	readonly uploading = input(false);
 	readonly disabled = input(false);
+	readonly type = model.required<LibraryImportType>();
 	readonly file = model.required<File | null>();
 	readonly isPublic = model.required<boolean>();
 	readonly error = model.required<string | null>();
@@ -50,7 +54,8 @@ export class ImportUploadPanel {
 	private readonly fileInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("fileInput");
 
-	protected readonly steamExportUrl = STEAM_EXPORT_URL;
+	protected readonly typeOptions = IMPORT_TYPE_OPTIONS;
+	protected readonly copy = computed(() => IMPORT_COPY[this.type()]);
 	protected readonly accept = IMPORT_FILE_ACCEPT;
 	protected readonly isLocked = computed(
 		() => this.uploading() || this.disabled()
@@ -60,13 +65,19 @@ export class ImportUploadPanel {
 		return `${Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE))} KB`;
 	});
 	protected readonly spaceLeft = computed(() => {
-		const shelf = this.shelf();
-		if (!shelf || shelf.limit === null) return null;
-		return Math.max(0, shelf.limit - shelf.used);
+		const space = this.space();
+		if (!space || space.limit === null) return null;
+		return Math.max(0, space.limit - space.used);
 	});
 	protected readonly spaceLeftLabel = computed(() =>
 		countOfGames(this.spaceLeft() ?? 0)
 	);
+
+	protected chooseType(type: LibraryImportType) {
+		if (this.isLocked()) return;
+		this.type.set(type);
+		this.error.set(null);
+	}
 
 	protected openFilePicker() {
 		if (this.isLocked()) return;

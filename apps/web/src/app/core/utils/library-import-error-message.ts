@@ -8,7 +8,7 @@ const PAYLOAD_TOO_LARGE_STATUS = 413;
 const RATE_LIMIT_STATUS = 429;
 
 export const FILE_TOO_LARGE_MESSAGE =
-	"That file is larger than 1 MB. A Steam library export is much smaller, so check you picked the right one.";
+	"That file is larger than 1 MB. A Steam export is much smaller, so check you picked the right one.";
 
 const DAILY_UPLOAD_LIMIT_MESSAGE =
 	"You've reached the maximum of 5 imports a day. Try again tomorrow.";
@@ -23,8 +23,10 @@ const LIBRARY_IMPORT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 		"This game was already sorted out, maybe in another tab.",
 	LIBRARY_IMPORT_INVALID_FILE:
 		"We couldn't read that file. Upload the CSV exactly as you downloaded it, with its game and id columns.",
+	LIBRARY_IMPORT_TYPE_MISMATCH:
+		"That file doesn't match what you picked above. Switch between Library and Wishlist, then import it.",
 	LIBRARY_IMPORT_EMPTY_FILE:
-		"That file has no games in it. Export your library again and check it isn't empty.",
+		"That file has no games in it. Export it again and check it isn't empty.",
 	LIBRARY_IMPORT_TOO_MANY_ROWS:
 		"That file has more than 5,000 games, the most we can import at once. Split it into smaller files.",
 	LIBRARY_IMPORT_FILE_TOO_LARGE: FILE_TOO_LARGE_MESSAGE,

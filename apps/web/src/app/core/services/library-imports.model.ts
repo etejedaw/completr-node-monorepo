@@ -1,17 +1,25 @@
 import {
 	type LibraryImport,
 	type LibraryImportRow,
-	type LibraryImportRowResult
+	type LibraryImportRowResult,
+	type LibraryImportType
 } from "../models";
 
-export interface ShelfUsage {
+export interface LibraryImportUpload {
+	file: Blob;
+	type: LibraryImportType;
+	isPublic: boolean;
+}
+
+export interface ImportSpace {
 	used: number;
 	limit: number | null;
 }
 
 export interface LatestLibraryImport {
 	import: LibraryImport | null;
-	shelf: ShelfUsage;
+	shelf: ImportSpace;
+	wishlist: ImportSpace;
 }
 
 export interface LibraryImportRowsQuery {

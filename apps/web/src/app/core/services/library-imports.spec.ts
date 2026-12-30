@@ -11,6 +11,7 @@ import { LibraryImportsService } from "./library-imports";
 
 const BASE = `${environment.apiUrl}/users/me/library-imports`;
 const FILE = new File(["game,id\nCeleste,504230"], "library.csv");
+const UPLOAD = { file: FILE, type: "library", isPublic: true } as const;
 
 describe("LibraryImportsService", () => {
 	let service: LibraryImportsService;
@@ -30,12 +31,15 @@ describe("LibraryImportsService", () => {
 		"uploads the raw CSV with is_public=%s",
 		isPublic => {
 			const received = vi.fn();
-			service.upload(FILE, isPublic).subscribe(received);
+			service
+				.upload({ file: FILE, type: "wishlist", isPublic })
+				.subscribe(received);
 
 			const req = http.expectOne(request => request.url === BASE);
 			expect(req.request.method).toBe("POST");
 			expect(req.request.body).toBe(FILE);
 			expect(req.request.headers.get("Content-Type")).toBe("text/csv");
+			expect(req.request.params.get("type")).toBe("wishlist");
 			expect(req.request.params.get("is_public")).toBe(String(isPublic));
 			req.flush({ data: { import: { id: "i1" } } });
 
@@ -45,8 +49,8 @@ describe("LibraryImportsService", () => {
 
 	it("shares one upload and keeps it alive when nobody listens anymore", () => {
 		const received = vi.fn();
-		service.upload(FILE, true).subscribe().unsubscribe();
-		service.upload(FILE, true).subscribe(received);
+		service.upload(UPLOAD).subscribe().unsubscribe();
+		service.upload(UPLOAD).subscribe(received);
 
 		const req = http.expectOne(request => request.url === BASE);
 		expect(req.cancelled).toBe(false);
@@ -58,14 +62,14 @@ describe("LibraryImportsService", () => {
 
 	it("allows another upload after one fails", () => {
 		const failed = vi.fn();
-		service.upload(FILE, true).subscribe({ error: failed });
+		service.upload(UPLOAD).subscribe({ error: failed });
 		http.expectOne(request => request.url === BASE).flush(null, {
 			status: 500,
 			statusText: "Server Error"
 		});
 		expect(failed).toHaveBeenCalledTimes(1);
 
-		service.upload(FILE, true).subscribe();
+		service.upload(UPLOAD).subscribe();
 		http.expectOne(request => request.url === BASE).flush({
 			data: { import: { id: "i2" } }
 		});
@@ -74,7 +78,11 @@ describe("LibraryImportsService", () => {
 	it("reads the latest import with the shelf usage", () => {
 		const received = vi.fn();
 		service.latest().subscribe(received);
-		const data = { import: null, shelf: { used: 3, limit: 50 } };
+		const data = {
+			import: null,
+			shelf: { used: 3, limit: 50 },
+			wishlist: { used: 1, limit: 20 }
+		};
 		http.expectOne(`${BASE}/latest`).flush({ data });
 
 		expect(received).toHaveBeenCalledWith(data);

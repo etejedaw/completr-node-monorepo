@@ -50,14 +50,15 @@
 		} @case ("failed") {
 		<ui-alert tone="warning">
 			Something went wrong before the end. The games already added are on
-			My Shelf. Import the same file again to continue: it won't add
-			anything twice.
+			{{ copy().destination }}. Import the same file again to continue: it
+			won't add anything twice.
 		</ui-alert>
 		} @default {
 		<p class="m-0 text-sm text-fg-muted">
-			@if (current.completedAt) { {{ current.completedAt | date: "MMM d, y
-			· HH:mm" }} · } {{ current.isPublic ? "Shown on your profile" :
-			"Hidden from your profile" }}
+			{{ copy().label }} @if (current.completedAt) { · {{
+			current.completedAt | date: "MMM d, y · HH:mm" }} } @if
+			(current.type === "library") { · {{ current.isPublic ? "Shown on
+			your profile" : "Hidden from your profile" }} }
 		</p>
 		} }
 

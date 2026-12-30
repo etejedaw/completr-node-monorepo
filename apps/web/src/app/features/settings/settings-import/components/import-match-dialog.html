@@ -2,7 +2,7 @@
 	eyebrow="Pick the game"
 	icon="manage_search"
 	size="md"
-	subheading="The one you choose is added to My Shelf."
+	[subheading]="'The one you choose is added to ' + destination() + '.'"
 	[heading]="heading()"
 	[flush]="true"
 	[dismissible]="!resolvingGameId()"
@@ -11,7 +11,7 @@
 	@if (row().reason === "possible_compilation") {
 	<ui-alert tone="info" class="mx-5 md:mx-6 mt-4">
 		This may be a pack. Only one game can be picked here; add the rest from
-		My Shelf.
+		{{ destination() }}.
 	</ui-alert>
 	}
 	<div [inert]="!!resolvingGameId()" [class.opacity-60]="resolvingGameId()">
@@ -99,7 +99,7 @@
 	<ng-container dialogFooter>
 		@if (resolvingGameId()) {
 		<p class="m-0 text-sm text-fg-muted" role="status">
-			Adding to My Shelf…
+			Adding to {{ destination() }}…
 		</p>
 		} @else if (step() === "candidates") {
 		<button

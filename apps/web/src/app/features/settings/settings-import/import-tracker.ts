@@ -15,11 +15,14 @@ import {
 	timer
 } from "rxjs";
 
-import { type LibraryImport } from "../../../core/models";
+import {
+	type LibraryImport,
+	type LibraryImportType
+} from "../../../core/models";
 import { LibraryImportsService } from "../../../core/services/library-imports";
 import {
-	type LatestLibraryImport,
-	type ShelfUsage
+	type ImportSpace,
+	type LatestLibraryImport
 } from "../../../core/services/library-imports.model";
 import { ToastService } from "../../../core/services/toast";
 import { reportHttpFailure } from "../../../shared/utils/http-failure";
@@ -35,7 +38,7 @@ export function injectImportTracker() {
 	const loader = injectLatestLoader();
 
 	const current = signal<LibraryImport | null>(null);
-	const shelf = signal<ShelfUsage | null>(null);
+	const spaces = signal<Record<LibraryImportType, ImportSpace> | null>(null);
 	const isLoaded = signal(false);
 	const isRefreshFailing = signal(false);
 
@@ -53,7 +56,7 @@ export function injectImportTracker() {
 
 	const applySnapshot = (latest: LatestLibraryImport) => {
 		current.set(latest.import);
-		shelf.set(latest.shelf);
+		spaces.set({ library: latest.shelf, wishlist: latest.wishlist });
 		isLoaded.set(true);
 		isRefreshFailing.set(false);
 	};
@@ -85,7 +88,7 @@ export function injectImportTracker() {
 
 	return {
 		current: current.asReadonly(),
-		shelf: shelf.asReadonly(),
+		spaces: spaces.asReadonly(),
 		isLoaded: isLoaded.asReadonly(),
 		isActive,
 		isRefreshFailing: isRefreshFailing.asReadonly(),

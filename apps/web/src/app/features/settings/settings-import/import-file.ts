@@ -14,9 +14,9 @@ export function importFileProblem(file: File): string | null {
 		file.name.toLowerCase().endsWith(".csv") ||
 		CSV_MIME_TYPES.has(file.type);
 	if (!isCsv)
-		return "That isn't a CSV file. Pick the .csv you downloaded with your Steam library.";
+		return "That isn't a CSV file. Pick the .csv you downloaded with your Steam games.";
 	if (file.size === 0)
-		return "That file is empty. Export your library again and pick the new file.";
+		return "That file is empty. Export it again and pick the new file.";
 	if (file.size > IMPORT_FILE_MAX_BYTES) return FILE_TOO_LARGE_MESSAGE;
 	return null;
 }

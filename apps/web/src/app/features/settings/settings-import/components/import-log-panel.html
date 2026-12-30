@@ -113,6 +113,7 @@
 @if (matchingRow(); as row) {
 <app-import-match-dialog
 	[importId]="libraryImport().id"
+	[destination]="destination()"
 	[row]="row"
 	(resolved)="onResolved($event)"
 	(outdated)="onMatchOutdated()"

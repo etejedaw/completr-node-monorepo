@@ -18,7 +18,7 @@ import {
 	type LibraryImportRow
 } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
-import { type ShelfUsage } from "../../../core/services/library-imports.model";
+import { type ImportSpace } from "../../../core/services/library-imports.model";
 import { ToastService } from "../../../core/services/toast";
 import { IMPORT_POLL_INTERVAL_MS } from "./import-tracker";
 import { SettingsImport } from "./settings-import";
@@ -29,7 +29,7 @@ import {
 } from "./testing/library-import.fixtures";
 
 const BASE = `${environment.apiUrl}/users/me/library-imports`;
-const UNLIMITED: ShelfUsage = { used: 10, limit: null };
+const UNLIMITED: ImportSpace = { used: 10, limit: null };
 const RUNNING = libraryImport({
 	status: "running",
 	processedRows: 20,
@@ -79,6 +79,7 @@ describe("Settings › Import library interaction", () => {
 					provide: AuthService,
 					useValue: {
 						token: () => null,
+						user: () => null,
 						refresh: vi.fn(),
 						clearSession: vi.fn()
 					}
@@ -92,10 +93,11 @@ describe("Settings › Import library interaction", () => {
 
 	async function renderPage(
 		current: LibraryImport | null = null,
-		shelf: ShelfUsage = UNLIMITED
+		shelf: ImportSpace = UNLIMITED,
+		wishlist: ImportSpace = UNLIMITED
 	) {
 		const view = await mountPage();
-		flushLatest(current, shelf);
+		flushLatest(current, shelf, wishlist);
 		await view.fixture.whenStable();
 		return view;
 	}
@@ -105,7 +107,8 @@ describe("Settings › Import library interaction", () => {
 		current = libraryImport()
 	) {
 		const view = await renderPage(current);
-		if (current.status === "completed") flushSuggestions();
+		if (current.status === "completed" && current.type === "library")
+			flushSuggestions();
 		flushRows(expectRows(), rows);
 		await view.fixture.whenStable();
 		return view;
@@ -113,10 +116,11 @@ describe("Settings › Import library interaction", () => {
 
 	function flushLatest(
 		current: LibraryImport | null,
-		shelf: ShelfUsage = UNLIMITED
+		shelf: ImportSpace = UNLIMITED,
+		wishlist: ImportSpace = UNLIMITED
 	) {
 		http.expectOne(`${BASE}/latest`).flush({
-			data: { import: current, shelf }
+			data: { import: current, shelf, wishlist }
 		});
 	}
 
@@ -145,7 +149,9 @@ describe("Settings › Import library interaction", () => {
 	}
 
 	function fileInput() {
-		return screen.getByLabelText<HTMLInputElement>("Steam library CSV");
+		return screen.getByLabelText<HTMLInputElement>(
+			/^Steam (library|wishlist) CSV$/
+		);
 	}
 
 	function csv(name = "library.csv", content = "game,id\nCeleste,504230") {
@@ -161,7 +167,7 @@ describe("Settings › Import library interaction", () => {
 
 	function importButton() {
 		return screen.getByRole("button", {
-			name: /^(Import library|Uploading…)$/
+			name: /^(Import (library|wishlist)|Uploading…)$/
 		});
 	}
 
@@ -322,6 +328,132 @@ describe("Settings › Import library interaction", () => {
 
 		expect(screen.getByText(/My Shelf is full/)).toBeInTheDocument();
 		expect(screen.queryByText(/You have space/)).not.toBeInTheDocument();
+	});
+
+	describe("with a wishlist", () => {
+		const WISHLIST_IMPORT = libraryImport({
+			type: "wishlist",
+			totalRows: 50,
+			processedRows: 50,
+			counts: importCounts({ added: 19, already_owned: 31 })
+		});
+
+		function pickType(name: "Library" | "Wishlist") {
+			return user.click(screen.getByRole("radio", { name }));
+		}
+
+		it("uploads it as a wishlist, with its own steps and space and no visibility switch", async () => {
+			await renderPage(
+				null,
+				{ used: 250, limit: 250 },
+				{ used: 5, limit: 20 }
+			);
+
+			await pickType("Wishlist");
+
+			expect(
+				screen.getByRole("link", { name: /Steam tools/ })
+			).toHaveAttribute(
+				"href",
+				"https://www.lorenzostanco.com/lab/steam/wishlist/"
+			);
+			expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+			expect(
+				screen.getByText(/You have space for 15 games/)
+			).toHaveTextContent("Want to Get");
+			await user.upload(fileInput(), csv("wishlist.csv"));
+			await user.dblClick(importButton());
+			const [upload, ...repeated] = uploads();
+			expect(repeated).toHaveLength(0);
+			expect(upload.request.params.get("type")).toBe("wishlist");
+			upload.flush({
+				data: { import: { ...RUNNING, type: "wishlist" } }
+			});
+
+			expect(
+				await screen.findByRole("heading", {
+					name: "Importing your wishlist"
+				})
+			).toBeInTheDocument();
+		});
+
+		it("keeps the file when it belongs to the other option, so switching is enough", async () => {
+			await renderPage();
+			await user.upload(fileInput(), csv("wishlist.csv"));
+			await user.click(importButton());
+			fail(uploads()[0], 400, "LIBRARY_IMPORT_TYPE_MISMATCH");
+			expect(await screen.findByRole("alert")).toHaveTextContent(
+				"Switch between Library and Wishlist"
+			);
+
+			await pickType("Wishlist");
+
+			expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+			expect(screen.getByText("wishlist.csv")).toBeInTheDocument();
+			await user.click(importButton());
+			const [upload] = uploads();
+			expect(upload.request.params.get("type")).toBe("wishlist");
+			upload.flush({ data: { import: RUNNING } });
+		});
+
+		it("does not switch while the file uploads", async () => {
+			await renderPage();
+			await user.upload(fileInput(), csv());
+			await user.click(importButton());
+
+			screen.getByRole("radio", { name: "Wishlist" }).click();
+
+			expect(
+				screen.getByRole("radio", { name: "Library" })
+			).toBeChecked();
+			uploads()[0].flush({ data: { import: RUNNING } });
+		});
+
+		it("talks about Want to Get in the result and in the undo, without suggestions", async () => {
+			const { fixture } = await renderFinished(
+				[libraryImportRow({ result: "already_owned" })],
+				WISHLIST_IMPORT
+			);
+
+			expect(
+				screen.getAllByText("Already on Want to Get").length
+			).toBeGreaterThan(0);
+			expect(screen.queryByText(/on your profile/)).toBeNull();
+			await user.click(
+				screen.getByRole("button", { name: "Undo import" })
+			);
+			const dialog = await screen.findByRole("dialog");
+			expect(dialog).toHaveTextContent("Want to Get");
+			expect(dialog).not.toHaveTextContent("My Shelf");
+			await user.click(
+				within(dialog).getByRole("button", { name: "Undo import" })
+			);
+			const undone = libraryImport({
+				type: "wishlist",
+				status: "undone"
+			});
+			http.expectOne(`${BASE}/i1/undo`).flush({
+				data: { removed: 19, kept: 0, import: undone }
+			});
+			await fixture.whenStable();
+			flushLatest(undone);
+			flushRows(expectRows(), []);
+
+			expect(
+				await screen.findByText("Removed 19 games from Want to Get.")
+			).toBeInTheDocument();
+		});
+
+		it("starts on the wishlist when that import stopped early", async () => {
+			await renderFinished(
+				[],
+				libraryImport({ type: "wishlist", status: "failed" })
+			);
+
+			expect(
+				screen.getByRole("radio", { name: "Wishlist" })
+			).toBeChecked();
+		});
 	});
 
 	it("offers a retry when the page can't load", async () => {
@@ -629,7 +761,7 @@ describe("Settings › Import library interaction", () => {
 
 			expect(
 				screen.getByText(
-					/^Dec 1, 2026 · \d{2}:\d{2} · Shown on your profile$/
+					/^Library · Dec 1, 2026 · \d{2}:\d{2} · Shown on your profile$/
 				)
 			).toBeInTheDocument();
 		});
