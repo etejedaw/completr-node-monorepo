@@ -94,7 +94,7 @@ describe("HelpPage", () => {
 		expect(screen.getByText("09 · Privacy")).toBeInTheDocument();
 	});
 
-	it("explains how to import a Steam library, its limit, visibility and undo", async () => {
+	it("explains how to import a Steam library or wishlist, its limit, visibility and undo", async () => {
 		await renderHelp();
 
 		const section = document.getElementById("import")!;
@@ -103,9 +103,10 @@ describe("HelpPage", () => {
 		expect(section).toHaveTextContent("Settings → Import library");
 		expect(section).toHaveTextContent("My Shelf limit");
 		expect(section).toHaveTextContent("show on your profile");
+		expect(section).toHaveTextContent("Want to Get limit");
 		expect(section).toHaveTextContent("Undoing an import");
 		expect(
-			within(section).getByRole("link", { name: /Import your library/ })
+			within(section).getByRole("link", { name: /Import your games/ })
 		).toHaveAttribute("href", "/settings/import");
 	});
 
