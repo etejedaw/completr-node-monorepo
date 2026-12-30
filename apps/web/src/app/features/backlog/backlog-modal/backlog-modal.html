@@ -17,7 +17,9 @@
 		[progressNotes]="progress.notes()"
 		[coopMembers]="coop.members()"
 		[platinum]="existingPlatinum()"
+		[finishableCompilation]="finishPrompt()?.compilation?.title ?? null"
 		(navigated)="onClose()"
+		(compilationFinishRequested)="finishCompilation()"
 	/>
 	} @else if (isSearchStep()) {
 	<app-game-search-step

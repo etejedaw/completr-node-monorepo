@@ -1,7 +1,4 @@
-import {
-	type BacklogEntry,
-	type Game
-} from "../../../core/models";
+import { type BacklogEntry, type Game } from "../../../core/models";
 import {
 	type CompilationFinishPrompt,
 	type CompilationNextPrompt
@@ -21,5 +18,6 @@ export type CompilationNextDialogResult = Game;
 
 export interface CompilationFinishDialogData {
 	backlogId: string;
+	requestedByUser?: boolean;
 	prompt: CompilationFinishPrompt;
 }

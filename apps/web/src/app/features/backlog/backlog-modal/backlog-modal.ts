@@ -15,7 +15,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, max, min, required } from "@angular/forms/signals";
 import { RouterLink } from "@angular/router";
 import { injectDialogRef } from "ng-primitives/dialog";
-import { type Observable, of, switchMap } from "rxjs";
+import { catchError, type Observable, of, switchMap } from "rxjs";
 
 import {
 	type BacklogEntry,
@@ -79,6 +79,7 @@ import { injectGameSearch } from "../../../shared/utils/inject-game-search";
 import { BacklogService } from "../backlog";
 import {
 	type BacklogReviewDraft,
+	type CompilationFinishPrompt,
 	type CreateBacklogDto,
 	type UpdateBacklogDto
 } from "../backlog.model";
@@ -252,6 +253,9 @@ export class BacklogModal implements OnInit {
 		this.dialogRef.data.preselectedCompilationParent;
 	protected readonly preselectAddToQueue =
 		this.dialogRef.data.preselectAddToQueue;
+	protected readonly finishPrompt = signal<CompilationFinishPrompt | null>(
+		null
+	);
 	protected readonly isCompilationSummary =
 		this.entry?.isCompilationSummary ?? false;
 	protected readonly allowNewRun = this.dialogRef.data.allowNewRun ?? false;
@@ -517,6 +521,7 @@ export class BacklogModal implements OnInit {
 				this.coop.load();
 				this.loadQueueState(e.id);
 			}
+			this.loadFinishPrompt(e);
 			this.selectedGame.set({
 				id: e.game.id,
 				code: e.game.code,
@@ -573,6 +578,32 @@ export class BacklogModal implements OnInit {
 		if (this.preselectAddToQueue && !this.isEdit()) {
 			this.addToQueue.set(true);
 		}
+	}
+
+	private loadFinishPrompt(entry: BacklogEntry) {
+		if (
+			entry.status !== "completed" ||
+			!entry.compilationGame ||
+			entry.isCompilationSummary
+		)
+			return;
+		this.backlogService
+			.getCompilationPrompt(entry.id)
+			.pipe(
+				catchError(() => of(null)),
+				takeUntilDestroyed(this.destroyRef)
+			)
+			.subscribe(prompt =>
+				this.finishPrompt.set(prompt?.type === "finish" ? prompt : null)
+			);
+	}
+
+	protected finishCompilation() {
+		const prompt = this.finishPrompt();
+		if (!prompt) return;
+		this.finishPrompt.set(null);
+		this.dialogRef.close();
+		this.compilationPrompts.finishRequested(this.entry!.id, prompt);
 	}
 
 	private loadQueueState(backlogId: string) {

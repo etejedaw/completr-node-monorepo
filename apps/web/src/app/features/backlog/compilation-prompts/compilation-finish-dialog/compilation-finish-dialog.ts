@@ -1,5 +1,10 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import {
+	ChangeDetectionStrategy,
+	Component,
+	inject,
+	signal
+} from "@angular/core";
 
 import { problemType } from "../../../../core/utils/problem-details";
 import { GamePoster } from "../../../../shared/components/game-poster/game-poster";
@@ -23,6 +28,8 @@ export class CompilationFinishDialog {
 	protected readonly dialog =
 		injectCompilationPromptDialog<CompilationFinishDialogData>();
 	protected readonly prompt = this.dialog.data.prompt;
+	protected readonly requestedByUser =
+		this.dialog.data.requestedByUser ?? false;
 	protected readonly unavailable = signal(false);
 
 	protected accept() {
@@ -36,10 +43,7 @@ export class CompilationFinishDialog {
 	}
 
 	private explainFailure(error: unknown) {
-		if (
-			problemType(error) === SUMMARY_NOT_AVAILABLE ||
-			isNotFound(error)
-		) {
+		if (problemType(error) === SUMMARY_NOT_AVAILABLE || isNotFound(error)) {
 			this.unavailable.set(true);
 			this.dialog.fail(
 				"This summary can't be added anymore. The compilation may already be in My Games, or one of its games changed."

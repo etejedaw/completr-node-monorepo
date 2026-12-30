@@ -21,6 +21,7 @@ import { InterruptionsService } from "../../../core/services/interruptions";
 import { ToastService } from "../../../core/services/toast";
 import { BacklogService } from "../backlog";
 import {
+	type CompilationFinishPrompt,
 	type CompilationNextPrompt,
 	type CompilationPrompt
 } from "../backlog.model";
@@ -69,6 +70,21 @@ export class CompilationPrompts {
 		this.completedRuns.next(saved);
 	}
 
+	finishRequested(backlogId: string, prompt: CompilationFinishPrompt) {
+		this.interruptions
+			.whenCalm()
+			.pipe(
+				switchMap(() =>
+					this.showFinish({
+						backlogId,
+						prompt,
+						requestedByUser: true
+					})
+				)
+			)
+			.subscribe();
+	}
+
 	private promptsEnabled(): boolean {
 		const user = this.authService.user();
 		return !!user && user.compilationPromptsEnabled !== false;
@@ -105,18 +121,22 @@ export class CompilationPrompts {
 	): Observable<unknown> {
 		if (prompt.type === "next") return this.showNext(prompt);
 		if (prompt.type !== "finish") return EMPTY;
+		return this.showFinish({ backlogId, prompt });
+	}
+
+	private showFinish(data: CompilationFinishDialogData): Observable<unknown> {
 		return this.dialogs.open<CompilationFinishDialogData>(
 			CompilationFinishDialog,
-			{ data: { backlogId, prompt } }
+			{ data }
 		).afterClosed;
 	}
 
 	private showNext(prompt: CompilationNextPrompt): Observable<unknown> {
 		return this.dialogs
-			.open<
-				CompilationNextDialogData,
-				CompilationNextDialogResult
-			>(CompilationNextDialog, { data: { prompt } })
+			.open<CompilationNextDialogData, CompilationNextDialogResult>(
+				CompilationNextDialog,
+				{ data: { prompt } }
+			)
 			.afterClosed.pipe(
 				switchMap(game =>
 					game ? this.openRunForm(prompt, game) : EMPTY
@@ -128,9 +148,7 @@ export class CompilationPrompts {
 		prompt: CompilationNextPrompt,
 		game: Game
 	): Observable<unknown> {
-		return defer(() =>
-			from(import("../backlog-modal/backlog-modal"))
-		).pipe(
+		return defer(() => from(import("../backlog-modal/backlog-modal"))).pipe(
 			switchMap(
 				({ BacklogModal }) =>
 					this.dialogs.open<BacklogModalData, BacklogModalResult>(

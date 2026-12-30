@@ -12,9 +12,9 @@ import userEvent from "@testing-library/user-event";
 import { NgpDialogRef } from "ng-primitives/dialog";
 
 import { type BacklogEntry } from "../../../core/models";
+import { type CompilationPrompt } from "../backlog.model";
 import { CompilationPrompts } from "../compilation-prompts/compilation-prompts";
 import { BacklogModal } from "./backlog-modal";
-
 
 function entry(overrides: Partial<BacklogEntry> = {}): BacklogEntry {
 	return {
@@ -52,9 +52,12 @@ describe("BacklogModal with compilations", () => {
 	let httpTesting: HttpTestingController;
 	const close = vi.fn();
 	const runSaved = vi.fn();
+	const finishRequested = vi.fn();
 	const patches: unknown[] = [];
 	const requested: string[] = [];
 	let patchFailure: number | null;
+	let prompt: CompilationPrompt | null;
+	let promptFailure: number | null;
 
 	function answer(req: TestRequest, current: BacklogEntry) {
 		const { method, url, body } = req.request;
@@ -73,6 +76,13 @@ describe("BacklogModal with compilations", () => {
 				}
 			});
 		}
+		if (url.endsWith("/compilation-prompt"))
+			return promptFailure
+				? req.flush(null, {
+						status: promptFailure,
+						statusText: "Failed"
+					})
+				: req.flush({ data: { prompt } });
 		if (url.endsWith("/score-sources"))
 			return req.flush({ data: { sources: [] } });
 		if (url.endsWith("/mood-tags"))
@@ -84,18 +94,20 @@ describe("BacklogModal with compilations", () => {
 		if (url.includes("/queue")) return req.flush({ data: { queue: [] } });
 		if (url.endsWith("/progress"))
 			return req.flush({ data: { progress: [] } });
-		if (url.endsWith("/coop"))
-			return req.flush({ data: { members: [] } });
+		if (url.endsWith("/coop")) return req.flush({ data: { members: [] } });
 		if (url.endsWith("/tags")) return req.flush({ data: { tags: [] } });
 		throw new Error(`Unexpected request: ${method} ${url}`);
 	}
 
-	async function openEditor(current: BacklogEntry) {
+	async function openDetail(current: BacklogEntry) {
 		await render(BacklogModal, {
 			providers: [
 				provideHttpClient(),
 				provideHttpClientTesting(),
-				{ provide: CompilationPrompts, useValue: { runSaved } },
+				{
+					provide: CompilationPrompts,
+					useValue: { runSaved, finishRequested }
+				},
 				{
 					provide: NgpDialogRef,
 					useValue: {
@@ -112,6 +124,10 @@ describe("BacklogModal with compilations", () => {
 			routes: []
 		});
 		httpTesting = TestBed.inject(HttpTestingController);
+	}
+
+	async function openEditor(current: BacklogEntry) {
+		await openDetail(current);
 		await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 	}
 
@@ -128,6 +144,8 @@ describe("BacklogModal with compilations", () => {
 		patches.length = 0;
 		requested.length = 0;
 		patchFailure = null;
+		prompt = null;
+		promptFailure = null;
 		vi.stubGlobal(
 			"matchMedia",
 			vi.fn(() => ({
@@ -218,5 +236,70 @@ describe("BacklogModal with compilations", () => {
 		expect(close.mock.invocationCallOrder[0]).toBeLessThan(
 			runSaved.mock.invocationCallOrder[0]
 		);
+	});
+
+	const finishPrompt = {
+		type: "finish",
+		compilation: { id: "c1", code: "trilogy", title: "Trilogy" },
+		parts: []
+	} as unknown as CompilationPrompt;
+	const nextPrompt = { ...finishPrompt, type: "next" } as CompilationPrompt;
+	const summaryButton = () =>
+		screen.queryByRole("button", { name: /Add compilation summary/ });
+
+	it("closes the detail and asks for the summary once from a finished run", async () => {
+		const current = entry({ status: "completed" });
+		prompt = finishPrompt;
+		await openDetail(current);
+		answerPending(current);
+
+		await userEvent.dblClick(
+			await screen.findByRole("button", {
+				name: /Add compilation summary/
+			})
+		);
+
+		expect(close).toHaveBeenCalledOnce();
+		expect(finishRequested).toHaveBeenCalledExactlyOnceWith(
+			"b1",
+			finishPrompt
+		);
+	});
+
+	it.each([
+		["a game is still missing", nextPrompt, null],
+		["there is nothing to finish", null, null],
+		["the check fails", finishPrompt, 500]
+	])("does not offer the summary when %s", async (_, answered, failure) => {
+		const current = entry({ status: "completed" });
+		prompt = answered;
+		promptFailure = failure;
+		await openDetail(current);
+		answerPending(current);
+
+		await waitFor(() =>
+			expect(
+				requested.some(url => url.endsWith("/compilation-prompt"))
+			).toBe(true)
+		);
+		expect(summaryButton()).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Edit" })).toBeEnabled();
+	});
+
+	it.each([
+		["an unfinished run", entry()],
+		[
+			"a standalone run",
+			entry({ status: "completed", compilationGame: null })
+		],
+		["a summary", summary()]
+	])("does not check for a summary from %s", async (_, current) => {
+		await openDetail(current);
+		answerPending(current);
+
+		expect(requested.some(url => url.endsWith("/compilation-prompt"))).toBe(
+			false
+		);
+		expect(summaryButton()).not.toBeInTheDocument();
 	});
 });

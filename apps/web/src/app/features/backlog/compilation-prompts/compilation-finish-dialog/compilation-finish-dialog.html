@@ -64,7 +64,7 @@
 		>
 			Got it
 		</button>
-		} @else {
+		} @else { @if (!requestedByUser) {
 		<button
 			uiButton
 			variant="ghost"
@@ -75,6 +75,7 @@
 		>
 			Don't ask again
 		</button>
+		}
 		<button
 			uiButton
 			variant="ghost"

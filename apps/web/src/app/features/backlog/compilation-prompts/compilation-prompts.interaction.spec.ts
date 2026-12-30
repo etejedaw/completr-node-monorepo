@@ -22,7 +22,10 @@ import { type BacklogEntry, type Game } from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { InterruptionsService } from "../../../core/services/interruptions";
 import { UiDialog, UiToastContainer } from "../../../shared/ui";
-import { type CompilationPrompt } from "../backlog.model";
+import {
+	type CompilationFinishPrompt,
+	type CompilationPrompt
+} from "../backlog.model";
 import { CompilationPromptActions } from "./compilation-prompt-actions";
 import { CompilationPrompts } from "./compilation-prompts";
 
@@ -214,11 +217,7 @@ describe("CompilationPrompts", () => {
 		["the run is standalone", run({ compilationGame: null }), "playing"],
 		["the run is not completed", run({ status: "abandoned" }), "playing"],
 		["the run was already completed", run(), "completed"],
-		[
-			"the run is a summary",
-			run({ isCompilationSummary: true }),
-			"playing"
-		]
+		["the run is a summary", run({ isCompilationSummary: true }), "playing"]
 	])("never asks when %s", async (_, saved, previousStatus) => {
 		await renderHost();
 
@@ -477,5 +476,28 @@ describe("CompilationPrompts", () => {
 		);
 		expect(changes).toBe(0);
 		httpTesting.verify();
+	});
+
+	it("shows the summary on request with suggestions off, without the opt-out", async () => {
+		await renderHost(false);
+		prompts.finishRequested("b1", finishPrompt as CompilationFinishPrompt);
+
+		const dialog = await finishDialog();
+		expect(
+			within(dialog).queryByRole("button", { name: "Don't ask again" })
+		).not.toBeInTheDocument();
+
+		await userEvent.dblClick(button(dialog, "Add summary"));
+		(
+			await request(
+				"POST",
+				`${api}/users/me/backlog/b1/compilation-summary`
+			)
+		).flush({ data: { backlog: run({ id: "s1" }) } });
+
+		await waitFor(() => expect(changes).toBe(1));
+		httpTesting.expectNone(
+			`${api}/users/me/backlog/b1/compilation-summary`
+		);
 	});
 });

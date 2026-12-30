@@ -21,7 +21,7 @@ import { RatioSummary } from "../../../../shared/components/ratio-summary/ratio-
 import { StarRating } from "../../../../shared/components/star-rating/star-rating";
 import { CoverUrlPipe } from "../../../../shared/pipes/cover-url";
 import { GameArtPipe } from "../../../../shared/pipes/game-art";
-import { UiAvatar, UiBadge, UiEyebrow } from "../../../../shared/ui";
+import { UiAvatar, UiBadge, UiButton, UiEyebrow } from "../../../../shared/ui";
 import { type ProgressNote } from "../../../backlog-progress/backlog-progress.model";
 import { type CoopMember } from "../../../coop-runs/coop-runs.model";
 import { MAX_CRITIC_SCORE } from "../reference-values";
@@ -47,6 +47,7 @@ const MISSING_VALUE = "—";
 		StarRating,
 		UiAvatar,
 		UiBadge,
+		UiButton,
 		UiEyebrow,
 		GameArtPipe
 	],
@@ -59,7 +60,9 @@ export class BacklogEntrySummary {
 	readonly progressNotes = input<readonly ProgressNote[]>([]);
 	readonly coopMembers = input<readonly CoopMember[]>([]);
 	readonly platinum = input<GamePlatinum | null>(null);
+	readonly finishableCompilation = input<string | null>(null);
 	readonly navigated = output<void>();
+	readonly compilationFinishRequested = output<void>();
 
 	private readonly locale = inject(LOCALE_ID);
 
