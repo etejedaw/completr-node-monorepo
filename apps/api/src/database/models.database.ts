@@ -29,6 +29,8 @@ import "../games/game.model";
 import "../genres/genres.model";
 import "../invitations/user-invitation.model";
 import "../jobs/job.model";
+import "../library-imports/library-import-row.model";
+import "../library-imports/library-import.model";
 import "../list-followers/list-follower.model";
 import "../list-items/list-item.model";
 import "../lists/list.model";
