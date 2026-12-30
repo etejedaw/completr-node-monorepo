@@ -259,7 +259,7 @@ describe("Settings › Import library interaction", () => {
 
 		await user.upload(fileInput(), csv());
 		await user.click(importButton());
-		fail(uploads()[0], 429);
+		fail(uploads()[0], 429, "LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED");
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"maximum of 5 imports a day. Try again tomorrow."

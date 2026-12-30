@@ -30,6 +30,9 @@ const LIBRARY_IMPORT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 	LIBRARY_IMPORT_FILE_TOO_LARGE: FILE_TOO_LARGE_MESSAGE,
 	LIBRARY_IMPORT_NOT_FOUND: "This import no longer exists.",
 	LIBRARY_IMPORT_ROW_NOT_FOUND: "This game is no longer part of the import.",
+	LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED: DAILY_UPLOAD_LIMIT_MESSAGE,
+	LIBRARY_IMPORT_RETRY_LIMIT_REACHED:
+		"You've reached the maximum of 5 retries a day. Try again tomorrow.",
 	GAME_NOT_FOUND: "That game is no longer available. Pick another one."
 };
 
@@ -63,18 +66,6 @@ export function libraryImportErrorMessage(
 		return "You've tried this too many times in a row. Wait a few minutes and try again.";
 	if (error.status === CONFLICT_STATUS) return fallback;
 	return isToastedByErrorInterceptor(error.status) ? null : fallback;
-}
-
-export function libraryImportUploadErrorMessage(
-	error: unknown,
-	fallback: string
-): string | null {
-	if (
-		error instanceof HttpErrorResponse &&
-		error.status === RATE_LIMIT_STATUS
-	)
-		return DAILY_UPLOAD_LIMIT_MESSAGE;
-	return libraryImportErrorMessage(error, fallback);
 }
 
 export function isRejectedImportFile(error: unknown): boolean {

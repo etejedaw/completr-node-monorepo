@@ -22,8 +22,7 @@ import {
 	isImportAlreadyActive,
 	isOutdatedImport,
 	isRejectedImportFile,
-	libraryImportErrorMessage,
-	libraryImportUploadErrorMessage
+	libraryImportErrorMessage
 } from "../../../core/utils/library-import-error-message";
 import {
 	UiButton,
@@ -214,7 +213,7 @@ export class SettingsImport implements OnInit {
 	}
 
 	private handleUploadFailure(error: HttpErrorResponse) {
-		const message = libraryImportUploadErrorMessage(
+		const message = libraryImportErrorMessage(
 			error,
 			"Could not upload your file. Check your connection, choose the file again and retry."
 		);

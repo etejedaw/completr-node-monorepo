@@ -3,8 +3,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import {
 	isOutdatedImport,
 	isRejectedImportFile,
-	libraryImportErrorMessage,
-	libraryImportUploadErrorMessage
+	libraryImportErrorMessage
 } from "./library-import-error-message";
 
 const FALLBACK = "Something failed.";
@@ -45,18 +44,22 @@ describe("libraryImportErrorMessage", () => {
 		expect(isRejectedImportFile(failure(413))).toBe(true);
 	});
 
-	it("names the daily maximum only when an upload is rate limited", () => {
-		expect(libraryImportUploadErrorMessage(failure(429), FALLBACK)).toBe(
+	it("names the daily maximum of uploads and of retries", () => {
+		expect(
+			libraryImportErrorMessage(
+				failure(429, "LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED"),
+				FALLBACK
+			)
+		).toBe(
 			"You've reached the maximum of 5 imports a day. Try again tomorrow."
 		);
 		expect(
-			libraryImportUploadErrorMessage(
-				failure(400, "LIBRARY_IMPORT_EMPTY_FILE"),
+			libraryImportErrorMessage(
+				failure(429, "LIBRARY_IMPORT_RETRY_LIMIT_REACHED"),
 				FALLBACK
 			)
-		).toContain("no games in it");
-		expect(libraryImportUploadErrorMessage(failure(500), FALLBACK)).toBe(
-			FALLBACK
+		).toBe(
+			"You've reached the maximum of 5 retries a day. Try again tomorrow."
 		);
 	});
 
