@@ -1,0 +1,432 @@
+import { Op, QueryTypes, type Transaction } from "sequelize";
+
+import * as backlogService from "../../backlog/backlog.service";
+import { libraryImportRetryLimiter } from "../../common/config/rate-limiter.config";
+import { CHRONOLOGICAL_ORDER } from "../../common/constants/chronological-order.constants";
+import { rethrowSequelizeError } from "../../common/errors/sequelize-error.mapper";
+import { type RequestUser } from "../../common/interfaces/request-user.interface";
+import { isRateLimitingActive } from "../../common/middlewares/rate-limiter.middleware";
+import { sequelize } from "../../database/sequelize.database";
+import * as gameShelfServiceError from "../../game-shelf/errors/game-shelf.service-error";
+import * as gameShelfService from "../../game-shelf/game-shelf.service";
+import { GAME_REFERENCE_ATTRS } from "../../games/games.constants";
+import * as gamesService from "../../games/games.service";
+import * as libraryImportsServiceError from "../errors/library-imports.service-error";
+import { LibraryImport } from "../library-import.model";
+import { LibraryImportRow } from "../library-import-row.model";
+import {
+	ACTIVE_IMPORT_STATUSES,
+	DEFAULT_ROWS_PAGE_SIZE,
+	IMPORT_GAME_ATTRS,
+	type LibraryImportRowResult,
+	MAX_ROW_CANDIDATES,
+	MAX_SUGGESTIONS,
+	REQUEUED_ROW_RESULTS,
+	RESOLVABLE_ROW_RESULTS,
+	ROW_INSERT_BATCH_SIZE
+} from "../library-imports.constants";
+import {
+	type CreateLibraryImportInput,
+	type LibraryImportOverview,
+	type QuotaReservation,
+	type RankedLibraryGame,
+	type ResolvedLibraryImportRow,
+	type UndoneLibraryImport
+} from "../library-imports.interface";
+import { type LibraryImportRowCounts } from "../library-imports.types";
+import { type LibraryImportRowsQuery } from "../schemas/library-import-rows-query.schema";
+import { toRowResultCounts } from "../utils/to-row-result-counts.util";
+import { refundQuota, reserveQuota } from "./library-import-quota.service";
+import { findSteamPlatform } from "./steam-platform.service";
+
+function rowGameInclude() {
+	return gamesService.gameInclude({
+		attributes: IMPORT_GAME_ATTRS,
+		required: false
+	});
+}
+
+async function countRowResults(
+	importId: string,
+	transaction?: Transaction
+): Promise<LibraryImportRowCounts> {
+	const groups = await sequelize.query<{
+		result: LibraryImportRowResult;
+		total: number;
+	}>(
+		`SELECT result, COUNT(*)::int AS total FROM "LibraryImportRows" WHERE "importId" = :importId GROUP BY result`,
+		{ replacements: { importId }, type: QueryTypes.SELECT, transaction }
+	);
+	return toRowResultCounts(groups);
+}
+
+async function toOverview(
+	libraryImport: LibraryImport,
+	transaction?: Transaction
+): Promise<LibraryImportOverview> {
+	return {
+		libraryImport,
+		counts: await countRowResults(libraryImport.id, transaction)
+	};
+}
+
+async function requireOwnImport(
+	userId: string,
+	importId: string,
+	transaction?: Transaction
+) {
+	const libraryImport = await LibraryImport.findOne({
+		where: { id: importId, userId },
+		transaction
+	});
+	if (!libraryImport) throw libraryImportsServiceError.notFoundError();
+	return libraryImport;
+}
+
+async function requireFinishedImport(
+	userId: string,
+	importId: string,
+	transaction: Transaction
+) {
+	const libraryImport = await requireOwnImport(userId, importId, transaction);
+	if (ACTIVE_IMPORT_STATUSES.includes(libraryImport.status))
+		throw libraryImportsServiceError.notFinishedError();
+	if (libraryImport.status === "undone")
+		throw libraryImportsServiceError.alreadyUndoneError();
+	return libraryImport;
+}
+
+async function requireOwnRow(
+	importId: string,
+	rowId: string,
+	transaction?: Transaction
+) {
+	const row = await LibraryImportRow.findOne({
+		where: { id: rowId, importId },
+		transaction
+	});
+	if (!row) throw libraryImportsServiceError.rowNotFoundError();
+	return row;
+}
+
+export async function createLibraryImport({
+	user,
+	rows,
+	isPublic
+}: CreateLibraryImportInput): Promise<LibraryImportOverview> {
+	try {
+		return await sequelize.transaction(async transaction => {
+			const libraryImport = await LibraryImport.create(
+				{ userId: user.id, isPublic, totalRows: rows.length },
+				{ transaction }
+			);
+			const records = rows.map((row, index) => ({
+				...row,
+				importId: libraryImport.id,
+				position: index + 1
+			}));
+			for (
+				let start = 0;
+				start < records.length;
+				start += ROW_INSERT_BATCH_SIZE
+			)
+				await LibraryImportRow.bulkCreate(
+					records.slice(start, start + ROW_INSERT_BATCH_SIZE),
+					{ transaction }
+				);
+			return toOverview(libraryImport, transaction);
+		});
+	} catch (error) {
+		rethrowSequelizeError(error, {
+			unique: libraryImportsServiceError.alreadyActiveError
+		});
+	}
+}
+
+export async function findLatestLibraryImport(
+	userId: string
+): Promise<LibraryImportOverview | null> {
+	const libraryImport = await LibraryImport.findOne({
+		where: { userId },
+		order: [
+			["queuedAt", "DESC"],
+			["id", "DESC"]
+		]
+	});
+	return libraryImport ? toOverview(libraryImport) : null;
+}
+
+export async function findLibraryImportRows(
+	userId: string,
+	importId: string,
+	{ result, limit, offset }: LibraryImportRowsQuery
+) {
+	await requireOwnImport(userId, importId);
+	const { rows, count } = await LibraryImportRow.findAndCountAll({
+		where: { importId, ...(result && { result }) },
+		include: [rowGameInclude()],
+		order: [
+			["position", "ASC"],
+			["id", "ASC"]
+		],
+		limit: limit ?? DEFAULT_ROWS_PAGE_SIZE,
+		offset: offset ?? 0
+	});
+	return { rows, total: count };
+}
+
+export async function findLibraryImportRowsForExport(
+	userId: string,
+	importId: string
+) {
+	await requireOwnImport(userId, importId);
+	return LibraryImportRow.findAll({
+		where: { importId },
+		include: [rowGameInclude()],
+		order: [
+			["position", "ASC"],
+			["id", "ASC"]
+		]
+	});
+}
+
+async function requeueImport(
+	libraryImport: LibraryImport,
+	transaction: Transaction
+) {
+	await LibraryImportRow.update(
+		{
+			result: "pending",
+			reason: null,
+			candidateGameIds: [],
+			gameId: null
+		},
+		{
+			where: {
+				importId: libraryImport.id,
+				result: REQUEUED_ROW_RESULTS
+			},
+			transaction
+		}
+	);
+	await libraryImport.update(
+		{ status: "queued", queuedAt: new Date(), completedAt: null },
+		{ transaction }
+	);
+}
+
+async function hasWorkToRetry(
+	{ id, status }: LibraryImport,
+	transaction: Transaction
+) {
+	if (status === "failed") return true;
+	const retryableCount = await LibraryImportRow.count({
+		where: { importId: id, result: REQUEUED_ROW_RESULTS },
+		transaction
+	});
+	return retryableCount > 0;
+}
+
+export async function retryLibraryImport(
+	user: RequestUser,
+	importId: string,
+	isLimitingActive = isRateLimitingActive()
+): Promise<LibraryImportOverview> {
+	let reservation: QuotaReservation | null = null;
+	try {
+		return await gameShelfService.withLockedShelf(
+			user.id,
+			async transaction => {
+				const libraryImport = await requireFinishedImport(
+					user.id,
+					importId,
+					transaction
+				);
+				if (await hasWorkToRetry(libraryImport, transaction)) {
+					reservation = await reserveQuota(
+						libraryImportRetryLimiter,
+						user,
+						libraryImportsServiceError.retryLimitError,
+						isLimitingActive
+					);
+					await requeueImport(libraryImport, transaction);
+				}
+				return toOverview(libraryImport, transaction);
+			}
+		);
+	} catch (error) {
+		await refundQuota(libraryImportRetryLimiter, reservation);
+		rethrowSequelizeError(error, {
+			unique: libraryImportsServiceError.alreadyActiveError
+		});
+	}
+}
+
+async function findGamesInOrder(gameIds: string[]) {
+	const games = await gamesService.findGamesByIds(gameIds);
+	const gameById = new Map(games.map(game => [game.id, game]));
+	return gameIds.flatMap(id => {
+		const game = gameById.get(id);
+		return game?.isActive ? [game] : [];
+	});
+}
+
+export async function findRowCandidates(
+	userId: string,
+	importId: string,
+	rowId: string
+) {
+	await requireOwnImport(userId, importId);
+	const row = await requireOwnRow(importId, rowId);
+	if (!RESOLVABLE_ROW_RESULTS.includes(row.result)) return [];
+
+	const candidates = await findGamesInOrder(row.candidateGameIds);
+	const games =
+		candidates.length > 0
+			? candidates
+			: await gamesService.searchGamesLocal(row.title);
+	return games.slice(0, MAX_ROW_CANDIDATES);
+}
+
+export async function resolveLibraryImportRow(
+	user: RequestUser,
+	importId: string,
+	rowId: string,
+	gameId: string
+): Promise<ResolvedLibraryImportRow> {
+	const [platform, limit] = await Promise.all([
+		findSteamPlatform(),
+		gameShelfService.resolveShelfLimit(user)
+	]);
+
+	return gameShelfService.withLockedShelf(user.id, async transaction => {
+		const libraryImport = await requireFinishedImport(
+			user.id,
+			importId,
+			transaction
+		);
+		const row = await requireOwnRow(importId, rowId, transaction);
+		if (!RESOLVABLE_ROW_RESULTS.includes(row.result))
+			throw libraryImportsServiceError.rowAlreadyResolvedError();
+
+		const outcomes = await gameShelfService.importShelfCopies(
+			{
+				userId: user.id,
+				platformId: platform.id,
+				isPublic: libraryImport.isPublic,
+				limit,
+				copies: [{ key: row.id, gameId, addedAt: new Date() }]
+			},
+			transaction
+		);
+		const outcome = outcomes.get(row.id);
+		if (!outcome || outcome.status === "limit_reached")
+			throw gameShelfServiceError.limitReachedError();
+
+		await row.update(
+			{
+				result: outcome.status,
+				reason: null,
+				candidateGameIds: [],
+				gameId,
+				gameShelfId: outcome.status === "added" ? outcome.entryId : null
+			},
+			{ transaction }
+		);
+		await row.reload({ include: [rowGameInclude()], transaction });
+		return { row, ...(await toOverview(libraryImport, transaction)) };
+	});
+}
+
+async function findImportedShelfEntryIds(
+	importId: string,
+	transaction?: Transaction
+) {
+	const rows = await LibraryImportRow.findAll({
+		where: {
+			importId,
+			result: "added",
+			gameShelfId: { [Op.ne]: null }
+		},
+		attributes: ["gameShelfId"],
+		transaction
+	});
+	return rows.flatMap(({ gameShelfId }) => gameShelfId ?? []);
+}
+
+export async function undoLibraryImport(
+	userId: string,
+	importId: string
+): Promise<UndoneLibraryImport> {
+	return gameShelfService.withLockedShelf(userId, async transaction => {
+		const libraryImport = await requireFinishedImport(
+			userId,
+			importId,
+			transaction
+		);
+		const { removed, kept } =
+			await gameShelfService.removeUneditedShelfEntries(
+				userId,
+				await findImportedShelfEntryIds(importId, transaction),
+				transaction
+			);
+		await LibraryImportRow.update(
+			{ result: "undone" },
+			{
+				where: { importId, result: "added", gameShelfId: null },
+				transaction
+			}
+		);
+		await libraryImport.update({ status: "undone" }, { transaction });
+		return {
+			removed,
+			kept,
+			...(await toOverview(libraryImport, transaction))
+		};
+	});
+}
+
+export async function findLibraryImportSuggestions(
+	userId: string,
+	importId: string
+): Promise<RankedLibraryGame[]> {
+	await requireOwnImport(userId, importId);
+	const addedRows = await LibraryImportRow.findAll({
+		where: { importId, result: "added", gameId: { [Op.ne]: null } },
+		attributes: ["gameId", "gameShelfId"]
+	});
+	const gameIds = addedRows.flatMap(({ gameId }) => gameId ?? []);
+	const playedGameIds = await backlogService.findGameIdsInBacklogByUser(
+		userId,
+		gameIds
+	);
+	return gameShelfService.findBestRatioShelfGames(
+		userId,
+		addedRows.flatMap(({ gameShelfId }) => gameShelfId ?? []),
+		playedGameIds,
+		MAX_SUGGESTIONS
+	);
+}
+
+export async function findLibraryImportsForDataExport(userId: string) {
+	return LibraryImport.findAll({
+		where: { userId },
+		include: [
+			{
+				model: LibraryImportRow,
+				separate: true,
+				include: [
+					gamesService.gameInclude({
+						attributes: GAME_REFERENCE_ATTRS,
+						required: false
+					})
+				],
+				order: [
+					["position", "ASC"],
+					["id", "ASC"]
+				]
+			}
+		],
+		order: CHRONOLOGICAL_ORDER
+	});
+}

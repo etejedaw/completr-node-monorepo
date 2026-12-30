@@ -12,6 +12,7 @@ import { type StoppableScheduler } from "./jobs/jobs.interface";
 import * as jobsService from "./jobs/jobs.service";
 import { startNightlyExternalDataScheduler } from "./jobs/nightly-external-data.scheduler";
 import { startRewindFreezeScheduler } from "./jobs/rewind-freeze.scheduler";
+import { startLibraryImportQueue } from "./library-imports/services/library-import-queue.service";
 import { MetacriticClient } from "./metacritic/metacritic.provider";
 import { createApp } from "./server";
 import { WikidataClient } from "./wikidata/wikidata.provider";
@@ -76,6 +77,7 @@ async function closeDatabaseAndExit() {
 function startSchedulers(): StoppableScheduler[] {
 	return [
 		startRewindFreezeScheduler(),
+		startLibraryImportQueue(),
 		...(environmentConfig.NIGHTLY_EXTERNAL_DATA_ENABLED
 			? [startNightlyExternalDataScheduler()]
 			: [])
