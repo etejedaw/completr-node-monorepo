@@ -17,7 +17,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		path: "appearance",
 		label: "Appearance",
 		icon: "palette",
-		description: "Theme and colors"
+		description: "Theme and suggestions"
 	},
 	{
 		path: "security",

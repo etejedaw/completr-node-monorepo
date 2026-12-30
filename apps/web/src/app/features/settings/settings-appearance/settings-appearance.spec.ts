@@ -30,9 +30,13 @@ describe("SettingsAppearance", () => {
 	const catalog = [...THEME_CATALOG, premiumTheme];
 	const grantedFeatures = signal<string[]>([]);
 	const loggedIn = signal(true);
-	const user = signal<{ largePagesEnabled: boolean } | null>(null);
+	const user = signal<{
+		largePagesEnabled?: boolean;
+		compilationPromptsEnabled?: boolean;
+	} | null>(null);
 	const loadUser = vi.fn();
 	const setLargePagesEnabled = vi.fn();
+	const setCompilationPromptsEnabled = vi.fn();
 	const themeService = {
 		catalog,
 		currentId: vi.fn(),
@@ -61,7 +65,8 @@ describe("SettingsAppearance", () => {
 							grantedFeatures().includes(feature),
 						isLoggedIn: loggedIn.asReadonly(),
 						loadUser,
-						setLargePagesEnabled
+						setLargePagesEnabled,
+						setCompilationPromptsEnabled
 					}
 				},
 				{ provide: ToastService, useValue: toast },
@@ -266,7 +271,9 @@ describe("SettingsAppearance", () => {
 		it("is hidden without access and marked as premium with it", async () => {
 			grantedFeatures.set(["themes.premium"]);
 			const { fixture } = await renderAppearance();
-			expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("switch", { name: "Larger pages" })
+			).not.toBeInTheDocument();
 
 			grantedFeatures.set(["pagination.extended"]);
 			fixture.detectChanges();
@@ -338,6 +345,51 @@ describe("SettingsAppearance", () => {
 				"Larger pages require a premium account."
 			);
 			expect(loadUser).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe("compilation suggestions", () => {
+		const suggestionsSwitch = () =>
+			screen.getByRole("switch", { name: "Compilation suggestions" });
+
+		it("is available to free accounts and saves once on repeated clicks", async () => {
+			const typist = userEvent.setup();
+			const saved = new Subject<unknown>();
+			setCompilationPromptsEnabled.mockReturnValue(saved);
+			user.set({ compilationPromptsEnabled: false });
+			const { fixture } = await renderAppearance();
+			expect(suggestionsSwitch()).not.toBeChecked();
+
+			await typist.dblClick(suggestionsSwitch());
+			user.set({ compilationPromptsEnabled: true });
+			saved.next({});
+			fixture.detectChanges();
+
+			expect(
+				setCompilationPromptsEnabled
+			).toHaveBeenCalledExactlyOnceWith(true);
+			expect(suggestionsSwitch()).toBeChecked();
+			expect(toast.success).toHaveBeenCalledWith(
+				"Compilation suggestions are on."
+			);
+		});
+
+		it("goes back to the saved value when the request fails", async () => {
+			const typist = userEvent.setup();
+			const saved = new Subject<unknown>();
+			setCompilationPromptsEnabled.mockReturnValue(saved);
+			user.set({ compilationPromptsEnabled: true });
+			const { fixture } = await renderAppearance();
+
+			await typist.click(suggestionsSwitch());
+			expect(suggestionsSwitch()).not.toBeChecked();
+			saved.error(new HttpErrorResponse({ status: 500 }));
+			fixture.detectChanges();
+
+			expect(suggestionsSwitch()).toBeChecked();
+			expect(toast.error).toHaveBeenCalledWith(
+				"Could not save your compilation suggestions."
+			);
 		});
 	});
 });

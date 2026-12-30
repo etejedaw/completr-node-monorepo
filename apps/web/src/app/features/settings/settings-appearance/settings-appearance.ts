@@ -62,6 +62,10 @@ export class SettingsAppearance implements OnInit {
 		() => this.user()?.largePagesEnabled ?? true
 	);
 	protected readonly savingLargePages = signal(false);
+	protected readonly compilationPromptsEnabled = linkedSignal(
+		() => this.user()?.compilationPromptsEnabled ?? true
+	);
+	protected readonly savingCompilationPrompts = signal(false);
 	protected readonly pageSize = OWN_LIST_PAGE_SIZE;
 	protected readonly largePageSize = LARGE_OWN_LIST_PAGE_SIZE;
 
@@ -111,6 +115,33 @@ export class SettingsAppearance implements OnInit {
 				} else {
 					this.toast.warning("Could not save theme.");
 				}
+			}
+		});
+	}
+
+	protected setCompilationPrompts(enabled: boolean) {
+		if (
+			this.savingCompilationPrompts() ||
+			enabled === this.compilationPromptsEnabled()
+		)
+			return;
+		this.compilationPromptsEnabled.set(enabled);
+		this.savingCompilationPrompts.set(true);
+		this.authService.setCompilationPromptsEnabled(enabled).subscribe({
+			next: () => {
+				this.savingCompilationPrompts.set(false);
+				this.toast.success(
+					`Compilation suggestions are ${enabled ? "on" : "off"}.`
+				);
+			},
+			error: (error: unknown) => {
+				this.savingCompilationPrompts.set(false);
+				this.compilationPromptsEnabled.set(!enabled);
+				reportHttpFailure(
+					this.toast,
+					error,
+					"Could not save your compilation suggestions."
+				);
 			}
 		});
 	}
