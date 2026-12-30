@@ -120,6 +120,17 @@ void describe("GET /admin/users/:userId/data-export", () => {
 		]);
 		assert.equal(body.queue.length, 1);
 		assert.equal(body.gameShelf.length, 1);
+		assert.equal(body.libraryImports[0].status, "completed");
+		assert.deepEqual(body.libraryImports[0].rows, [
+			{
+				position: 1,
+				title: "Cozy Grove",
+				steamId: "1458100",
+				result: "already_owned",
+				reason: null,
+				game: body.gameShelf[0].game
+			}
+		]);
 		assert.equal(body.wishlist[0].game.title, "Wished Game");
 		assert.equal(body.favorites.length, 1);
 		assert.equal(body.lists[0].name, "Comfort games");
