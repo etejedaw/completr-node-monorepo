@@ -100,6 +100,7 @@ void describe("GET /admin/users/:userId/data-export", () => {
 
 		assert.equal(body.account.email, owner.email);
 		assert.equal(body.account.largePagesEnabled, true);
+		assert.equal(body.account.compilationPromptsEnabled, true);
 		assert.equal(body.privacySettings.profileVisibility, "public");
 		assert.equal(body.privacySettings.tagVisibility, "public");
 		assert.equal(
@@ -113,6 +114,7 @@ void describe("GET /admin/users/:userId/data-export", () => {
 			title: "Cozy Grove",
 			slug: seeded.game.code
 		});
+		assert.equal(body.backlog[0].isCompilationSummary, false);
 		assert.equal(body.backlog[0].notes, PRIVATE_BACKLOG_NOTE);
 		assert.equal(body.backlog[0].progress[0].note, "Reached chapter 3");
 		assert.deepEqual(body.backlog[0].coopPartners, [

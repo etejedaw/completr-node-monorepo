@@ -65,6 +65,7 @@ function accountSection(user: User) {
 		role: user.role,
 		theme: user.theme,
 		largePagesEnabled: user.largePagesEnabled,
+		compilationPromptsEnabled: user.compilationPromptsEnabled,
 		isActive: user.isActive,
 		createdAt: user.createdAt,
 		updatedAt: user.updatedAt
@@ -117,6 +118,7 @@ function backlogSection(bundle: PersonalDataBundle) {
 		score: entry.score ?? null,
 		duration: entry.duration ?? null,
 		userRating: entry.userRating ?? null,
+		isCompilationSummary: entry.isCompilationSummary,
 		isPublic: entry.isPublic,
 		notes: entry.notes ?? null,
 		progress: (progressByBacklog.get(entry.id) ?? []).map(progress => ({
