@@ -104,11 +104,13 @@ Cada entrada dice la regla y la razón, y está pensada para quien va a escribir
 
 ---
 
-## Importación de la biblioteca
+## Importación de la biblioteca y la wishlist
 
-- **Todo lo que cambia una importación (un lote, resolver una fila, reintentar, deshacer) va bajo el lock `game-shelf:<userId>`** y vuelve a leer el estado dentro de la transacción. Es el mismo lock que protege el límite de My Shelf, así que no hay un segundo lock con el que interbloquearse.
+- **Todo lo que cambia una importación (un lote, resolver una fila, reintentar, deshacer) va bajo el lock de su destino** (`game-shelf:<userId>` para la biblioteca, `wishlist:<userId>` para la wishlist) y vuelve a leer el estado dentro de la transacción. Es el mismo lock que protege el límite de ese destino, y una importación nunca toma los dos, así que no hay un segundo lock con el que interbloquearse.
 - **Las copias y el resultado de sus filas se guardan en la misma transacción.** Un corte deja las filas en `pending` y el siguiente arranque continúa sin duplicar. `GameShelves` no tiene una restricción única que lo impida, porque hay copias repetidas anteriores.
 - **Deshacer reconoce una copia editada porque `updatedAt` difiere de `createdAt`.** Un proceso que modifique `GameShelves` sin que lo pida el usuario tiene que conservar `updatedAt`, o esas copias dejarán de poder deshacerse.
+- **Una entrada importada a Want to Get usa como id el de su fila en `LibraryImportRows`.** Así deshacer sabe cuáles creó sin otra columna, y un juego que el usuario quitó y volvió a añadir se conserva. Por eso reordenar la lista, que borra y recrea las entradas, mantiene su `id` y su `createdAt`.
+- **Un archivo del otro tipo se rechaza antes de importar**, si sus columnas permiten notarlo (`DISTINCTIVE_FILE_COLUMNS`). Con solo `game` e `id` no hay forma de saberlo y se acepta.
 - **Las copias importadas llevan `createdAt` igual a `queuedAt` más su posición en milisegundos**, para conservar el orden del archivo.
 - **La cola supone una sola instancia de la API y procesa una importación a la vez.** Al arrancar, toda importación `running` vuelve a la cola: con varias réplicas, una le quitaría el trabajo a otra.
 - **Cada importación busca como máximo 200 títulos en RAWG, reintentos incluidos** (`RAWG_LOOKUPS_PER_IMPORT`), porque su plan gratis da 20.000 consultas al mes y un archivo inventado podría gastarlas. Se suma después de cada lote, para que un corte no pierda la cuenta. Al agotarlo se sigue solo con IGDB.
