@@ -12,6 +12,8 @@ import { UserFranchise } from "../../src/franchises/user-franchise.model";
 import { GamePlatinum } from "../../src/game-platinum/game-platinum.model";
 import { GameReport } from "../../src/game-reports/game-report.model";
 import { UserInvitation } from "../../src/invitations/user-invitation.model";
+import { LibraryImport } from "../../src/library-imports/library-import.model";
+import { LibraryImportRow } from "../../src/library-imports/library-import-row.model";
 import { ListFollower } from "../../src/list-followers/list-follower.model";
 import { ListItem } from "../../src/list-items/list-item.model";
 import { MoodTagMeta } from "../../src/mood-tags/mood-tag-meta.model";
@@ -157,6 +159,23 @@ async function seedPremiumAndRewind(owner: User) {
 	});
 }
 
+async function seedLibraryImport(owner: User, gameId: string) {
+	const libraryImport = await LibraryImport.create({
+		userId: owner.id,
+		status: "completed",
+		totalRows: 1,
+		completedAt: new Date()
+	});
+	await LibraryImportRow.create({
+		importId: libraryImport.id,
+		position: 1,
+		title: "Cozy Grove",
+		steamId: "1458100",
+		result: "already_owned",
+		gameId
+	});
+}
+
 export async function seedPersonalData(owner: User) {
 	const partner = await createUser();
 	const requester = await createUser();
@@ -177,6 +196,7 @@ export async function seedPersonalData(owner: User) {
 		position: 1
 	});
 	await createShelfEntries(owner.id, game.id, platform.id, 1);
+	await seedLibraryImport(owner, game.id);
 	await createWishlistEntries(owner.id, [wishedGame.id], platform.id);
 	await Favorite.create({ userId: owner.id, gameId: game.id, position: 1 });
 	const { ownList, partnerList } = await seedLists(owner, partner, game.id);

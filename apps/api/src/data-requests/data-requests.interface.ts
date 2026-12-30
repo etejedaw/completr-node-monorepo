@@ -9,6 +9,7 @@ import { type GamePlatinum } from "../game-platinum/game-platinum.model";
 import { type GameReport } from "../game-reports/game-report.model";
 import { type GameShelf } from "../game-shelf/game-shelf.model";
 import { type Game } from "../games/game.model";
+import { type LibraryImport } from "../library-imports/library-import.model";
 import { type ListFollower } from "../list-followers/list-follower.model";
 import { type List } from "../lists/list.model";
 import { type MoodTagMeta } from "../mood-tags/mood-tag-meta.model";
@@ -69,6 +70,7 @@ export interface PersonalDataBundle {
 	coopPartnersByBacklog: Map<string, CoopMemberSummary[]>;
 	queue: Queue[];
 	gameShelf: GameShelf[];
+	libraryImports: LibraryImport[];
 	wishlist: Wishlist[];
 	favorites: Favorite[];
 	ownLists: List[];

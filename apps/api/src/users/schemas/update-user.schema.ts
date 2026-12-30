@@ -26,7 +26,8 @@ export const UpdateUserSchema = z
 		tagVisibility: visibility,
 		acceptFollowRequests: z.boolean().optional(),
 		theme: z.enum(THEME_IDS as [string, ...string[]]).optional(),
-		largePagesEnabled: z.boolean().optional()
+		largePagesEnabled: z.boolean().optional(),
+		compilationPromptsEnabled: z.boolean().optional()
 	})
 	.strict()
 	.readonly();

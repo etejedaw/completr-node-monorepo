@@ -88,6 +88,30 @@
 		}
 	</div>
 </app-settings-panel>
+<section
+	aria-labelledby="settings-compilations-heading"
+	class="flex items-center justify-between gap-4 rounded-card border border-line bg-surface px-5 py-4"
+>
+	<div class="min-w-0">
+		<h2
+			id="settings-compilations-heading"
+			class="m-0 text-sm font-medium text-fg"
+		>
+			Compilation suggestions
+		</h2>
+		<p class="m-0 mt-1 text-xs text-fg-muted leading-relaxed">
+			After you complete a game from a compilation, offer the next one, or
+			a summary once you've finished them all.
+		</p>
+	</div>
+	<ui-switch
+		class="shrink-0"
+		ariaLabel="Compilation suggestions"
+		[checked]="compilationPromptsEnabled()"
+		[disabled]="savingCompilationPrompts()"
+		(checkedChange)="setCompilationPrompts($event)"
+	/>
+</section>
 @if (canUseLargePages()) {
 <section
 	aria-labelledby="settings-page-size-heading"

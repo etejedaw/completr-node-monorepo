@@ -1,7 +1,7 @@
 ---
 lang: en
-version: "2.8"
-updated: 2026-12-24
+version: "2.9"
+updated: 2026-12-30
 title: Privacy Policy
 summary: "The idea is simple: I collect the minimum needed for the app to work, I never sell your data or share it for commercial purposes, and you can ask for a copy or for everything to be deleted whenever you want."
 highlights:
@@ -53,6 +53,8 @@ The people whose data I process are those who request an invitation and those wh
 **Your account.** When you sign up I store your email, an encrypted version of your password (never plain text), your username and, optionally, a display name, bio and avatar.
 
 **Content you create.** What you track inside the app: your game backlog, lists, reviews, tags, progress notes, co-op runs, platinums and the yearly Rewinds you generate. It's the whole point of the service.
+
+**Steam import.** If you upload the file with your Steam library or wishlist, I only use each game's name and identifier. I store the result of each row to show you what happened with it and so you can undo the import. The file itself isn't stored, and the other columns, such as your hours played or the date you wished for a game, are discarded.
 
 **Technical data.** Aggregate usage statistics that don't identify you (see below), and server logs I keep to detect failures and attacks.
 
@@ -106,7 +108,7 @@ I don't hand it to anyone for commercial purposes. But for the app to work, your
 - **Email service** (São Paulo, Brazil). It receives the email address you leave when you request an invitation.
 - **DeepSeek** (China). It writes the AI summary of the Rewind. It only receives data when you generate a Rewind that includes that summary, and only the data for that year: your games, with their dates, platform, genres, hours, your ratings, the reviews you published for them, the tags you gave them and whether you earned their platinum and when, the statistics calculated from them, and the first five games of your Up Next list with their genres, length, tags and how long they have been waiting. Your notes, including the ones on your platinums, and your private runs only go if you turn on their switches. Up Next and your platinums go only if their sections are visible to Everyone or you include your private runs. It receives nothing that identifies you: no email, username, display name or account ID, only your runs. The request is sent from my servers, so it doesn't see your IP address either. The only exception is anything identifying you write yourself in your reviews or tags, or in your notes if you choose to include them. DeepSeek stores and processes that data in China. Its terms don't set how long it keeps what it receives through its API or say whether it uses it to train its models: its general policy allows that use for its own services and lets you object by writing to privacy@deepseek.com. Since the request carries nothing that identifies you, that copy isn't linked to you.
 
-Video game data comes from external catalogs and sites (such as RAWG, IGDB, Metacritic, HowLongToBeat and Wikidata), but that's information I _receive_: I never send your personal data to those services.
+Video game data comes from external catalogs and sites (such as RAWG, IGDB, Metacritic, HowLongToBeat and Wikidata), but that's information I _receive_: I never send your personal data to those services. If you import your Steam library or wishlist, I ask RAWG and IGDB about the games that aren't on Completr yet, using their name or Steam identifier. The request comes from my servers and doesn't say whose games they are.
 
 Beyond those and the image servers described next, there are no third parties. Fonts and icons are served from my own servers, so your browser doesn't connect to Google or any external CDN for them. Game images (covers and backgrounds) are loaded directly from the RAWG and IGDB image servers: your browser connects to them to download the images and, as with any connection, they see your IP address and browser, but they don't receive any other data about you.
 
@@ -124,7 +126,7 @@ The only profile is the Rewind, and it exists only if you ask for it. When you g
 
 ## How long I keep it
 
-- **Your account and your content:** for as long as you want. There's no maximum period and no automatic deletion for inactivity: your backlog stays there until you ask me to delete your account.
+- **Your account and your content:** for as long as you want. There's no maximum period and no automatic deletion for inactivity: your backlog stays there until you ask me to delete your account. The same goes for the log of your imports.
 - **Copy of your data:** if you request one, the file stays available to download in Settings → Your data for 7 days after I approve the request, then it's deleted.
 - **Record of your requests:** I keep a record of each copy or deletion request, with no personal data, only as proof that I answered it.
 - **Invitation request email:** until you ask me to delete it, or at most 12 months after registration opens.

@@ -33,6 +33,7 @@ export class SwipeActions {
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	readonly swipeDisabled = input(false);
+	readonly swipeLeftDisabled = input(false);
 	readonly swipeThreshold = input(88);
 	readonly swipeLeft = output<void>();
 	readonly swipeRight = output<void>();
@@ -99,7 +100,8 @@ export class SwipeActions {
 			this.axis = "x";
 			this.host.nativeElement.setPointerCapture(event.pointerId);
 		}
-		this.offset.set(Math.max(-MAX_TRAVEL, Math.min(MAX_TRAVEL, deltaX)));
+		const leftLimit = this.swipeLeftDisabled() ? 0 : -MAX_TRAVEL;
+		this.offset.set(Math.max(leftLimit, Math.min(MAX_TRAVEL, deltaX)));
 	}
 
 	protected onPointerEnd(event: PointerEvent) {

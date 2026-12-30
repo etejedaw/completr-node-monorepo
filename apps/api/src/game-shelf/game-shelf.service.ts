@@ -1,4 +1,6 @@
-import { Op, type Transaction } from "sequelize";
+import { randomUUID } from "node:crypto";
+
+import { col, literal, Op, type Transaction } from "sequelize";
 
 import { CHRONOLOGICAL_ORDER } from "../common/constants/chronological-order.constants";
 import { rethrowSequelizeError } from "../common/errors/sequelize-error.mapper";
@@ -6,13 +8,18 @@ import { type BulkResult } from "../common/interfaces/bulk-result.interface";
 import { type RequestUser } from "../common/interfaces/request-user.interface";
 import { type PaginationQuery } from "../common/schemas/pagination-query.schema";
 import { acquireAdvisoryLock } from "../common/utils/acquire-advisory-lock.util";
+import { calculateRatio } from "../common/utils/calculate-ratio.util";
 import { buildPlatformFilterWhere } from "../common/utils/platform-filter-where.util";
 import { splitByPresence } from "../common/utils/split-by-presence.util";
 import { buildTextSearchWhere } from "../common/utils/text-search.util";
 import { toBulkSkipped } from "../common/utils/to-bulk-skipped.util";
 import { sequelize } from "../database/sequelize.database";
 import { Game } from "../games/game.model";
-import { GAME_REFERENCE_ATTRS } from "../games/games.constants";
+import {
+	CANONICAL_DURATION_SUBQUERY,
+	CANONICAL_SCORE_SUBQUERY,
+	GAME_REFERENCE_ATTRS
+} from "../games/games.constants";
 import * as moodTagsService from "../mood-tags/mood-tags.service";
 import { Platform } from "../platforms/platform.model";
 import { resolvePremiumAccess } from "../premium-access/services/premium-access.service";
@@ -20,7 +27,13 @@ import { type RegisterGameShelfDto } from "./dtos/register-game-shelf.dto";
 import { type UpdateGameShelfDto } from "./dtos/update-game-shelf.dto";
 import * as gameShelfServiceError from "./errors/game-shelf.service-error";
 import { FREE_SHELF_LIMIT, SHELF_ORDER } from "./game-shelf.constants";
+import {
+	type ImportShelfCopiesInput,
+	type RankedShelfGame,
+	type ShelfUsage
+} from "./game-shelf.interface";
 import { GameShelf } from "./game-shelf.model";
+import { type ShelfCopyOutcome } from "./game-shelf.types";
 import { type GameShelfExportQuery } from "./schemas/game-shelf-export-query.schema";
 import { type GameShelfQuery } from "./schemas/game-shelf-query.schema";
 
@@ -51,6 +64,156 @@ async function lockUserShelf(userId: string, transaction: Transaction) {
 	await acquireAdvisoryLock(`game-shelf:${userId}`, transaction);
 }
 
+export async function withLockedShelf<Result>(
+	userId: string,
+	work: (transaction: Transaction) => Promise<Result>
+): Promise<Result> {
+	return sequelize.transaction(async transaction => {
+		await lockUserShelf(userId, transaction);
+		return work(transaction);
+	});
+}
+
+export async function resolveShelfLimit(
+	user: Pick<RequestUser, "id" | "role">
+): Promise<number | null> {
+	const { allowed } = await resolvePremiumAccess(
+		user,
+		"game-shelf.unlimited"
+	);
+	return allowed ? null : FREE_SHELF_LIMIT;
+}
+
+export async function countShelfEntries(
+	userId: string,
+	transaction?: Transaction
+) {
+	return GameShelf.count({ where: { userId }, transaction });
+}
+
+export async function findShelfUsage(
+	user: Pick<RequestUser, "id" | "role">
+): Promise<ShelfUsage> {
+	const [used, limit] = await Promise.all([
+		countShelfEntries(user.id),
+		resolveShelfLimit(user)
+	]);
+	return { used, limit };
+}
+
+export async function importShelfCopies(
+	{ userId, platformId, isPublic, limit, copies }: ImportShelfCopiesInput,
+	transaction: Transaction
+): Promise<Map<string, ShelfCopyOutcome>> {
+	if (copies.length === 0) return new Map();
+
+	const ownedEntries = await GameShelf.findAll({
+		where: {
+			userId,
+			platformId,
+			gameId: copies.map(({ gameId }) => gameId)
+		},
+		attributes: ["gameId"],
+		transaction
+	});
+	const ownedGameIds = new Set(ownedEntries.map(({ gameId }) => gameId));
+	let freeSlots =
+		limit === null
+			? Number.POSITIVE_INFINITY
+			: limit - (await countShelfEntries(userId, transaction));
+
+	const outcomes = new Map<string, ShelfCopyOutcome>();
+	const newEntries: Record<string, unknown>[] = [];
+	for (const { key, gameId, addedAt } of copies) {
+		if (ownedGameIds.has(gameId)) {
+			outcomes.set(key, { status: "already_owned" });
+			continue;
+		}
+		if (freeSlots <= 0) {
+			outcomes.set(key, { status: "limit_reached" });
+			continue;
+		}
+		const id = randomUUID();
+		newEntries.push({
+			id,
+			userId,
+			gameId,
+			platformId,
+			isPublic,
+			createdAt: addedAt,
+			updatedAt: addedAt
+		});
+		ownedGameIds.add(gameId);
+		freeSlots--;
+		outcomes.set(key, { status: "added", entryId: id });
+	}
+	await GameShelf.bulkCreate(newEntries, { transaction });
+	return outcomes;
+}
+
+export async function removeUneditedShelfEntries(
+	userId: string,
+	ids: string[],
+	transaction: Transaction
+) {
+	const where = { id: ids, userId };
+	const removed = await GameShelf.destroy({
+		where: { ...where, updatedAt: { [Op.eq]: col("createdAt") } },
+		transaction
+	});
+	const kept = await GameShelf.count({ where, transaction });
+	return { removed, kept };
+}
+
+export async function findBestRatioShelfGames(
+	userId: string,
+	entryIds: string[],
+	excludedGameIds: string[],
+	limit: number
+): Promise<RankedShelfGame[]> {
+	const entries = await GameShelf.findAll({
+		where: {
+			id: entryIds,
+			userId,
+			gameId: { [Op.notIn]: excludedGameIds },
+			[Op.and]: [
+				literal(`${CANONICAL_SCORE_SUBQUERY} > 0`),
+				literal(`${CANONICAL_DURATION_SUBQUERY} > 0`)
+			]
+		},
+		attributes: [
+			"id",
+			[literal(`${CANONICAL_SCORE_SUBQUERY}::float8`), "score"],
+			[literal(`${CANONICAL_DURATION_SUBQUERY}::float8`), "duration"]
+		],
+		include: [
+			{
+				model: Game,
+				attributes: [...GAME_ATTRS, "releaseAt"],
+				where: { isActive: true }
+			}
+		],
+		order: [
+			[
+				literal(
+					`${CANONICAL_SCORE_SUBQUERY} / ${CANONICAL_DURATION_SUBQUERY}`
+				),
+				"DESC"
+			],
+			["id", "DESC"]
+		],
+		limit
+	});
+	return entries.map(entry => ({
+		game: entry.Game,
+		ratio:
+			calculateRatio(
+				entry.get("score") as number,
+				entry.get("duration") as number
+			) ?? 0
+	}));
+}
+
 async function createShelfEntry(
 	user: RequestUser,
 	registerGameShelfDto: RegisterGameShelfDto,
@@ -60,10 +223,7 @@ async function createShelfEntry(
 	await lockUserShelf(user.id, transaction);
 
 	if (!unlimited) {
-		const count = await GameShelf.count({
-			where: { userId: user.id },
-			transaction
-		});
+		const count = await countShelfEntries(user.id, transaction);
 		if (count >= FREE_SHELF_LIMIT)
 			throw gameShelfServiceError.limitReachedError();
 	}
@@ -79,24 +239,21 @@ export async function registerGameShelf(
 	registerGameShelfDto: RegisterGameShelfDto,
 	transaction?: Transaction
 ) {
-	const premiumAccess = await resolvePremiumAccess(
-		user,
-		"game-shelf.unlimited"
-	);
+	const unlimited = (await resolveShelfLimit(user)) === null;
 
 	try {
 		if (transaction)
 			return await createShelfEntry(
 				user,
 				registerGameShelfDto,
-				premiumAccess.allowed,
+				unlimited,
 				transaction
 			);
 		return await sequelize.transaction(shelfTransaction =>
 			createShelfEntry(
 				user,
 				registerGameShelfDto,
-				premiumAccess.allowed,
+				unlimited,
 				shelfTransaction
 			)
 		);

@@ -17,6 +17,50 @@ export interface BacklogUpdateResponse {
 	data: { backlog: BacklogEntry; queueRemoved: boolean };
 }
 
+export interface CompilationGameRef {
+	id: string;
+	code: string;
+	title: string;
+	coverUrl: string | null;
+	backgroundUrl: string | null;
+}
+
+export interface CompilationPromptPlatform {
+	id: string;
+	name: string;
+}
+
+export interface CompilationNextPrompt {
+	type: "next";
+	compilation: CompilationGameRef;
+	game: CompilationGameRef;
+	platform: CompilationPromptPlatform;
+}
+
+export interface CompilationFinishPart {
+	game: CompilationGameRef;
+	startedAt: string | null;
+	finishedAt: string | null;
+	realDuration: number | null;
+}
+
+export interface CompilationFinishPrompt {
+	type: "finish";
+	compilation: CompilationGameRef;
+	platform: CompilationPromptPlatform;
+	totalHours: number | null;
+	startedAt: string | null;
+	finishedAt: string | null;
+	isPublic: boolean;
+	parts: CompilationFinishPart[];
+}
+
+export type CompilationPrompt = CompilationNextPrompt | CompilationFinishPrompt;
+
+export interface CompilationPromptResponse {
+	data: { prompt: CompilationPrompt | null };
+}
+
 export interface BacklogFilters extends Record<string, Appendable> {
 	status?: string;
 	game_id?: string;
@@ -35,6 +79,7 @@ export interface BacklogFilters extends Record<string, Appendable> {
 	active_to?: string;
 	undated?: boolean;
 	coop_only?: boolean;
+	coop_with?: string;
 	platinumed_only?: boolean;
 	min_score?: number;
 	max_score?: number;

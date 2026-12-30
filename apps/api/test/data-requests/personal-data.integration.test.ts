@@ -100,6 +100,7 @@ void describe("GET /admin/users/:userId/data-export", () => {
 
 		assert.equal(body.account.email, owner.email);
 		assert.equal(body.account.largePagesEnabled, true);
+		assert.equal(body.account.compilationPromptsEnabled, true);
 		assert.equal(body.privacySettings.profileVisibility, "public");
 		assert.equal(body.privacySettings.tagVisibility, "public");
 		assert.equal(
@@ -113,6 +114,7 @@ void describe("GET /admin/users/:userId/data-export", () => {
 			title: "Cozy Grove",
 			slug: seeded.game.code
 		});
+		assert.equal(body.backlog[0].isCompilationSummary, false);
 		assert.equal(body.backlog[0].notes, PRIVATE_BACKLOG_NOTE);
 		assert.equal(body.backlog[0].progress[0].note, "Reached chapter 3");
 		assert.deepEqual(body.backlog[0].coopPartners, [
@@ -120,6 +122,17 @@ void describe("GET /admin/users/:userId/data-export", () => {
 		]);
 		assert.equal(body.queue.length, 1);
 		assert.equal(body.gameShelf.length, 1);
+		assert.equal(body.libraryImports[0].status, "completed");
+		assert.deepEqual(body.libraryImports[0].rows, [
+			{
+				position: 1,
+				title: "Cozy Grove",
+				steamId: "1458100",
+				result: "already_owned",
+				reason: null,
+				game: body.gameShelf[0].game
+			}
+		]);
 		assert.equal(body.wishlist[0].game.title, "Wished Game");
 		assert.equal(body.favorites.length, 1);
 		assert.equal(body.lists[0].name, "Comfort games");

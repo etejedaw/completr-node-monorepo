@@ -65,6 +65,7 @@ docs: |-
     | acceptFollowRequests  | boolean                             | No       | If `false` on a `private` profile, the Follow button is hidden. Toggling from true to false deletes all pending requests. |
     | theme                 | string                              | No       | Theme id                                                          |
     | largePagesEnabled     | boolean                             | No       | `true` (default) makes the web show 100 items per page in the own lists, `false` goes back to 50. Changing it needs access to `pagination.extended`; the stored value is kept when the access ends |
+    | compilationPromptsEnabled | boolean                         | No       | `true` (default) makes the web offer the next game, or closing the compilation, after completing a run linked to a compilation. Available to every account |
 
     ### Errors
 

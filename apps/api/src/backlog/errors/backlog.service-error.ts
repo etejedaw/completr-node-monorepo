@@ -23,6 +23,20 @@ export function uniqueConstraintError(rawError: unknown) {
 	});
 }
 
+export function compilationSummaryNotAvailableError(rawError?: unknown) {
+	return new ServiceError("COMPILATION_SUMMARY_NOT_AVAILABLE", {
+		...BASE_OPTIONS,
+		raw: rawError
+	});
+}
+
+export function compilationSummaryLockedError() {
+	return new ServiceError("COMPILATION_SUMMARY_LOCKED", {
+		...BASE_OPTIONS,
+		raw: undefined
+	});
+}
+
 export function compilationContextInvalidError() {
 	return new ServiceError("BACKLOG_COMPILATION_CONTEXT_INVALID", {
 		...BASE_OPTIONS,

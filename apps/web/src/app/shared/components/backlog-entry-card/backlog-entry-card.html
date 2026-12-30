@@ -120,6 +120,7 @@
 								}}</span
 							>
 						</button>
+						@if (canQueue()) {
 						<button
 							uiIconButton
 							type="button"
@@ -136,6 +137,7 @@
 								'playlist_play' }}</span
 							>
 						</button>
+						}
 					</div>
 					}
 				</div>
@@ -153,6 +155,9 @@
 					<app-backlog-status-badge [status]="item.status" />
 					}
 					<ui-badge>{{ item.platform.abbreviation }}</ui-badge>
+					@if (item.isCompilationSummary) {
+					<app-compilation-summary-badge [entry]="item" />
+					}
 					@if (item.coopMembers && item.coopMembers.length > 0) {
 					<span
 						class="inline-flex items-center gap-1.5 text-caption text-fg-muted"
@@ -264,24 +269,27 @@
 							>{{ item.score }}</span
 						></span
 					>
-					} @if (item.duration) {
+					} @if (item.duration) { @if (item.score) {
 					<span aria-hidden="true">·</span>
+					}
 					<span
 						><span class="text-fg-secondary"
 							>{{ item.duration }}h</span
 						>
 						long</span
 					>
-					} @if (item.realDuration) {
+					} @if (item.realDuration) { @if (item.score || item.duration) {
 					<span aria-hidden="true">·</span>
+					}
 					<span
 						><span class="text-fg-secondary"
 							>{{ item.realDuration }}h</span
 						>
 						played</span
 					>
-					} @if (item.finishedAt) {
+					} @if (item.finishedAt) { @if (item.score || item.duration || item.realDuration) {
 					<span aria-hidden="true">·</span>
+					}
 					<span class="text-fg-secondary"
 						>{{ item.finishedAt | date:'MMM d, y' }}</span
 					>
@@ -386,6 +394,7 @@
 		>
 		Favorite
 	</button>
+	@if (canQueue()) {
 	<button
 		type="button"
 		class="h-12 flex flex-col tap:min-h-[44px] items-center justify-center gap-0.5 bg-transparent border-0 border-l border-line/60 text-caption font-medium text-fg-muted cursor-pointer active:bg-surface-hover"
@@ -398,6 +407,7 @@
 		>
 		Up next
 	</button>
+	}
 	} @if (hasAnnotations()) {
 	<button
 		type="button"

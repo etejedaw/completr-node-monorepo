@@ -13,6 +13,7 @@ import { FavoritesService } from "../../../../core/services/favorites";
 import { type TagAppearance } from "../../../../core/services/mood-tags.model";
 import { BacklogStatusBadge } from "../../../../shared/components/backlog-status-badge/backlog-status-badge";
 import { BacklogStatusPicker } from "../../../../shared/components/backlog-status-picker/backlog-status-picker";
+import { CompilationSummaryBadge } from "../../../../shared/components/compilation-summary-badge/compilation-summary-badge";
 import { GameTitleCell } from "../../../../shared/components/game-title-cell/game-title-cell";
 import { MoodTagsChips } from "../../../../shared/components/mood-tags-chips/mood-tags-chips";
 import { PlatinumTrophy } from "../../../../shared/components/platinum-trophy/platinum-trophy";
@@ -30,6 +31,7 @@ import {
 	UiTable
 } from "../../../../shared/ui";
 import {
+	canBeQueued,
 	canChangeStatus,
 	canQuickRate
 } from "../../../../shared/utils/backlog-eligibility";
@@ -103,6 +105,7 @@ const PROGRESS_VISIBLE_STATUSES: ReadonlySet<BacklogStatus> = new Set([
 	imports: [
 		BacklogStatusBadge,
 		BacklogStatusPicker,
+		CompilationSummaryBadge,
 		DatePipe,
 		FloatingXScrollbar,
 		GameTitleCell,
@@ -154,6 +157,7 @@ export class BacklogTable {
 		return this.sortOrder() === "asc" ? "ascending" : "descending";
 	}
 
+	protected readonly canBeQueued = canBeQueued;
 	protected readonly canChangeStatus = canChangeStatus;
 	protected readonly canQuickRate = canQuickRate;
 

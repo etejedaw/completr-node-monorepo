@@ -1,0 +1,70 @@
+info:
+    name: Retry Library Import
+    type: http
+    seq: 5
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}/retry"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Retry Library Import
+
+    Queues again the `not_found`, `source_unavailable` and `limit_reached` rows of a finished import, plus the `pending` ones of a `failed` import. If there is nothing to retry, a completed import is returned as it is.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute. Besides, 5 retries per user every 24 hours; only a retry that queues the import again counts, and moderators and admins have no such limit.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+
+    ### Response (202)
+
+    ```json
+    {
+      "data": {
+        "import": {
+          "id": "<uuid>",
+          "type": "library",
+          "status": "queued",
+          "isPublic": true,
+          "totalRows": 1387,
+          "processedRows": 1367,
+          "counts": {
+            "pending": 20,
+            "added": 1367,
+            "already_owned": 0,
+            "duplicate": 0,
+            "not_found": 0,
+            "ambiguous": 0,
+            "limit_reached": 0,
+            "source_unavailable": 0,
+            "invalid": 0,
+            "undone": 0
+          },
+          "hasNewCatalogGames": false,
+          "createdAt": "2026-12-30T12:00:00.000Z",
+          "completedAt": null
+        }
+      }
+    }
+    ```
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 409 `LIBRARY_IMPORT_NOT_FINISHED` — The import is still `queued` or `running`
+    - 409 `LIBRARY_IMPORT_ALREADY_UNDONE` — The import was already undone
+    - 409 `LIBRARY_IMPORT_ALREADY_ACTIVE` — The user already has an import `queued` or `running`
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `LIBRARY_IMPORT_RETRY_LIMIT_REACHED` — 5 retries in 24 hours; `retryAt` says when the next one is possible
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

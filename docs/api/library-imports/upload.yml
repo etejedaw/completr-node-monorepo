@@ -1,0 +1,96 @@
+info:
+    name: Upload Library or Wishlist CSV
+    type: http
+    seq: 1
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/users/me/library-imports"
+    params:
+        - name: type
+          value: library
+          type: query
+        - name: is_public
+          value: "true"
+          type: query
+    headers:
+        - name: Content-Type
+          value: text/csv
+    auth: inherit
+    body:
+        type: text
+        data: |-
+            game,id,hours,last_played
+            Portal 2,620,12.5,
+            "Papers, Please",239030,,
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Upload Library or Wishlist CSV
+
+    Uploads the CSV of a Steam library, to import it into My Shelf, or of a Steam wishlist, to import it into Want to Get. Only one import per user can be active, whatever its type. The import runs in the background, one at a time for the whole API, and it does not create runs in My Games nor activity. Follow it with `GET /users/me/library-imports/latest`.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute. Besides, 5 accepted uploads per user every 24 hours; a rejected file or a 409 does not count, and moderators and admins have no such limit.
+
+    ### Query Params
+
+    | Param | Type | Required | Description |
+    |-------|------|----------|-------------|
+    | type | `library` \| `wishlist` | No | Where the games go. Default `library`. New wishlist games are added at the end, in the order of the file |
+    | is_public | `true` \| `false` | No | Visibility of the copies this import adds. Default `true`. It never changes copies that were already on the shelf. Has no effect on a wishlist |
+
+    ### Request Body
+
+    Raw `text/csv` body, not multipart: UTF-8 (optional BOM), RFC 4180, up to 1 MB and 5,000 rows. The header must have the columns `game` and `id`, in any order; the other columns are not stored. They are only used to notice a file of the other type: `hours` and `last_played` belong to a library, `rank` and `added` to a wishlist.
+
+    - A row without a name or with a non-numeric id is logged as `invalid`.
+    - A repeated id is logged as `duplicate`.
+
+    ### Response (201)
+
+    ```json
+    {
+      "data": {
+        "import": {
+          "id": "<uuid>",
+          "type": "library",
+          "status": "queued",
+          "isPublic": true,
+          "totalRows": 1387,
+          "processedRows": 0,
+          "counts": {
+            "pending": 1387,
+            "added": 0,
+            "already_owned": 0,
+            "duplicate": 0,
+            "not_found": 0,
+            "ambiguous": 0,
+            "limit_reached": 0,
+            "source_unavailable": 0,
+            "invalid": 0,
+            "undone": 0
+          },
+          "hasNewCatalogGames": false,
+          "createdAt": "2026-12-30T12:00:00.000Z",
+          "completedAt": null
+        }
+      }
+    }
+    ```
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 400 `LIBRARY_IMPORT_INVALID_FILE` — Not `text/csv`, not UTF-8, malformed or without the expected columns
+    - 400 `LIBRARY_IMPORT_TYPE_MISMATCH` — The columns belong to the other `type`
+    - 400 `LIBRARY_IMPORT_EMPTY_FILE` — No body or no games
+    - 400 `LIBRARY_IMPORT_TOO_MANY_ROWS` — More than 5,000 rows
+    - 413 `LIBRARY_IMPORT_FILE_TOO_LARGE` — More than 1 MB
+    - 409 `LIBRARY_IMPORT_ALREADY_ACTIVE` — The user already has an import `queued` or `running`
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `LIBRARY_IMPORT_UPLOAD_LIMIT_REACHED` — 5 uploads in 24 hours; `retryAt` says when the next one is possible
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

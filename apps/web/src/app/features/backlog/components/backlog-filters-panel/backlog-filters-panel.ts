@@ -30,6 +30,7 @@ import {
 	UiSwitch
 } from "../../../../shared/ui";
 import { BACKLOG_STATUS_FILTERS } from "../../../../shared/utils/backlog-status";
+import { type CoopPartnersStatus } from "../../backlog-list/inject-coop-partners.model";
 import { BacklogTagFilter } from "../backlog-tag-filter/backlog-tag-filter";
 import { type BacklogTagFilterStatus } from "../backlog-tag-filter/backlog-tag-filter.model";
 
@@ -88,6 +89,8 @@ export class BacklogFiltersPanel {
 	readonly allGenres = input<Genre[]>([]);
 	readonly tagOptions = input<readonly UiPickerOption[]>([]);
 	readonly tagStatus = input<BacklogTagFilterStatus>("ready");
+	readonly coopPartnerOptions = input<readonly UiPickerOption[]>([]);
+	readonly coopPartnersStatus = input<CoopPartnersStatus>("ready");
 	readonly activeFiltersCount = input(0);
 	readonly advancedFiltersActive = input(false);
 	readonly hasActiveView = input(false);
@@ -114,6 +117,7 @@ export class BacklogFiltersPanel {
 	readonly maxPersonalRatio = model<number | null>(null);
 	readonly selectedMoodTags = model<string[]>([]);
 	readonly coopOnly = model(false);
+	readonly coopPartnerIds = model<readonly string[]>([]);
 	readonly platinumedOnly = model(false);
 	readonly sortBy = model("createdAt");
 	readonly sortOrder = model<SortOrder>("desc");
@@ -128,6 +132,7 @@ export class BacklogFiltersPanel {
 	readonly closed = output<void>();
 	readonly tagLimitReached = output<number>();
 	readonly tagsRetried = output<void>();
+	readonly coopPartnersRetried = output<void>();
 
 	protected readonly hasNoOwnTags = computed(
 		() =>

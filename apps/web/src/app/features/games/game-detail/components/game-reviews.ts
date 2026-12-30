@@ -14,6 +14,7 @@ import { ActivatedRoute } from "@angular/router";
 import { type Subscription } from "rxjs";
 
 import { AuthService } from "../../../../core/services/auth";
+import { InterruptionsService } from "../../../../core/services/interruptions";
 import {
 	REVIEWS_PAGE_SIZE,
 	ReviewsService
@@ -54,6 +55,7 @@ export class GameReviews {
 	private readonly backlogService = inject(BacklogService);
 	private readonly reviewsService = inject(ReviewsService);
 	private readonly route = inject(ActivatedRoute);
+	private readonly interruptions = inject(InterruptionsService);
 
 	readonly gameId = input.required<string>();
 
@@ -108,6 +110,9 @@ export class GameReviews {
 			const id = this.gameId();
 			this.reset();
 			if (id) this.loadReviews(id);
+		});
+		effect(onCleanup => {
+			if (this.show()) onCleanup(this.interruptions.hold());
 		});
 	}
 

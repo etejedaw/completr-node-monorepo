@@ -1,0 +1,104 @@
+<section
+	id="import"
+	aria-labelledby="import-title"
+	class="scroll-mt-[calc(var(--topbar-height)+5.5rem)] lg:scroll-mt-[calc(var(--topbar-height)+1.5rem)]"
+	appInView
+	inViewRootMargin="-30% 0px -65% 0px"
+	(inViewChange)="scrollSpy().onSectionInView('import', $event)"
+>
+	<span uiEyebrow tone="brand">06 · Import</span>
+	<h2
+		id="import-title"
+		class="font-display m-0 mt-1 text-2xl sm:text-3xl font-bold tracking-tight"
+	>
+		Bring your Steam games
+	</h2>
+	<p
+		class="m-0 mt-4 max-w-[68ch] text-lead leading-relaxed text-fg-secondary"
+	>
+		Export your Steam library as a CSV with an external tool and upload it
+		in <strong class="text-fg">Settings → Import library</strong>. The steps
+		and the link are there. Your games go to
+		<strong class="text-fg">My Shelf</strong>; My Games stays as it is, and
+		you decide what to play. The import keeps going even if you close the
+		page, and every import stays in
+		<strong class="text-fg">Import history</strong> on that same page.
+	</p>
+	<p class="m-0 mt-4 max-w-[68ch] leading-relaxed text-fg-secondary">
+		You can do the same with your Steam wishlist. Pick
+		<strong class="text-fg">Wishlist</strong> on that page and its games go
+		to the end of <strong class="text-fg">Want to Get</strong>, in the order
+		of your file.
+	</p>
+	<dl class="m-0 mt-6 grid gap-3 sm:grid-cols-2 max-w-3xl">
+		<div class="p-4 rounded-card border border-line bg-surface/40">
+			<dt class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<span
+					aria-hidden="true"
+					class="material-icons text-base text-brand"
+					>shelves</span
+				>
+				Space for your games
+			</dt>
+			<dd class="m-0 mt-1.5 text-sm text-fg-secondary leading-relaxed">
+				Imported games count toward your My Shelf limit, or your Want to
+				Get limit for a wishlist, if your plan has one. The ones that
+				don't fit are listed in the import: make room, open it from
+				Import history and retry. A file can have up to 5,000 games.
+			</dd>
+		</div>
+		<div class="p-4 rounded-card border border-line bg-surface/40">
+			<dt class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<span
+					aria-hidden="true"
+					class="material-icons text-base text-brand"
+					>visibility</span
+				>
+				Who sees them
+			</dt>
+			<dd class="m-0 mt-1.5 text-sm text-fg-secondary leading-relaxed">
+				Before uploading, choose whether these games show on your
+				profile. If they do, your My Shelf privacy setting decides who
+				can see them. Wishlist games always follow your Want to Get
+				privacy setting.
+			</dd>
+		</div>
+		<div class="p-4 rounded-card border border-line bg-surface/40">
+			<dt class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<span
+					aria-hidden="true"
+					class="material-icons text-base text-brand"
+					>manage_search</span
+				>
+				Games we couldn't match
+			</dt>
+			<dd class="m-0 mt-1.5 text-sm text-fg-secondary leading-relaxed">
+				Open an import from Import history to see what happened with
+				each game. When a title isn't found or fits several games, you
+				can pick the right one yourself. Packs often need this, because
+				they hold more than one game.
+			</dd>
+		</div>
+		<div class="p-4 rounded-card border border-line bg-surface/40">
+			<dt class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<span
+					aria-hidden="true"
+					class="material-icons text-base text-brand"
+					>undo</span
+				>
+				Changed your mind
+			</dt>
+			<dd class="m-0 mt-1.5 text-sm text-fg-secondary leading-relaxed">
+				Undoing an import, from its page in Import history, takes away
+				the games it added. It keeps the ones you've edited since, what
+				you already had and your runs.
+			</dd>
+		</div>
+	</dl>
+	<a uiButton variant="secondary" routerLink="/settings/import" class="mt-5">
+		<span aria-hidden="true" class="material-icons text-base text-brand"
+			>upload_file</span
+		>
+		Import your games
+	</a>
+</section>

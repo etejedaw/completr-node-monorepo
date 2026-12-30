@@ -1,6 +1,7 @@
 import { type Activity } from "../../activity/activity.model";
 import { type RefreshToken } from "../../auth/refresh-token.model";
 import { type Backlog } from "../../backlog/backlog.model";
+import { type LibraryImport } from "../../library-imports/library-import.model";
 import { type List } from "../../lists/list.model";
 import { type PremiumGrant } from "../../premium-access/premium-grant.model";
 import { type Rewind } from "../../rewind/rewind.model";
@@ -64,6 +65,7 @@ function accountSection(user: User) {
 		role: user.role,
 		theme: user.theme,
 		largePagesEnabled: user.largePagesEnabled,
+		compilationPromptsEnabled: user.compilationPromptsEnabled,
 		isActive: user.isActive,
 		createdAt: user.createdAt,
 		updatedAt: user.updatedAt
@@ -116,6 +118,7 @@ function backlogSection(bundle: PersonalDataBundle) {
 		score: entry.score ?? null,
 		duration: entry.duration ?? null,
 		userRating: entry.userRating ?? null,
+		isCompilationSummary: entry.isCompilationSummary,
 		isPublic: entry.isPublic,
 		notes: entry.notes ?? null,
 		progress: (progressByBacklog.get(entry.id) ?? []).map(progress => ({
@@ -152,6 +155,25 @@ function gameShelfSection(bundle: PersonalDataBundle) {
 		createdAt: entry.createdAt,
 		updatedAt: entry.updatedAt
 	}));
+}
+
+function libraryImportEntry(libraryImport: LibraryImport) {
+	return {
+		id: libraryImport.id,
+		type: libraryImport.type,
+		status: libraryImport.status,
+		isPublic: libraryImport.isPublic,
+		rows: (libraryImport.LibraryImportRows ?? []).map(row => ({
+			position: row.position,
+			title: row.title,
+			steamId: row.steamId,
+			result: row.result,
+			reason: row.reason,
+			game: gameReference(row.Game)
+		})),
+		createdAt: libraryImport.createdAt,
+		completedAt: libraryImport.completedAt
+	};
 }
 
 function wishlistSection(bundle: PersonalDataBundle) {
@@ -379,6 +401,7 @@ export function personalDataExportSerializer(
 		backlog: backlogSection(bundle),
 		queue: queueSection(bundle),
 		gameShelf: gameShelfSection(bundle),
+		libraryImports: bundle.libraryImports.map(libraryImportEntry),
 		wishlist: wishlistSection(bundle),
 		favorites: favoritesSection(bundle),
 		lists: bundle.ownLists.map(ownListEntry),

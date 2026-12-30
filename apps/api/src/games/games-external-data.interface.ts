@@ -1,6 +1,10 @@
 import { type Logger } from "../common/logger/logger.interface";
 import { type ExternalDataAttemptStatus } from "../external-data-attempts/external-data-attempt.model";
-import { type IgdbGame, type IgdbSearchOptions } from "../igdb/igdb.interface";
+import {
+	type IgdbGame,
+	type IgdbSearchOptions,
+	type IgdbSteamGame
+} from "../igdb/igdb.interface";
 import {
 	type ExternalDataSource,
 	type ExternalIdLookupSource
@@ -55,6 +59,7 @@ export interface IgdbSource {
 	getGameById(id: number): Promise<IgdbGame>;
 	getGameBySlug(slug: string): Promise<IgdbGame>;
 	searchGame(query: string, options?: IgdbSearchOptions): Promise<IgdbGame[]>;
+	findGamesBySteamIds(steamIds: readonly string[]): Promise<IgdbSteamGame[]>;
 }
 
 export interface RequestPacerClock {

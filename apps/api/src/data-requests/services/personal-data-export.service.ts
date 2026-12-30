@@ -9,6 +9,7 @@ import * as gamePlatinumService from "../../game-platinum/game-platinum.service"
 import * as gameReportsService from "../../game-reports/game-reports.service";
 import * as gameShelfService from "../../game-shelf/game-shelf.service";
 import * as gamesService from "../../games/games.service";
+import * as libraryImportsService from "../../library-imports/services/library-imports.service";
 import * as listFollowersService from "../../list-followers/list-followers.service";
 import * as listsService from "../../lists/lists.service";
 import * as moodTagsService from "../../mood-tags/mood-tags.service";
@@ -55,6 +56,7 @@ async function collectPersonalData(user: User): Promise<PersonalDataBundle> {
 		premiumGrants,
 		queue,
 		gameShelf,
+		libraryImports,
 		wishlist,
 		favorites,
 		ownLists,
@@ -78,6 +80,7 @@ async function collectPersonalData(user: User): Promise<PersonalDataBundle> {
 		premiumGrantsService.findPremiumGrantsByUserId(userId),
 		queueService.findQueueByUserId(userId),
 		gameShelfService.findGameShelfForDataExport(userId),
+		libraryImportsService.findLibraryImportsForDataExport(userId),
 		wishlistService.findWishlistForDataExport(userId),
 		favoritesService.findFavoritesForDataExport(userId),
 		listsService.findOwnListsForDataExport(userId),
@@ -104,6 +107,7 @@ async function collectPersonalData(user: User): Promise<PersonalDataBundle> {
 		...moodTags,
 		queue,
 		gameShelf,
+		libraryImports,
 		wishlist,
 		favorites,
 		ownLists,

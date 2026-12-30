@@ -80,6 +80,26 @@ router.patch(
 	backlogController.patchBacklog
 );
 
+router.get(
+	"/:backlogId/compilation-prompt",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(BacklogIdParamsSchema, "params")
+	],
+	backlogController.getCompilationPrompt
+);
+
+router.post(
+	"/:backlogId/compilation-summary",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter),
+		validateSchemaMiddleware(BacklogIdParamsSchema, "params")
+	],
+	backlogController.postCompilationSummary
+);
+
 router.delete(
 	"/:backlogId",
 	[

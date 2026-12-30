@@ -789,4 +789,22 @@ describe("BacklogTable", () => {
 			expect(element.querySelector(lockSelector)).toBeNull();
 		});
 	});
+
+	it("labels a compilation summary and leaves out its queue action", () => {
+		const { element } = render([
+			entry({
+				status: "completed",
+				isCompilationSummary: true,
+				compilationPartsCount: 3
+			})
+		]);
+
+		expect(element.textContent).toContain("Compilation · 3 games");
+		expect(
+			element.querySelector('button[aria-label="Add to Queue"]')
+		).toBeNull();
+		expect(
+			element.querySelector('button[aria-label="Add to favorites"]')
+		).not.toBeNull();
+	});
 });

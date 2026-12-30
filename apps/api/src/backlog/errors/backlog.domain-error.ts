@@ -40,6 +40,26 @@ export function backlogCompilationContextInvalid(
 	);
 }
 
+export function compilationSummaryNotAvailable(
+	context?: Record<string, unknown>
+) {
+	return new DomainError(
+		MODULE_NAME,
+		"COMPILATION_SUMMARY_NOT_AVAILABLE",
+		"This compilation cannot be marked as finished",
+		context
+	);
+}
+
+export function compilationSummaryLocked(context?: Record<string, unknown>) {
+	return new DomainError(
+		MODULE_NAME,
+		"COMPILATION_SUMMARY_LOCKED",
+		"Compilation summaries only allow editing rating, notes and visibility",
+		context
+	);
+}
+
 export function backlogInternalError(context?: Record<string, unknown>) {
 	return new DomainError(
 		MODULE_NAME,

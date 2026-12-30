@@ -1,4 +1,6 @@
+import { type BacklogStatus } from "../../../core/models";
+
 export interface CoopRunOptions {
 	entryId: () => string | undefined;
-	onSynced: () => void;
+	onSynced: (syncedStatus: BacklogStatus | null) => void;
 }

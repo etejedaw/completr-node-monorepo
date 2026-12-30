@@ -1,0 +1,54 @@
+info:
+    name: Get Library Import Suggestions
+    type: http
+    seq: 9
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}/suggestions"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Library Import Suggestions
+
+    Returns up to 12 games added by the import that have no run in My Games, best ratio first. Games without a score or a duration are left out. A wishlist import has no suggestions, because the user does not own its games yet.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "games": [
+          {
+            "id": "<uuid>",
+            "code": "portal-2",
+            "title": "Portal 2",
+            "coverUrl": "https://media.rawg.io/media/games/portal-2.jpg",
+            "backgroundUrl": null,
+            "releaseAt": "2011-04-18",
+            "ratio": 11.18
+          }
+        ]
+      }
+    }
+    ```
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

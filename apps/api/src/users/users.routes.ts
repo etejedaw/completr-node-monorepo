@@ -32,6 +32,7 @@ import { PlatinumsExportQuerySchema } from "../game-platinum/schemas/platinums-e
 import { PlatinumsQuerySchema } from "../game-platinum/schemas/platinums-query.schema";
 import * as gameShelfController from "../game-shelf/game-shelf.controller";
 import gameShelfRouter from "../game-shelf/game-shelf.routes";
+import libraryImportsRouter from "../library-imports/library-imports.routes";
 import * as moodTagsController from "../mood-tags/mood-tags.controller";
 import { TagGamesQuerySchema } from "../mood-tags/schemas/tag-games-query.schema";
 import { UserTagParamsSchema } from "../mood-tags/schemas/user-tag-params.schema";
@@ -163,6 +164,8 @@ router.delete(
 );
 
 router.use("/users/me/game-shelf", gameShelfRouter);
+
+router.use("/users/me/library-imports", libraryImportsRouter);
 
 router.get(
 	"/users/:username/game-shelf",

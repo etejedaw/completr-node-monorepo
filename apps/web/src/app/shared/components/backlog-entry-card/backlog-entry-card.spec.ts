@@ -470,3 +470,39 @@ describe("BacklogEntryCard art", () => {
 		).not.toBeNull();
 	});
 });
+
+describe("BacklogEntryCard compilation summary", () => {
+	function renderSummary(compilationPartsCount: number | null) {
+		TestBed.configureTestingModule({
+			imports: [BacklogEntryCard],
+			providers: [provideRouter([]), ...DEVICE_PROVIDERS]
+		});
+		const fixture = TestBed.createComponent(BacklogEntryCard);
+		fixture.componentRef.setInput("entry", {
+			...entryWithStatus("completed"),
+			isCompilationSummary: true,
+			compilationPartsCount,
+			realDuration: 55
+		});
+		fixture.detectChanges();
+		return fixture.nativeElement as HTMLElement;
+	}
+
+	it("shows how many games it covers and offers no queue action", () => {
+		const element = renderSummary(3);
+
+		expect(element.textContent).toContain("Compilation · 3 games");
+		expect(element.textContent).toContain("Favorite");
+		expect(element.textContent).not.toContain("Up next");
+		expect(
+			element.querySelector('button[aria-label="Add to Queue"]')
+		).toBeNull();
+	});
+
+	it("still labels it when the number of games is unknown", () => {
+		const element = renderSummary(null);
+
+		expect(element.textContent).toContain("Compilation");
+		expect(element.textContent).not.toContain("null");
+	});
+});

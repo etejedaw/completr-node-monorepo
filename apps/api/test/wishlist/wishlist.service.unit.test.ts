@@ -34,6 +34,12 @@ function gameIds(count: number) {
 	return Array.from({ length: count }, (_, index) => `g-${index}`);
 }
 
+function createdEntries(bulkCreate: {
+	mock: { calls: { arguments: unknown[] }[] };
+}) {
+	return bulkCreate.mock.calls[0]?.arguments[0] as Record<string, unknown>[];
+}
+
 void describe("wishlistService.replaceWishlist", () => {
 	afterEach(() => {
 		mock.restoreAll();
@@ -103,38 +109,52 @@ void describe("wishlistService.replaceWishlist", () => {
 
 		await wishlistService.replaceWishlist(FREE_USER, ["g-2", "g-1"]);
 
-		assert.deepEqual(bulkCreate.mock.calls[0]?.arguments[0], [
-			{ userId: "user-1", gameId: "g-2", platformId: null, position: 1 },
-			{ userId: "user-1", gameId: "g-1", platformId: null, position: 2 }
-		]);
+		assert.deepEqual(
+			createdEntries(bulkCreate).map(({ gameId, position }) => [
+				gameId,
+				position
+			]),
+			[
+				["g-2", 1],
+				["g-1", 2]
+			]
+		);
 	});
 
-	void it("keeps the desired platform of entries that stay in the wishlist", async () => {
+	void it("keeps the id, platform and date of entries that stay in the wishlist", async () => {
+		const addedAt = new Date("2026-01-02T03:04:05.000Z");
 		stub(Game, "findAll", async () => [{ id: "g-1" }, { id: "g-2" }]);
 		stubTransaction();
 		stub(Wishlist, "destroy", async () => 1);
 		const bulkCreate = stub(Wishlist, "bulkCreate", async () => []);
 		stub(Wishlist, "findAll", async () => [
-			{ gameId: "g-1", platformId: "platform-9" },
-			{ gameId: "g-3", platformId: "platform-3" }
+			{
+				id: "w-1",
+				gameId: "g-1",
+				platformId: "platform-9",
+				createdAt: addedAt
+			},
+			{
+				id: "w-3",
+				gameId: "g-3",
+				platformId: "platform-3",
+				createdAt: addedAt
+			}
 		]);
 
 		await wishlistService.replaceWishlist(FREE_USER, ["g-2", "g-1"]);
 
-		assert.deepEqual(bulkCreate.mock.calls[0]?.arguments[0], [
-			{
-				userId: "user-1",
-				gameId: "g-2",
-				platformId: null,
-				position: 1
-			},
-			{
-				userId: "user-1",
-				gameId: "g-1",
-				platformId: "platform-9",
-				position: 2
-			}
-		]);
+		const [added, kept] = createdEntries(bulkCreate);
+		assert.equal(added?.platformId, null);
+		assert.notEqual(added?.id, "w-3");
+		assert.deepEqual(kept, {
+			id: "w-1",
+			userId: "user-1",
+			gameId: "g-1",
+			platformId: "platform-9",
+			position: 2,
+			createdAt: addedAt
+		});
 	});
 
 	void it("reads, destroys and recreates the entries inside one transaction", async () => {
@@ -150,7 +170,7 @@ void describe("wishlistService.replaceWishlist", () => {
 		assert.deepEqual(findAll.mock.calls[0]?.arguments, [
 			{
 				where: { userId: "user-1" },
-				attributes: ["gameId", "platformId"],
+				attributes: ["id", "gameId", "platformId", "createdAt"],
 				transaction
 			}
 		]);

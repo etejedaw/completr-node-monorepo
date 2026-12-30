@@ -7,6 +7,14 @@ export interface CoopMemberDetail extends CoopMemberSummary {
 	realDuration: number | null;
 }
 
+export interface CoopPartner {
+	userId: string;
+	username: string;
+	name: string;
+	avatarUrl: string | null;
+	sharedRuns: number;
+}
+
 export interface CoopCandidate {
 	id: string;
 	status: string;

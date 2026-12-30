@@ -10,6 +10,18 @@ export interface CoopMember {
 	realDuration: number | null;
 }
 
+export interface CoopPartner {
+	userId: string;
+	username: string;
+	name: string;
+	avatarUrl: string | null;
+	sharedRuns: number;
+}
+
+export interface PartnersResponse {
+	data: { partners: CoopPartner[] };
+}
+
 export interface MembersResponse {
 	data: { members: CoopMember[] };
 }

@@ -432,6 +432,21 @@ describe("AuthService", () => {
 		});
 	});
 
+	it("saves the compilation prompts preference and updates the user", () => {
+		service.setCompilationPromptsEnabled(false).subscribe();
+
+		const patch = httpTesting.expectOne(`${api}/users/me`);
+		expect(patch.request.method).toBe("PATCH");
+		expect(patch.request.body).toEqual({
+			compilationPromptsEnabled: false
+		});
+		patch.flush({
+			data: { user: { id: "u1", compilationPromptsEnabled: false } }
+		});
+
+		expect(service.user()?.compilationPromptsEnabled).toBe(false);
+	});
+
 	describe("logout and clearSession", () => {
 		beforeEach(() => {
 			localStorage.setItem("access_token", "t");

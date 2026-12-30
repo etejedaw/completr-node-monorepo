@@ -17,13 +17,19 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		path: "appearance",
 		label: "Appearance",
 		icon: "palette",
-		description: "Theme and colors"
+		description: "Theme and suggestions"
 	},
 	{
 		path: "security",
 		label: "Security",
 		icon: "shield",
 		description: "Password and sessions"
+	},
+	{
+		path: "import",
+		label: "Import library",
+		icon: "upload_file",
+		description: "Bring your Steam games"
 	},
 	{
 		path: "data",

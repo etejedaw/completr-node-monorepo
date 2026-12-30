@@ -49,6 +49,7 @@ function buildUser(overrides: Record<string, unknown> = {}) {
 		acceptFollowRequests: true,
 		theme: "refined-dark",
 		largePagesEnabled: true,
+		compilationPromptsEnabled: false,
 		createdAt: new Date("2024-01-01"),
 		...overrides
 	};
@@ -96,6 +97,7 @@ void describe("user serializers", () => {
 		assert.equal(result.acceptFollowRequests, true);
 		assert.equal(result.theme, "refined-dark");
 		assert.equal(result.largePagesEnabled, true);
+		assert.equal(result.compilationPromptsEnabled, false);
 	});
 
 	void it("exposes the premium features resolved for the user", () => {

@@ -35,6 +35,7 @@ export async function findDatedRunsByUserId(
 	return Backlog.findAll({
 		where: {
 			userId,
+			isCompilationSummary: false,
 			...(options.publicOnly && { isPublic: true }),
 			[Op.or]: [
 				{ startedAt: { [Op.ne]: null } },
@@ -49,7 +50,10 @@ export async function findDatedRunsByUserId(
 			: REWIND_RUN_ATTRS,
 		include: [
 			{ ...gamesService.gameInclude(), attributes: REWIND_GAME_ATTRS },
-			{ ...platformsService.platformInclude(), attributes: BACKLOG_PLATFORM_ATTRS }
+			{
+				...platformsService.platformInclude(),
+				attributes: BACKLOG_PLATFORM_ATTRS
+			}
 		],
 		order: [["id", "ASC"]]
 	});
@@ -67,12 +71,14 @@ export async function countRunsAddedByMonth(
 		        COUNT(*)::int AS count
 		 FROM "Backlogs"
 		 WHERE "userId" = :userId
+		   AND NOT "isCompilationSummary"
 		   AND "createdAt" >= make_timestamptz(:year, 1, 1, 0, 0, 0, 'UTC')
 		   AND "createdAt" < make_timestamptz(:year + 1, 1, 1, 0, 0, 0, 'UTC')
 		   AND ("createdAt" AT TIME ZONE 'UTC')::date <> (
 		     SELECT MIN("createdAt" AT TIME ZONE 'UTC')::date
 		     FROM "Backlogs"
 		     WHERE "userId" = :userId
+		       AND NOT "isCompilationSummary"
 		   )
 		   ${visibility.publicOnly ? `AND "isPublic" = true` : ""}
 		 GROUP BY month`,

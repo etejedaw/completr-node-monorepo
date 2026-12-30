@@ -1,4 +1,4 @@
-import { literal, Op } from "sequelize";
+import { literal, Op, where as whereExpression } from "sequelize";
 
 import {
 	buildDateRangeWhere,
@@ -7,6 +7,7 @@ import {
 import { sequelize } from "../../database/sequelize.database";
 import * as moodTagsService from "../../mood-tags/mood-tags.service";
 import { type BacklogQuery } from "../schemas/backlog-query.schema";
+import { effectiveHoursSql } from "./effective-hours-sql.util";
 
 export function buildBacklogWhere(
 	base: Record<string, unknown>,
@@ -23,6 +24,19 @@ export function buildBacklogWhere(
 	if (filters.game_id) where.gameId = filters.game_id;
 	if (filters.platform_id) where.platformId = filters.platform_id;
 	if (filters.coop_only) where.coopRunId = { [Op.ne]: null };
+
+	if (filters.coop_with) {
+		const partnerIds = filters.coop_with
+			.map(id => sequelize.escape(id))
+			.join(", ");
+		andConditions.push({
+			coopRunId: {
+				[Op.in]: literal(
+					`(SELECT partner."coopRunId" FROM "Backlogs" partner WHERE partner."coopRunId" IS NOT NULL AND partner."userId" IN (${partnerIds}))`
+				)
+			}
+		});
+	}
 
 	if (filters.platforms && filters.platforms.length > 0) {
 		const escaped = filters.platforms
@@ -119,7 +133,13 @@ export function buildBacklogWhere(
 		filters.min_real_duration,
 		filters.max_real_duration
 	);
-	if (realDuration) where.realDuration = realDuration;
+	if (realDuration)
+		andConditions.push(
+			whereExpression(
+				literal(effectiveHoursSql(base.isPublic === true)),
+				realDuration
+			)
+		);
 
 	const userRating = buildRangeWhere(filters.min_rating, filters.max_rating);
 	if (userRating) where.userRating = userRating;

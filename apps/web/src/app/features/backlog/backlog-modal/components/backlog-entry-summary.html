@@ -41,6 +41,9 @@
 			<div class="flex flex-wrap items-center gap-1.5">
 				<app-backlog-status-badge [status]="e.status" />
 				<ui-badge>{{ e.platform.abbreviation }}</ui-badge>
+				@if (e.isCompilationSummary) {
+				<app-compilation-summary-badge [entry]="e" />
+				}
 			</div>
 			<h3
 				id="summary-game-heading"
@@ -86,7 +89,46 @@
 	</div>
 </section>
 
-<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+@if (e.isCompilationSummary) {
+<p class="m-0 mt-4 text-sm text-fg-secondary leading-relaxed">
+	Hours add up the last finished run of each game. They don't count again in
+	your stats.
+</p>
+} @if (finishableCompilation(); as compilationTitle) {
+<section
+	class="mt-4 rounded-card border border-line bg-surface p-3.5 flex flex-col sm:flex-row sm:items-center gap-3"
+	aria-labelledby="summary-compilation-heading"
+>
+	<div class="flex-1 min-w-0">
+		<h3
+			id="summary-compilation-heading"
+			class="m-0 text-sm font-medium text-fg break-words"
+		>
+			You finished every game in {{ compilationTitle }}
+		</h3>
+		<p class="m-0 mt-1 text-xs text-fg-muted leading-relaxed">
+			Mark it as finished too, without changing your stats.
+		</p>
+	</div>
+	<button
+		uiButton
+		variant="secondary"
+		type="button"
+		class="shrink-0"
+		(click)="compilationFinishRequested.emit()"
+	>
+		<span aria-hidden="true" class="material-icons text-base"
+			>library_add_check</span
+		>
+		Add compilation summary
+	</button>
+</section>
+}
+
+<div
+	class="mt-4 grid grid-cols-1 gap-3"
+	[class.sm:grid-cols-2]="!e.isCompilationSummary"
+>
 	<section
 		class="rounded-card border border-line bg-surface p-3.5"
 		aria-labelledby="summary-tracking-heading"
@@ -133,6 +175,7 @@
 		</dl>
 	</section>
 
+	@if (!e.isCompilationSummary) {
 	<section
 		class="rounded-card border border-line bg-surface p-3.5 flex flex-col"
 		aria-labelledby="summary-reference-heading"
@@ -173,6 +216,7 @@
 		</p>
 		}
 	</section>
+	}
 </div>
 
 @if (hasJournal()) {

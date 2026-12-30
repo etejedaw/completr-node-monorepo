@@ -11,6 +11,7 @@ import reviewsRouter from "../reviews/reviews.routes";
 import * as gamesController from "./games.controller";
 import { DeleteGameQuerySchema } from "./schemas/delete-game-query.schema";
 import { GameCodeParamSchema } from "./schemas/game-code-params.schema";
+import { GameExternalParamSchema } from "./schemas/game-external-params.schema";
 import { GameIdParamSchema } from "./schemas/game-id-params.schema";
 import { GameSearchQuerySchema } from "./schemas/game-search-query.schema";
 import { GamesQuerySchema } from "./schemas/games-query.schema";
@@ -57,6 +58,16 @@ router.get(
 		validateSchemaMiddleware(LatestReviewedQuerySchema, "query")
 	],
 	gamesController.getLatestReviewedGames
+);
+
+router.get(
+	"/games/external/:source/:externalId",
+	[
+		authMiddleware(),
+		rateLimiterMiddleware(publicLimiter),
+		validateSchemaMiddleware(GameExternalParamSchema, "params")
+	],
+	gamesController.getGamesByExternalId
 );
 
 router.get(

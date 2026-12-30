@@ -35,6 +35,19 @@ describeModuleErrors({
 			module: "Backlog Module",
 			code: "BACKLOG_COMPILATION_CONTEXT_INVALID",
 			message: "Compilation context is invalid"
+		},
+		{
+			serviceCode: "COMPILATION_SUMMARY_NOT_AVAILABLE",
+			module: "Backlog Module",
+			code: "COMPILATION_SUMMARY_NOT_AVAILABLE",
+			message: "This compilation cannot be marked as finished"
+		},
+		{
+			serviceCode: "COMPILATION_SUMMARY_LOCKED",
+			module: "Backlog Module",
+			code: "COMPILATION_SUMMARY_LOCKED",
+			message:
+				"Compilation summaries only allow editing rating, notes and visibility"
 		}
 	],
 	fallback: {
@@ -51,6 +64,8 @@ describeDomainToHttpMapper({
 		{ code: "BACKLOG_NOT_FOUND", status: 404 },
 		{ code: "BACKLOG_VALIDATION_ERROR", status: 400 },
 		{ code: "BACKLOG_UNIQUE_CONSTRAINT", status: 409 },
-		{ code: "BACKLOG_COMPILATION_CONTEXT_INVALID", status: 400 }
+		{ code: "BACKLOG_COMPILATION_CONTEXT_INVALID", status: 400 },
+		{ code: "COMPILATION_SUMMARY_NOT_AVAILABLE", status: 409 },
+		{ code: "COMPILATION_SUMMARY_LOCKED", status: 409 }
 	]
 });

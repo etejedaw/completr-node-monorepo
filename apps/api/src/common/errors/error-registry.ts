@@ -39,6 +39,8 @@ import { invitationsDomainToHttpMapper } from "../../invitations/errors/invitati
 import { invitationsErrorDomainNormalizer } from "../../invitations/errors/invitations.error-domain.normalizer";
 import { jobsDomainToHttpMapper } from "../../jobs/errors/jobs.domain-to-http.mapper";
 import { jobsErrorDomainNormalizer } from "../../jobs/errors/jobs.error-domain.normalizer";
+import { libraryImportsDomainToHttpMapper } from "../../library-imports/errors/library-imports.domain-to-http.mapper";
+import { libraryImportsErrorDomainNormalizer } from "../../library-imports/errors/library-imports.error-domain.normalizer";
 import { listFollowersDomainToHttpMapper } from "../../list-followers/errors/list-followers.domain-to-http.mapper";
 import { listFollowersErrorDomainNormalizer } from "../../list-followers/errors/list-followers.error-domain.normalizer";
 import { listItemsDomainToHttpMapper } from "../../list-items/errors/list-items.domain-to-http.mapper";
@@ -125,7 +127,8 @@ export const SERVICE_ERROR_NORMALIZERS: Record<string, ErrorDomainNormalizer> =
 		"Invitation Service": invitationsErrorDomainNormalizer,
 		"Data Requests Service": dataRequestsErrorDomainNormalizer,
 		"Mail Provider": mailErrorDomainNormalizer,
-		"Game External Service": gameExternalErrorDomainNormalizer
+		"Game External Service": gameExternalErrorDomainNormalizer,
+		"Library Imports Service": libraryImportsErrorDomainNormalizer
 	};
 
 export const DOMAIN_ERROR_HTTP_MAPPERS: Record<string, DomainToHttpMapper> = {
@@ -169,5 +172,6 @@ export const DOMAIN_ERROR_HTTP_MAPPERS: Record<string, DomainToHttpMapper> = {
 	"IA Provider": iaDomainToHttpMapper,
 	"Invitation Module": invitationsDomainToHttpMapper,
 	"Data Request Module": dataRequestsDomainToHttpMapper,
-	"Mail Provider": mailDomainToHttpMapper
+	"Mail Provider": mailDomainToHttpMapper,
+	"Library Import Module": libraryImportsDomainToHttpMapper
 };

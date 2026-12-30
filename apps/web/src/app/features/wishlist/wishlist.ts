@@ -77,6 +77,11 @@ export class WishlistService {
 		return this.idsLoad$;
 	}
 
+	forgetLoadedIds() {
+		this.idsLoaded = false;
+		this.idsLoad$ = null;
+	}
+
 	isInWishlist(gameId: string): boolean {
 		return this._gameIds().has(gameId);
 	}

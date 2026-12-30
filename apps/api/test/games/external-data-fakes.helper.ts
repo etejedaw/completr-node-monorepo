@@ -10,7 +10,10 @@ import {
 	type MetacriticSourceDetail
 } from "../../src/games/games-external-data.interface";
 import { registerExternalDataSources } from "../../src/games/services/external-data-sources.service";
-import { type IgdbGame } from "../../src/igdb/igdb.interface";
+import {
+	type IgdbGame,
+	type IgdbSteamGame
+} from "../../src/igdb/igdb.interface";
 
 type FakeOutcome<T> = T | Error | Promise<T>;
 
@@ -105,6 +108,7 @@ export function fakeIgdb(respond: {
 	byId?: (id: number) => FakeOutcome<IgdbGame> | undefined;
 	bySlug?: (slug: string) => FakeOutcome<IgdbGame> | undefined;
 	search?: (query: string) => FakeOutcome<IgdbGame[]>;
+	bySteamIds?: (steamIds: readonly string[]) => FakeOutcome<IgdbSteamGame[]>;
 }) {
 	const calls: string[] = [];
 	const source = {
@@ -119,6 +123,13 @@ export function fakeIgdb(respond: {
 		searchGame(query: string) {
 			calls.push(`search:${query}`);
 			return settle(respond.search?.(query) ?? [], "IGDB_NOT_FOUND");
+		},
+		findGamesBySteamIds(steamIds: readonly string[]) {
+			calls.push(`steam:${steamIds.join(",")}`);
+			return settle(
+				respond.bySteamIds?.(steamIds) ?? [],
+				"IGDB_NOT_FOUND"
+			);
 		}
 	};
 	return { calls, source };

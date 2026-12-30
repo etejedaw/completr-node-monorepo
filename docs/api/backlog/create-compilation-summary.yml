@@ -1,0 +1,67 @@
+info:
+    name: Create Compilation Summary
+    type: http
+    seq: 10
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/users/me/backlog/:backlogId/compilation-summary"
+    params:
+        - name: backlogId
+          value: ""
+          type: path
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Create Compilation Summary
+
+    Marks the compilation of a completed run as finished by adding a summary run. It takes no body: the dates, platform and visibility come from the completed runs of the parts, and the rules of the `finish` prompt are checked again.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 50 requests per minute.
+
+    ### Path Parameters
+
+    | Param     | Type | Required | Description |
+    |-----------|------|----------|-------------|
+    | backlogId | uuid | Yes      | The run that was just completed |
+
+    ### Response (201)
+
+    ```json
+    {
+      "data": {
+        "backlog": {
+          "id": "uuid",
+          "status": "completed",
+          "score": null,
+          "duration": null,
+          "ratio": null,
+          "personalRatio": null,
+          "startedAt": "2026-01-04",
+          "finishedAt": "2026-05-20",
+          "realDuration": 86.5,
+          "userRating": null,
+          "isPublic": true,
+          "notes": null,
+          "compilationGame": null,
+          "isCompilationSummary": true,
+          "compilationPartsCount": 3,
+          "game": { "id": "uuid", "title": "Mass Effect Legendary Edition" },
+          "platform": { "id": "uuid", "abbreviation": "PC" }
+        }
+      }
+    }
+    ```
+
+    `realDuration` is added up on every read from the last completed run of each current part. The summary is listed like any run but adds nothing to stats, and no activity is recorded. Two simultaneous requests create a single summary.
+
+    ### Errors
+
+    - 409 `COMPILATION_SUMMARY_NOT_AVAILABLE` — the compilation cannot be finished (a part is missing, fewer than 2 active parts) or the user already has a run of it
+    - 404 `BACKLOG_NOT_FOUND` — the run does not exist or belongs to another user
+    - 422 `COMMON_SCHEMA_INVALID` — `backlogId` is not a UUID
+    - 401 `AUTH_INVALID_TOKEN` — missing, expired or invalid token

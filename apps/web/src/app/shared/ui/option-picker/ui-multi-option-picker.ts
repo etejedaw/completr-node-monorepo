@@ -14,6 +14,7 @@ import { NgpListbox, NgpListboxOption } from "ng-primitives/listbox";
 import { NgpPopover, NgpPopoverTrigger } from "ng-primitives/popover";
 
 import { ViewportService } from "../../../core/services/viewport";
+import { UiAvatar } from "../avatar/ui-avatar";
 import { UiBottomSheet } from "../bottom-sheet/ui-bottom-sheet";
 import { UiButton } from "../button/ui-button";
 import { UiInput } from "../input/ui-input";
@@ -30,6 +31,7 @@ const MAX_NAMED_OPTIONS = 3;
 @Component({
 	selector: "ui-multi-option-picker",
 	imports: [
+		UiAvatar,
 		UiEyebrow,
 		NgTemplateOutlet,
 		NgpListbox,

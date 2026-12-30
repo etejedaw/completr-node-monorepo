@@ -318,7 +318,8 @@ void describe("GET /users/me/backlog/export", () => {
 			startedAt: "2026-01-02",
 			finishedAt: "2026-02-03",
 			notes: '=HYPERLINK("x"), great',
-			addedAt: olderAddedAt
+			addedAt: olderAddedAt,
+			isCompilationSummary: false
 		});
 
 		const csv = await exportRequest(PATH, {
@@ -341,7 +342,8 @@ void describe("GET /users/me/backlog/export", () => {
 				"2026-01-02",
 				"2026-02-03",
 				'"\'=HYPERLINK(""x""), great"',
-				olderAddedAt
+				olderAddedAt,
+				"false"
 			].join(",")
 		);
 	});

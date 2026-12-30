@@ -17,7 +17,10 @@ import { type BacklogQuery } from "../schemas/backlog-query.schema";
 import { buildBacklogWhere } from "../utils/build-backlog-where.util";
 
 export async function countBacklogByStatus(userId: string, publicOnly = false) {
-	const where: Record<string, unknown> = { userId };
+	const where: Record<string, unknown> = {
+		userId,
+		isCompilationSummary: false
+	};
 	if (publicOnly) where.isPublic = true;
 	const rows = (await Backlog.findAll({
 		where,
@@ -81,7 +84,7 @@ export async function countBacklogByStatusForUsers(
 		ownerConditions.push({ userId: { [Op.in]: unrestrictedIds } });
 
 	const rows = (await Backlog.findAll({
-		where: { [Op.or]: ownerConditions },
+		where: { [Op.or]: ownerConditions, isCompilationSummary: false },
 		attributes: [
 			"userId",
 			"status",
@@ -258,7 +261,10 @@ export async function computeBacklogStats(
 	userId: string,
 	filters: BacklogQuery
 ): Promise<BacklogStats> {
-	const baseWhere = buildBacklogWhere({ userId }, filters);
+	const baseWhere = buildBacklogWhere(
+		{ userId, isCompilationSummary: false },
+		filters
+	);
 
 	const row = (await Backlog.findOne({
 		where: baseWhere,

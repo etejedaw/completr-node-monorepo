@@ -5,6 +5,8 @@ import { type IgdbGame } from "../../src/igdb/igdb.interface";
 export const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 export const IGDB_GAMES_URL = "https://api.igdb.com/v4/games";
 
+export const IGDB_EXTERNAL_GAMES_URL = "https://api.igdb.com/v4/external_games";
+
 export interface RecordedCall {
 	url: string;
 	init: RequestInit;
@@ -53,7 +55,7 @@ export function stubIgdbNetwork(handlers: {
 			const handler = handlers.token ?? tokenSequence("token-1");
 			return handler(call, tokenCalls.length - 1);
 		}
-		if (url === IGDB_GAMES_URL) {
+		if (url === IGDB_GAMES_URL || url === IGDB_EXTERNAL_GAMES_URL) {
 			igdbCalls.push(call);
 			const handler = handlers.igdb ?? (() => jsonResponse([]));
 			return handler(call, igdbCalls.length - 1);

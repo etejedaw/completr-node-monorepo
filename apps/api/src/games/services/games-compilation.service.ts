@@ -6,11 +6,22 @@ import * as compilationItemsService from "../../compilation-items/compilation-it
 import { sequelize } from "../../database/sequelize.database";
 import * as gamesServiceError from "../errors/games.service-error";
 import { Game } from "../game.model";
-import { type CatalogAssets } from "../games.interface";
+import {
+	type CatalogAssets,
+	type CompilationWithParts
+} from "../games.interface";
 import { type SetCompilationItemInput } from "../games.types";
 import { buildCatalogIncludes } from "../utils/build-catalog-includes.util";
 import { extractCatalogAssets } from "../utils/extract-catalog-assets.util";
 import { cloneCatalogAssetsToGames } from "./games-clone-assets.service";
+
+const COMPILATION_GAME_ATTRS = [
+	"id",
+	"code",
+	"title",
+	"coverUrl",
+	"backgroundUrl"
+];
 
 export async function setCompilationItems(
 	parentGameId: string,
@@ -90,6 +101,31 @@ export async function existsActiveCompilation(id: string): Promise<boolean> {
 		where: { id, isActive: true, isCompilation: true }
 	});
 	return count > 0;
+}
+
+export async function findActiveCompilationWithParts(
+	id: string,
+	transaction?: Transaction
+): Promise<CompilationWithParts | null> {
+	const game = await Game.findOne({
+		where: { id, isActive: true, isCompilation: true },
+		attributes: COMPILATION_GAME_ATTRS,
+		transaction
+	});
+	if (!game) return null;
+
+	const items = await compilationItemsService.findActivePartsByParentGameId(
+		id,
+		COMPILATION_GAME_ATTRS,
+		transaction
+	);
+	return {
+		game,
+		parts: items.map(item => ({
+			game: item.ChildGame!,
+			position: item.position
+		}))
+	};
 }
 
 export async function gameBelongsToCompilation(

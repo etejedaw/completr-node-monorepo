@@ -1,0 +1,68 @@
+info:
+    name: Get Library Import
+    type: http
+    seq: 11
+
+http:
+    method: GET
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Get Library Import
+
+    Returns one import of the user with its progress. Its log is in Get Library Import Rows.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "import": {
+          "id": "<uuid>",
+          "type": "library",
+          "status": "completed",
+          "isPublic": true,
+          "totalRows": 1387,
+          "processedRows": 1387,
+          "counts": {
+            "pending": 0,
+            "added": 1350,
+            "already_owned": 17,
+            "duplicate": 0,
+            "not_found": 20,
+            "ambiguous": 0,
+            "limit_reached": 0,
+            "source_unavailable": 0,
+            "invalid": 0,
+            "undone": 0
+          },
+          "hasNewCatalogGames": false,
+          "createdAt": "2026-12-30T12:00:00.000Z",
+          "completedAt": "2026-12-30T12:05:00.000Z"
+        }
+      }
+    }
+    ```
+
+    - The import has the same shape as in Get Latest Library Import.
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 422 `COMMON_SCHEMA_INVALID` — `importId` is not a UUID
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

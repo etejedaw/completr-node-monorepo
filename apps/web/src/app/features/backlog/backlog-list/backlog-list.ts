@@ -77,6 +77,7 @@ import {
 	UiSkeleton
 } from "../../../shared/ui";
 import { appearanceColorHex } from "../../../shared/utils/appearance";
+import { canBeQueued } from "../../../shared/utils/backlog-eligibility";
 import {
 	BACKLOG_STATUS_PICKER_OPTIONS,
 	backlogStatusIcon,
@@ -108,6 +109,8 @@ import {
 	type BacklogModalResult
 } from "../backlog-modal/backlog-modal";
 import { type BacklogModalData } from "../backlog-modal/backlog-modal.model";
+import { CompilationPromptActions } from "../compilation-prompts/compilation-prompt-actions";
+import { CompilationPrompts } from "../compilation-prompts/compilation-prompts";
 import {
 	BacklogFiltersPanel,
 	type SortOrder
@@ -126,11 +129,15 @@ import { SavedFiltersService } from "../saved-filters";
 import { type SavedFilter } from "../saved-filters.model";
 import { SurpriseMe } from "../surprise-me/surprise-me";
 import { type ClearAction, type ViewSnapshot } from "./backlog-list.model";
+import { injectCoopPartners } from "./inject-coop-partners";
 import { injectViewStats } from "./inject-view-stats";
 import {
+	COOP_WITH_LIMIT,
+	COOP_WITH_PARAM,
 	differsOnlyInUrlState,
 	hasFilterParams,
 	overlayFilterParams,
+	parsePartnerIds,
 	plainUrlState,
 	readUrlState,
 	sameFilters,
@@ -259,6 +266,9 @@ export class BacklogList implements OnInit {
 	private readonly platinumService = inject(PlatinumService);
 	private readonly dialogs = inject(DialogService);
 	private readonly toast = inject(ToastService);
+	private readonly compilationPrompts = inject(CompilationPrompts);
+	private readonly libraryChanged = inject(CompilationPromptActions)
+		.libraryChanged;
 
 	protected readonly entries = signal<BacklogEntry[]>([]);
 	protected readonly isLoading = signal(true);
@@ -488,6 +498,11 @@ export class BacklogList implements OnInit {
 		myTagOptions(this.myTags(), this.selectedMoodTags())
 	);
 	protected readonly coopOnly = signal(false);
+	protected readonly coopPartnerIds = signal<readonly string[]>([]);
+	protected readonly coopPartners = injectCoopPartners({
+		panelOpen: this.showFilters,
+		selected: this.coopPartnerIds
+	});
 	protected readonly platinumedOnly = signal(false);
 
 	protected readonly appliedFilters = signal<BacklogFilters>({});
@@ -557,7 +572,7 @@ export class BacklogList implements OnInit {
 			count++;
 		if (this.activeStatuses().size > 0) count++;
 		if (this.selectedMoodTags().length > 0) count++;
-		if (this.coopOnly()) count++;
+		if (this.coopOnly() || this.coopPartnerIds().length > 0) count++;
 		if (this.platinumedOnly()) count++;
 		return count;
 	};
@@ -576,6 +591,10 @@ export class BacklogList implements OnInit {
 
 	protected setCoopOnly(value: boolean) {
 		this.coopOnly.set(value);
+	}
+
+	protected setCoopPartners(ids: readonly string[]) {
+		this.coopPartnerIds.set(ids.slice(0, COOP_WITH_LIMIT));
 	}
 
 	protected setPlatinumedOnly(value: boolean) {
@@ -612,6 +631,12 @@ export class BacklogList implements OnInit {
 
 	ngOnInit() {
 		this.setupSearch();
+		this.libraryChanged
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(() => {
+				this.loadBacklog();
+				this.loadQueueIds();
+			});
 		this.loadQueueIds();
 		this.favoritesService.ensureIdsLoaded().subscribe();
 		this.gamesService.getGenres().subscribe(g => this.allGenres.set(g));
@@ -818,6 +843,7 @@ export class BacklogList implements OnInit {
 		this.maxPersonalRatio.set(numberOrNull(f["max_personal_ratio"]));
 		this.selectedMoodTags.set(parseTagList(f[MOOD_TAGS_PARAM]));
 		this.coopOnly.set(f["coop_only"] === "true");
+		this.coopPartnerIds.set(parsePartnerIds(f[COOP_WITH_PARAM]));
 		this.platinumedOnly.set(f["platinumed_only"] === "true");
 
 		const status = f["status"];
@@ -859,6 +885,7 @@ export class BacklogList implements OnInit {
 		this.selectedMoodTags.set([]);
 		this.activeStatuses.set(new Set());
 		this.coopOnly.set(false);
+		this.coopPartnerIds.set([]);
 		this.platinumedOnly.set(false);
 		this.activeFilterId.set(null);
 		this.activeFilterDescription.set("");
@@ -1085,6 +1112,7 @@ export class BacklogList implements OnInit {
 		this.selectedMoodTags.set([]);
 		this.activeStatuses.set(new Set());
 		this.coopOnly.set(false);
+		this.coopPartnerIds.set([]);
 		this.platinumedOnly.set(false);
 		this.activeFilterId.set(null);
 		this.activeFilterDescription.set("");
@@ -1275,6 +1303,8 @@ export class BacklogList implements OnInit {
 		if (this.selectedMoodTags().length > 0)
 			filters[MOOD_TAGS_PARAM] = this.selectedMoodTags().join(",");
 		if (this.coopOnly()) filters["coop_only"] = "true";
+		if (this.coopPartnerIds().length > 0)
+			filters[COOP_WITH_PARAM] = this.coopPartnerIds().join(",");
 		if (this.platinumedOnly()) filters["platinumed_only"] = "true";
 		return filters;
 	}
@@ -1376,13 +1406,13 @@ export class BacklogList implements OnInit {
 		if (!pending) return;
 		const gameCode = pending.entry.game.code;
 		this.updatePendingStatus({ reviewToggle: false });
-		this.confirmStatusChange();
+		this.confirmStatusChange({ reviewFollows: true });
 		this.router.navigate(["/games", gameCode], {
 			queryParams: { review: "open" }
 		});
 	}
 
-	protected confirmStatusChange() {
+	protected confirmStatusChange({ reviewFollows = false } = {}) {
 		const pending = this.pendingStatusUpdate();
 		if (!pending) return;
 		const { entry, status } = pending;
@@ -1451,6 +1481,11 @@ export class BacklogList implements OnInit {
 					)
 				);
 				if (queueRemoved) this.loadQueueIds();
+				this.compilationPrompts.runSaved({
+					run: backlog,
+					previousStatus: entry.status,
+					reviewFollows
+				});
 				if (shouldMarkPlatinum)
 					this.markRunAsPlatinum(entry, pending.platinumedAt);
 
@@ -1535,7 +1570,10 @@ export class BacklogList implements OnInit {
 		});
 	}
 
+	protected readonly canBeQueued = canBeQueued;
+
 	protected toggleQueue(entry: BacklogEntry) {
+		if (!canBeQueued(entry)) return;
 		this.queueToggle.run({
 			key: entry.id,
 			request: this.isInQueue(entry)
@@ -1677,6 +1715,8 @@ export class BacklogList implements OnInit {
 		if (this.selectedMoodTags().length > 0)
 			filters.mood_tags = this.selectedMoodTags().join(",");
 		if (this.coopOnly()) filters.coop_only = true;
+		if (this.coopPartnerIds().length > 0)
+			filters.coop_with = this.coopPartnerIds().join(",");
 		if (this.platinumedOnly()) filters.platinumed_only = true;
 		if (this.searchQuery().trim())
 			filters.search = this.searchQuery().trim();

@@ -39,6 +39,7 @@ docs: |-
     | no_finished_date  | bool   | No       | If `true`, returns only entries with no finishedAt date                      |
     | undated       | bool   | No       | If `true`, returns only entries with neither startedAt nor finishedAt (e.g. for an "unscheduled" count in the calendar) |
     | coop_only     | bool   | No       | If `true`, returns only entries played in co-op (those linked to a coop run) |
+    | coop_with     | string | No       | Comma-separated user ids (uuid), 1–50 after dropping duplicates and empty items. OR semantics: returns entries whose co-op run includes any of those users. See `GET /users/me/coop-partners`. Empty, more than 50 or an invalid id: 422 `COMMON_SCHEMA_INVALID` |
     | platinumed_only | bool | No       | If `true`, returns only entries of games the user platinumed (all their runs, not only the platinum run) |
     | min_score     | number | No       | Filter by score >= value                                                    |
     | max_score     | number | No       | Filter by score <= value                                                    |
@@ -83,12 +84,16 @@ docs: |-
             "latestProgress": { "note": "Capítulo 3 — stuck en el puzzle del agua", "createdAt": "2026-06-25T20:31:09.451Z" },
             "game": { "id": "uuid", "title": "Fez", "coverUrl": "https://...", "isDlc": false },
             "platform": { "id": "uuid", "abbreviation": "Steam" },
+            "isCompilationSummary": false,
+            "compilationPartsCount": null,
             "platinum": { "id": "uuid", "backlogId": "uuid", "platformId": "uuid", "platinumedAt": "2026-03-12", "notes": "All trophies" }
           }
         ]
       }
     }
     ```
+
+    `isCompilationSummary` is `true` on the run that sums up a finished compilation. On it, `realDuration` is the total of its parts (also for sorting and filtering by `realDuration`) and `compilationPartsCount` is how many parts it has; on every other run `compilationPartsCount` is `null`.
 
     `ratio` and `personalRatio` are always present: `null` when the score or the duration (`realDuration` for `personalRatio`) is missing.
 

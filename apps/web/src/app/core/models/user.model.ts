@@ -45,6 +45,7 @@ export interface User {
 	acceptFollowRequests: boolean;
 	theme?: string;
 	largePagesEnabled?: boolean;
+	compilationPromptsEnabled?: boolean;
 	isActive: boolean;
 	createdAt: string;
 }

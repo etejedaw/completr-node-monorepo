@@ -44,7 +44,10 @@ import * as backlogServiceError from "./errors/backlog.service-error";
 import { type BacklogExportQuery } from "./schemas/backlog-export-query.schema";
 import { type BacklogQuery } from "./schemas/backlog-query.schema";
 import { buildBacklogInclude } from "./utils/build-backlog-include.util";
+import { buildBacklogReadAttributes } from "./utils/build-backlog-read-attributes.util";
 import { buildBacklogWhere } from "./utils/build-backlog-where.util";
+import { effectiveHoursSql } from "./utils/effective-hours-sql.util";
+import { findLockedSummaryFields } from "./utils/find-locked-summary-fields.util";
 import { leavesQueue } from "./utils/leaves-queue.util";
 
 async function assertCompilationContext(
@@ -192,6 +195,7 @@ export async function createBacklog(
 export async function findBacklogById(id: string, transaction?: Transaction) {
 	return Backlog.findOne({
 		where: { id },
+		attributes: buildBacklogReadAttributes(false),
 		include: buildBacklogInclude(),
 		transaction
 	});
@@ -234,11 +238,9 @@ export async function findBacklogSummariesByUserAndGameIds(
 	if (gameIds.length === 0) return [];
 
 	return sequelize.query<BacklogSummary>(
-		`SELECT DISTINCT ON ("gameId") "gameId", status, score, "realDuration"
-		 FROM "Backlogs"
-		 WHERE "userId" = :userId AND "gameId" IN (:gameIds)${
-				publicOnly ? ` AND "isPublic" = true` : ""
-			}
+		`SELECT DISTINCT ON ("gameId") "gameId", status, score, ${effectiveHoursSql(publicOnly)} AS "realDuration"
+		 FROM "Backlogs" AS "Backlog"
+		 WHERE "userId" = :userId AND "gameId" IN (:gameIds)${publicOnly ? ` AND "isPublic" = true` : ""}
 		 ORDER BY "gameId",
 		   CASE status
 		     WHEN 'completed' THEN 1
@@ -298,7 +300,10 @@ export async function findAggregatedRealDurationsByGame() {
 			[sequelize.fn("AVG", sequelize.col("realDuration")), "avgDuration"],
 			[sequelize.fn("COUNT", sequelize.col("realDuration")), "entryCount"]
 		],
-		where: { realDuration: { [Op.not]: null, [Op.gt]: 0 } },
+		where: {
+			realDuration: { [Op.not]: null, [Op.gt]: 0 },
+			isCompilationSummary: false
+		},
 		group: ["gameId"],
 		raw: true
 	})) as unknown as {
@@ -422,13 +427,12 @@ function buildIncludes(filters: BacklogQuery) {
 const NULLABLE_SORT_FIELDS = new Set([
 	"startedAt",
 	"finishedAt",
-	"realDuration",
 	"userRating",
 	"score",
 	"duration"
 ]);
 
-function buildOrder(filters: BacklogQuery): Order {
+function buildOrder(filters: BacklogQuery, publicOnly: boolean): Order {
 	const sortBy = filters.sort_by ?? "createdAt";
 	const sortOrder = (filters.sort_order ?? "desc").toUpperCase() as
 		"ASC" | "DESC";
@@ -450,6 +454,11 @@ function buildOrder(filters: BacklogQuery): Order {
 			)
 		];
 	}
+	if (sortBy === "realDuration") {
+		return [
+			literal(`${effectiveHoursSql(publicOnly)} ${sortOrder} NULLS LAST`)
+		];
+	}
 	if (NULLABLE_SORT_FIELDS.has(sortBy)) {
 		return [literal(`"Backlog"."${sortBy}" ${sortOrder} NULLS LAST`)];
 	}
@@ -462,8 +471,9 @@ export async function findBacklogForExport(
 ) {
 	return Backlog.findAll({
 		where: buildBacklogWhere({ userId }, filters),
+		attributes: buildBacklogReadAttributes(false),
 		include: buildIncludes(filters),
-		order: buildOrder(filters)
+		order: buildOrder(filters, false)
 	});
 }
 
@@ -471,10 +481,12 @@ async function findBacklogPage(
 	baseWhere: Record<string, unknown>,
 	filters: BacklogQuery
 ) {
+	const publicOnly = baseWhere.isPublic === true;
 	const { rows, count } = await Backlog.findAndCountAll({
 		where: buildBacklogWhere(baseWhere, filters),
+		attributes: buildBacklogReadAttributes(publicOnly),
 		include: buildIncludes(filters),
-		order: buildOrder(filters),
+		order: buildOrder(filters, publicOnly),
 		limit: filters.limit ?? DEFAULT_BACKLOG_PAGE_SIZE,
 		offset: filters.offset ?? 0
 	});
@@ -506,6 +518,11 @@ export async function updateBacklog(
 		const backlogEntry = await findBacklogById(id, transaction);
 		if (!backlogEntry || backlogEntry.userId !== userId)
 			throw backlogServiceError.notFoundError();
+		if (
+			backlogEntry.isCompilationSummary &&
+			findLockedSummaryFields(updateBacklog).length > 0
+		)
+			throw backlogServiceError.compilationSummaryLockedError();
 		const previousStatus = backlogEntry.status;
 
 		if (
@@ -529,6 +546,18 @@ export async function updateBacklog(
 	});
 }
 
+function findLockedSummaryIds(
+	backlogs: Backlog[],
+	changes: BulkUpdateBacklogDto["changes"]
+) {
+	if (findLockedSummaryFields(changes).length === 0) return new Set<string>();
+	return new Set(
+		backlogs
+			.filter(backlog => backlog.isCompilationSummary)
+			.map(backlog => backlog.id)
+	);
+}
+
 export async function bulkUpdateBacklog(
 	userId: string,
 	ids: string[],
@@ -537,10 +566,12 @@ export async function bulkUpdateBacklog(
 	return sequelize.transaction(async transaction => {
 		await queueService.lockUserQueue(userId, transaction);
 		const owned = await findBacklogsByUserAndIds(userId, ids, transaction);
-		const { present: succeeded, missing } = splitByPresence(
+		const { present, missing } = splitByPresence(
 			ids,
 			owned.map(backlog => backlog.id)
 		);
+		const lockedIds = findLockedSummaryIds(owned, changes);
+		const succeeded = present.filter(id => !lockedIds.has(id));
 
 		if (succeeded.length > 0)
 			await Backlog.update(changes, {
@@ -558,15 +589,25 @@ export async function bulkUpdateBacklog(
 				: [];
 
 		const statusChanged = changes.status
-			? owned.filter(backlog => backlog.status !== changes.status)
+			? owned.filter(
+					backlog =>
+						!lockedIds.has(backlog.id) &&
+						backlog.status !== changes.status
+				)
 			: [];
 
 		return {
 			succeeded,
-			skipped: toBulkSkipped(
-				missing,
-				backlogServiceError.notFoundError().code
-			),
+			skipped: [
+				...toBulkSkipped(
+					missing,
+					backlogServiceError.notFoundError().code
+				),
+				...toBulkSkipped(
+					present.filter(id => lockedIds.has(id)),
+					backlogServiceError.compilationSummaryLockedError().code
+				)
+			],
 			queueRemoved,
 			statusChanged
 		};
@@ -661,6 +702,7 @@ export function gameInBacklogSql(
 export async function findBacklogForDataExport(userId: string) {
 	return Backlog.findAll({
 		where: { userId },
+		attributes: buildBacklogReadAttributes(false),
 		include: [
 			{ ...gamesService.gameInclude(), attributes: GAME_REFERENCE_ATTRS },
 			{
@@ -786,6 +828,7 @@ export async function findLatestCompletedDurations(
 		 WHERE "userId" IN (:userIds)
 		   AND "gameId" IN (:gameIds)
 		   AND status = 'completed'
+		   AND NOT "isCompilationSummary"
 		   AND "realDuration" IS NOT NULL
 		   ${visibilityFilter}
 		 ORDER BY "userId", "gameId", "createdAt" DESC`,

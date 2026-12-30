@@ -1,0 +1,72 @@
+info:
+    name: Undo Library Import
+    type: http
+    seq: 8
+
+http:
+    method: POST
+    url: "{{BASE_URL}}/users/me/library-imports/{{LIBRARY_IMPORT_ID}}/undo"
+    auth: inherit
+
+settings:
+    encodeUrl: true
+
+docs: |-
+    ## Undo Library Import
+
+    Removes from My Shelf or Want to Get, depending on the `type` of the import, the games it added, also the ones resolved by hand. Copies on My Shelf that the user edited afterwards stay, and games that were already there are never touched. The log stays, with the removed rows as `undone`.
+
+    **Authentication:** Bearer token required.
+    **Rate Limit:** 300 requests per minute.
+
+    ### Path Params
+
+    | Param | Type | Description |
+    |-------|------|-------------|
+    | importId | uuid | ID of the import |
+
+    ### Response (200)
+
+    ```json
+    {
+      "data": {
+        "removed": 1366,
+        "kept": 1,
+        "import": {
+          "id": "<uuid>",
+          "type": "library",
+          "status": "undone",
+          "isPublic": true,
+          "totalRows": 1387,
+          "processedRows": 1387,
+          "counts": {
+            "pending": 0,
+            "added": 1,
+            "already_owned": 0,
+            "duplicate": 0,
+            "not_found": 20,
+            "ambiguous": 0,
+            "limit_reached": 0,
+            "source_unavailable": 0,
+            "invalid": 0,
+            "undone": 1366
+          },
+          "hasNewCatalogGames": false,
+          "createdAt": "2026-12-30T12:00:00.000Z",
+          "completedAt": "2026-12-30T12:04:10.000Z"
+        }
+      }
+    }
+    ```
+
+    - `kept`: copies added by the import that the user edited. Always `0` for a wishlist, whose entries cannot be edited.
+
+    ### Errors
+
+    - 401 `AUTH_INVALID_TOKEN` — Invalid or expired token
+    - 422 `AUTH_SCHEMA_INVALID` — Missing `Authorization` header
+    - 404 `LIBRARY_IMPORT_NOT_FOUND` — The import does not exist or belongs to another user
+    - 409 `LIBRARY_IMPORT_NOT_FINISHED` — The import is still `queued` or `running`
+    - 409 `LIBRARY_IMPORT_ALREADY_UNDONE` — The import was already undone
+    - 422 `COMMON_SCHEMA_INVALID` — A path or query param has an invalid value
+    - 429 `AUTH_RATE_LIMITED` — Too many requests per minute

@@ -4,6 +4,7 @@ export * from "./data-request.model";
 export * from "./favorite.model";
 export * from "./game.model";
 export * from "./game-shelf.model";
+export * from "./library-import.model";
 export * from "./list.model";
 export * from "./platinum.model";
 export * from "./queue.model";

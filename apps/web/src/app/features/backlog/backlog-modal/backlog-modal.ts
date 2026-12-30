@@ -15,10 +15,13 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, max, min, required } from "@angular/forms/signals";
 import { RouterLink } from "@angular/router";
 import { injectDialogRef } from "ng-primitives/dialog";
-import { type Observable, of, switchMap } from "rxjs";
+import { catchError, type Observable, of, switchMap } from "rxjs";
 
-import { type GamePlatinum } from "../../../core/models";
-import { type Game } from "../../../core/models";
+import {
+	type BacklogEntry,
+	type Game,
+	type GamePlatinum
+} from "../../../core/models";
 import { AuthService } from "../../../core/services/auth";
 import { GamesService } from "../../../core/services/games";
 import { MoodTagsService } from "../../../core/services/mood-tags";
@@ -76,15 +79,18 @@ import { injectGameSearch } from "../../../shared/utils/inject-game-search";
 import { BacklogService } from "../backlog";
 import {
 	type BacklogReviewDraft,
+	type CompilationFinishPrompt,
 	type CreateBacklogDto,
 	type UpdateBacklogDto
 } from "../backlog.model";
+import { CompilationPrompts } from "../compilation-prompts/compilation-prompts";
 import { type BacklogModalData } from "./backlog-modal.model";
 import { BacklogEntrySummary } from "./components/backlog-entry-summary";
 import {
 	BacklogReferenceFields,
 	type MissingReferenceCategory
 } from "./components/backlog-reference-fields";
+import { CompilationSummaryFields } from "./components/compilation-summary-fields";
 import { scrollIntoViewAndFocus } from "./focus-field";
 import {
 	hasSuggestedTag,
@@ -143,6 +149,7 @@ const MISSING_FIELD_LABELS: Record<MissingField, string> = {
 		StarRating,
 		MoodTagsInput,
 		BacklogEntrySummary,
+		CompilationSummaryFields,
 		DialogDeleteAction,
 		GamePoster,
 		GameSearchStep,
@@ -182,6 +189,8 @@ export class BacklogModal implements OnInit {
 	private readonly authService = inject(AuthService);
 	private readonly toast = inject(ToastService);
 	private readonly platinumService = inject(PlatinumService);
+	private readonly compilationPrompts = inject(CompilationPrompts);
+	private savedRun: BacklogEntry | null = null;
 
 	private readonly compilationOptions =
 		viewChild<ElementRef<HTMLElement>>("compilationOptions");
@@ -244,6 +253,11 @@ export class BacklogModal implements OnInit {
 		this.dialogRef.data.preselectedCompilationParent;
 	protected readonly preselectAddToQueue =
 		this.dialogRef.data.preselectAddToQueue;
+	protected readonly finishPrompt = signal<CompilationFinishPrompt | null>(
+		null
+	);
+	protected readonly isCompilationSummary =
+		this.entry?.isCompilationSummary ?? false;
 	protected readonly allowNewRun = this.dialogRef.data.allowNewRun ?? false;
 
 	protected readonly isLoading = signal(false);
@@ -299,6 +313,10 @@ export class BacklogModal implements OnInit {
 	protected readonly viewMode = signal<"summary" | "edit">("edit");
 	protected readonly heading = computed(() => {
 		if (!this.isEdit()) return "Add to My Games";
+		if (this.isCompilationSummary)
+			return this.viewMode() === "summary"
+				? "Compilation summary"
+				: "Edit summary";
 		return this.viewMode() === "summary" ? "Your run" : "Edit run";
 	});
 	protected readonly isSearchStep = computed(
@@ -350,7 +368,7 @@ export class BacklogModal implements OnInit {
 	});
 
 	protected readonly missingFields = computed<MissingField[]>(() => {
-		if (this.isSearchStep()) return [];
+		if (this.isSearchStep() || this.isCompilationSummary) return [];
 		if (this.form.gameId().invalid()) return ["game"];
 		const missing: MissingField[] = [];
 		if (this.form.platformId().invalid()) missing.push("platform");
@@ -358,6 +376,9 @@ export class BacklogModal implements OnInit {
 		if (this.form.duration().invalid()) missing.push("duration");
 		return missing;
 	});
+	protected readonly cannotSubmit = computed(
+		() => !this.isCompilationSummary && this.form().invalid()
+	);
 	protected readonly missingFieldLabels = MISSING_FIELD_LABELS;
 	protected readonly showPlatformError = computed(
 		() =>
@@ -387,7 +408,11 @@ export class BacklogModal implements OnInit {
 	protected readonly existingReview = signal<Review | null>(null);
 	protected readonly coop = injectCoopRun({
 		entryId: () => this.entry?.id,
-		onSynced: () => this.dialogRef.close("saved")
+		onSynced: syncedStatus => {
+			const entry = this.entry!;
+			this.savedRun = { ...entry, status: syncedStatus ?? entry.status };
+			this.closeAsSaved();
+		}
 	});
 
 	protected readonly progress = injectProgressNotes(() => this.entry?.id);
@@ -491,8 +516,12 @@ export class BacklogModal implements OnInit {
 				.getGameTags(e.game.id)
 				.pipe(takeUntilDestroyed(this.destroyRef))
 				.subscribe(tags => this.moodTags.set(tags));
-			this.progress.load();
-			this.coop.load();
+			if (!this.isCompilationSummary) {
+				this.progress.load();
+				this.coop.load();
+				this.loadQueueState(e.id);
+			}
+			this.loadFinishPrompt(e);
 			this.selectedGame.set({
 				id: e.game.id,
 				code: e.game.code,
@@ -534,15 +563,6 @@ export class BacklogModal implements OnInit {
 				notes: e.notes ?? ""
 			});
 			this.isPublic.set(e.isPublic);
-
-			this.queueService
-				.getMyQueue()
-				.pipe(takeUntilDestroyed(this.destroyRef))
-				.subscribe(queue => {
-					const inQueue = queue.some(w => w.backlog.id === e.id);
-					this.isInQueue.set(inQueue);
-					this.addToQueue.set(inQueue);
-				});
 		}
 
 		const parentPreset = this.preselectedCompilationParent;
@@ -558,6 +578,43 @@ export class BacklogModal implements OnInit {
 		if (this.preselectAddToQueue && !this.isEdit()) {
 			this.addToQueue.set(true);
 		}
+	}
+
+	private loadFinishPrompt(entry: BacklogEntry) {
+		if (
+			entry.status !== "completed" ||
+			!entry.compilationGame ||
+			entry.isCompilationSummary
+		)
+			return;
+		this.backlogService
+			.getCompilationPrompt(entry.id)
+			.pipe(
+				catchError(() => of(null)),
+				takeUntilDestroyed(this.destroyRef)
+			)
+			.subscribe(prompt =>
+				this.finishPrompt.set(prompt?.type === "finish" ? prompt : null)
+			);
+	}
+
+	protected finishCompilation() {
+		const prompt = this.finishPrompt();
+		if (!prompt) return;
+		this.finishPrompt.set(null);
+		this.dialogRef.close();
+		this.compilationPrompts.finishRequested(this.entry!.id, prompt);
+	}
+
+	private loadQueueState(backlogId: string) {
+		this.queueService
+			.getMyQueue()
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(queue => {
+				const inQueue = queue.some(w => w.backlog.id === backlogId);
+				this.isInQueue.set(inQueue);
+				this.addToQueue.set(inQueue);
+			});
 	}
 
 	private refreshAvailableCompilationParents(game: Game) {
@@ -611,14 +668,20 @@ export class BacklogModal implements OnInit {
 		this.activeDurationSource.set(duration.source);
 		this.referenceExpanded.set(false);
 
-		const platforms = game.platforms ?? [];
 		this.model.update(m => ({
 			...m,
 			gameId: game.id,
-			platformId: platforms.length === 1 ? platforms[0].id : "",
+			platformId: this.pickDefaultPlatform(game),
 			duration: duration.value
 		}));
 		this.prefillScoreOnceSourcesLoad(game);
+	}
+
+	private pickDefaultPlatform(game: Game): string {
+		const platforms = game.platforms ?? [];
+		if (platforms.length === 1) return platforms[0].id;
+		const preselectedId = this.dialogRef.data.preselectedPlatformId;
+		return platforms.find(p => p.id === preselectedId)?.id ?? "";
 	}
 
 	private clearCompilationChild() {
@@ -751,6 +814,11 @@ export class BacklogModal implements OnInit {
 
 	protected onSubmit(event: Event) {
 		event.preventDefault();
+		if (this.isLoading()) return;
+		if (this.isCompilationSummary) {
+			this.saveCompilationSummary();
+			return;
+		}
 		if (this.form().invalid()) {
 			this.revealMissingFields();
 			return;
@@ -775,6 +843,7 @@ export class BacklogModal implements OnInit {
 			};
 			this.backlogService.update(this.entry!.id, dto).subscribe({
 				next: res => {
+					this.savedRun = res.backlog;
 					this.submitReviewIfNeeded(val.gameId!);
 					this.persistMoodTagsIfChanged(val.gameId!);
 					if (res.queueRemoved) {
@@ -801,14 +870,7 @@ export class BacklogModal implements OnInit {
 						}
 					});
 				},
-				error: (err: unknown) => {
-					if (isNotFound(err)) {
-						this.closeBecauseRunIsGone();
-						return;
-					}
-					this.isLoading.set(false);
-					this.error.set(problemTitle(err) ?? "Update failed");
-				}
+				error: (err: unknown) => this.explainUpdateFailure(err)
 			});
 		} else {
 			const dto: CreateBacklogDto = {
@@ -831,7 +893,10 @@ export class BacklogModal implements OnInit {
 				progressNote: this.progress.draft().trim() || undefined
 			};
 			this.backlogService.create(dto).subscribe({
-				next: () => this.dialogRef.close("saved"),
+				next: run => {
+					this.savedRun = run;
+					this.closeAsSaved();
+				},
 				error: (err: unknown) => {
 					this.isLoading.set(false);
 					this.error.set(problemTitle(err) ?? "Creation failed");
@@ -840,13 +905,47 @@ export class BacklogModal implements OnInit {
 		}
 	}
 
+	private saveCompilationSummary() {
+		const { userRating, notes } = this.form().value();
+		this.isLoading.set(true);
+		this.error.set("");
+		this.backlogService
+			.update(this.entry!.id, {
+				userRating: userRating ?? null,
+				notes: notes || null,
+				isPublic: this.isPublic()
+			})
+			.subscribe({
+				next: () => this.dialogRef.close("saved"),
+				error: (err: unknown) => this.explainUpdateFailure(err)
+			});
+	}
+
+	private explainUpdateFailure(err: unknown) {
+		if (isNotFound(err)) {
+			this.closeBecauseRunIsGone();
+			return;
+		}
+		this.isLoading.set(false);
+		this.error.set(problemTitle(err) ?? "Update failed");
+	}
+
+	private closeAsSaved() {
+		this.dialogRef.close("saved");
+		if (!this.savedRun) return;
+		this.compilationPrompts.runSaved({
+			run: this.savedRun,
+			previousStatus: this.entry?.status ?? null
+		});
+	}
+
 	private handleQueueChange(backlogId: string) {
 		const want = this.addToQueue();
 		const was = this.isInQueue();
 
 		if (want && !was) {
 			this.queueService.addFromBacklog(backlogId).subscribe({
-				next: () => this.dialogRef.close("saved"),
+				next: () => this.closeAsSaved(),
 				error: (error: unknown) => this.closeAfterQueueFailure(error)
 			});
 		} else if (!want && was) {
@@ -862,12 +961,12 @@ export class BacklogModal implements OnInit {
 					)
 				)
 				.subscribe({
-					next: () => this.dialogRef.close("saved"),
+					next: () => this.closeAsSaved(),
 					error: (error: unknown) =>
 						this.closeAfterQueueFailure(error)
 				});
 		} else {
-			this.dialogRef.close("saved");
+			this.closeAsSaved();
 		}
 	}
 
@@ -877,7 +976,7 @@ export class BacklogModal implements OnInit {
 			error,
 			"The run was saved, but Up Next could not be updated."
 		);
-		this.dialogRef.close("saved");
+		this.closeAsSaved();
 	}
 
 	private closeBecauseRunIsGone() {

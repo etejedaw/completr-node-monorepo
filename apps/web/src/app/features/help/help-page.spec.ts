@@ -87,11 +87,27 @@ describe("HelpPage", () => {
 		expect(labels.indexOf("Privacy")).toBe(labels.indexOf("Rewind") + 1);
 	});
 
-	it("numbers the Rewind and Privacy eyebrows 07 and 08", async () => {
+	it("numbers the Rewind and Privacy eyebrows 08 and 09", async () => {
 		await renderHelp();
 
-		expect(screen.getByText("07 · Rewind")).toBeInTheDocument();
-		expect(screen.getByText("08 · Privacy")).toBeInTheDocument();
+		expect(screen.getByText("08 · Rewind")).toBeInTheDocument();
+		expect(screen.getByText("09 · Privacy")).toBeInTheDocument();
+	});
+
+	it("explains how to import a Steam library or wishlist, its limit, visibility and undo", async () => {
+		await renderHelp();
+
+		const section = document.getElementById("import")!;
+
+		expect(section).toHaveTextContent("06 · Import");
+		expect(section).toHaveTextContent("Settings → Import library");
+		expect(section).toHaveTextContent("My Shelf limit");
+		expect(section).toHaveTextContent("show on your profile");
+		expect(section).toHaveTextContent("Want to Get limit");
+		expect(section).toHaveTextContent("Undoing an import");
+		expect(
+			within(section).getByRole("link", { name: /Import your games/ })
+		).toHaveAttribute("href", "/settings/import");
 	});
 
 	it("explains the Rewind rules the code enforces", async () => {

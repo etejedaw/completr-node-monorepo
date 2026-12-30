@@ -14,6 +14,15 @@ import { SyncSchema } from "./schemas/sync.schema";
 const router = Router();
 
 router.get(
+	"/users/me/coop-partners",
+	[
+		authMiddleware("user", "premium", "moderator"),
+		rateLimiterMiddleware(userLimiter)
+	],
+	coopController.getPartners
+);
+
+router.get(
 	"/users/me/backlog/:backlogId/coop",
 	[
 		authMiddleware("user", "premium", "moderator"),

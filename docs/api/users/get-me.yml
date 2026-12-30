@@ -40,7 +40,8 @@ docs: |-
           "name": "John Doe",
           "bio": "Gamer since 1990",
           "avatarUrl": "https://example.com/avatar.png",
-          "largePagesEnabled": true
+          "largePagesEnabled": true,
+          "compilationPromptsEnabled": true
         }
       }
     }

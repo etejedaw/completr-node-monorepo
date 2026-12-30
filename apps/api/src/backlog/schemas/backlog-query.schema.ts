@@ -2,6 +2,7 @@ import z from "zod";
 
 import { MoodTagsFilterSchema } from "../../mood-tags/schemas/mood-tags-filter.schema";
 import { BACKLOG_STATUSES } from "../backlog.model";
+import { CoopWithFilterSchema } from "./coop-with-filter.schema";
 
 const SORT_FIELDS = [
 	"status",
@@ -45,6 +46,7 @@ export const BacklogQuerySchema = z
 		no_finished_date: z.stringbool().optional(),
 		undated: z.stringbool().optional(),
 		coop_only: z.stringbool().optional(),
+		coop_with: CoopWithFilterSchema.optional(),
 		platinumed_only: z.stringbool().optional(),
 		min_score: z.coerce.number().optional(),
 		max_score: z.coerce.number().optional(),

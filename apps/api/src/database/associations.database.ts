@@ -28,6 +28,8 @@ import { GameTime } from "../game-times/game-time.model";
 import { Game } from "../games/game.model";
 import { Genre } from "../genres/genres.model";
 import { UserInvitation } from "../invitations/user-invitation.model";
+import { LibraryImport } from "../library-imports/library-import.model";
+import { LibraryImportRow } from "../library-imports/library-import-row.model";
 import { ListFollower } from "../list-followers/list-follower.model";
 import { ListItem } from "../list-items/list-item.model";
 import { List } from "../lists/list.model";
@@ -82,6 +84,30 @@ export function setupAssociations() {
 	rewinds();
 	premiumGrants();
 	dataRequests();
+	libraryImports();
+}
+
+function libraryImports() {
+	User.hasMany(LibraryImport, { foreignKey: "userId", onDelete: "CASCADE" });
+	LibraryImport.belongsTo(User, { foreignKey: "userId" });
+
+	LibraryImport.hasMany(LibraryImportRow, {
+		foreignKey: "importId",
+		onDelete: "CASCADE"
+	});
+	LibraryImportRow.belongsTo(LibraryImport, { foreignKey: "importId" });
+
+	Game.hasMany(LibraryImportRow, {
+		foreignKey: "gameId",
+		onDelete: "SET NULL"
+	});
+	LibraryImportRow.belongsTo(Game, { foreignKey: "gameId" });
+
+	GameShelf.hasMany(LibraryImportRow, {
+		foreignKey: "gameShelfId",
+		onDelete: "SET NULL"
+	});
+	LibraryImportRow.belongsTo(GameShelf, { foreignKey: "gameShelfId" });
 }
 
 function dataRequests() {

@@ -14,6 +14,7 @@ import {
 	createGate,
 	ELDEN_RING,
 	headersOf,
+	IGDB_EXTERNAL_GAMES_URL,
 	jsonResponse,
 	type RecordedCall,
 	stubIgdbNetwork,
@@ -92,7 +93,8 @@ void describe("DisabledIgdbProvider", () => {
 	const methods: [string, () => Promise<unknown>][] = [
 		["searchGame", () => provider.searchGame()],
 		["getGameById", () => provider.getGameById()],
-		["getGameBySlug", () => provider.getGameBySlug()]
+		["getGameBySlug", () => provider.getGameBySlug()],
+		["findGamesBySteamIds", () => provider.findGamesBySteamIds()]
 	];
 
 	for (const [name, call] of methods) {
@@ -638,4 +640,75 @@ void describe("IgdbProvider error statuses", () => {
 			});
 		}
 	}
+});
+
+void describe("IgdbProvider.findGamesBySteamIds", () => {
+	void it("asks external_games for every Steam id in one request", async () => {
+		const { igdbCalls } = stubIgdbNetwork({
+			igdb: () =>
+				jsonResponse([{ id: 1, uid: "1245620", game: ELDEN_RING }])
+		});
+
+		const games = await newProvider().findGamesBySteamIds([
+			"1245620",
+			"10",
+			"1245620"
+		]);
+
+		assert.deepEqual(games, [{ steamId: "1245620", game: ELDEN_RING }]);
+		const call = onlyCall(igdbCalls);
+		assert.equal(call.url, IGDB_EXTERNAL_GAMES_URL);
+		assert.match(bodyOf(call), /^fields uid,game\.id,game\.name,/);
+		assert.match(bodyOf(call), /game\.cover\.image_id/);
+		assert.ok(
+			bodyOf(call).endsWith(
+				'where external_game_source = 1 & uid = ("1245620","10"); limit 500;'
+			)
+		);
+	});
+
+	void it("never sends ids that are not Steam app ids", async () => {
+		const { igdbCalls } = stubIgdbNetwork({});
+
+		const games = await newProvider().findGamesBySteamIds([
+			"",
+			"abc",
+			"007",
+			'10"); fields *; where id = (1'
+		]);
+
+		assert.deepEqual(games, []);
+		assert.equal(igdbCalls.length, 0);
+	});
+
+	void it("ignores rows whose game IGDB no longer has", async () => {
+		stubIgdbNetwork({
+			igdb: () =>
+				jsonResponse([
+					{ id: 1, uid: "10" },
+					{ id: 2, uid: "20", game: 77 },
+					{ id: 3, uid: "30", game: null },
+					{ id: 4, uid: "40", game: BARE_GAME }
+				])
+		});
+
+		const games = await newProvider().findGamesBySteamIds([
+			"10",
+			"20",
+			"30",
+			"40"
+		]);
+
+		assert.deepEqual(games, [{ steamId: "40", game: BARE_GAME }]);
+	});
+
+	void it("rejects with IGDB_RATE_LIMITED on a 429", async () => {
+		stubIgdbNetwork({ igdb: () => jsonResponse({}, 429) });
+
+		const error = await captureRejection(
+			newProvider().findGamesBySteamIds(["10"])
+		);
+
+		assertServiceError(error, "IGDB_RATE_LIMITED");
+	});
 });

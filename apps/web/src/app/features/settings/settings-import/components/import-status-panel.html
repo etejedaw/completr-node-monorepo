@@ -1,0 +1,100 @@
+@let current = libraryImport();
+<app-settings-panel
+	headingId="library-import-status-heading"
+	[heading]="heading()"
+>
+	<p class="sr-only" role="status">{{ heading() }}</p>
+
+	@if (isActive()) {
+	<app-import-progress
+		[libraryImport]="current"
+		[refreshFailing]="refreshFailing()"
+	/>
+	} @else {
+	<div class="flex flex-col gap-4 py-4">
+		@switch (current.status) { @case ("undone") {
+		<p class="m-0 text-sm text-fg-secondary leading-relaxed">
+			{{ undoOutcome() }}
+		</p>
+		} @case ("failed") {
+		<ui-alert tone="warning">
+			Something went wrong before the end. The games already added are on
+			{{ copy().destination }}. Import the same file again to continue: it
+			won't add anything twice.
+		</ui-alert>
+		} @default {
+		<p class="m-0 text-sm text-fg-muted">
+			{{ copy().label }} @if (current.completedAt) { · {{
+			current.completedAt | date: dateFormat }} } @if (current.type ===
+			"library") { · {{ current.isPublic ? "Shown on your profile" :
+			"Hidden from your profile" }} }
+		</p>
+		} }
+
+		<dl
+			aria-label="Import summary"
+			class="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4"
+		>
+			@for (item of results(); track item.result) {
+			<div class="flex flex-col-reverse justify-end gap-1 min-w-0">
+				<dt>
+					<ui-badge
+						[tone]="item.display.tone"
+						[icon]="item.display.icon"
+						>{{ item.display.label }}</ui-badge
+					>
+				</dt>
+				<dd
+					class="m-0 font-display text-2xl font-bold text-fg tabular-nums leading-none"
+				>
+					{{ item.count }}
+				</dd>
+			</div>
+			}
+		</dl>
+
+		<div class="flex flex-wrap gap-3 max-sm:flex-col">
+			@if (canRetry()) {
+			<button
+				uiButton
+				type="button"
+				variant="secondary"
+				[disabled]="busy()"
+				(click)="retried.emit()"
+			>
+				<span aria-hidden="true" class="material-icons text-base"
+					>refresh</span
+				>
+				{{ retrying() ? "Retrying…" : "Retry missing games" }}
+			</button>
+			}
+			<button
+				uiButton
+				type="button"
+				variant="secondary"
+				[disabled]="downloading()"
+				(click)="logRequested.emit()"
+			>
+				<span aria-hidden="true" class="material-icons text-base"
+					>download</span
+				>
+				{{ downloading() ? "Downloading…" : "Download log" }}
+			</button>
+			@if (canUndo()) {
+			<button
+				uiButton
+				type="button"
+				variant="danger"
+				[disabled]="busy()"
+				(click)="undoRequested.emit()"
+			>
+				<span aria-hidden="true" class="material-icons text-base"
+					>undo</span
+				>
+				Undo import
+			</button>
+			}
+		</div>
+	</div>
+	}
+</app-settings-panel>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import { BacklogQuerySchema } from "../../../src/backlog/schemas/backlog-query.schema";
@@ -51,6 +52,28 @@ void describe("BacklogQuerySchema", () => {
 			BacklogQuerySchema.safeParse({ mood_tags: tags.join(",") }).success,
 			false
 		);
+	});
+
+	void it("normalizes coop_with into distinct ids", () => {
+		const first = randomUUID();
+		const second = randomUUID();
+
+		assert.deepEqual(
+			BacklogQuerySchema.parse({
+				coop_with: ` ${first.toUpperCase()},,${second},${first}`
+			}).coop_with,
+			[first, second]
+		);
+	});
+
+	void it("rejects an empty, invalid or oversized coop_with", () => {
+		const tooMany = Array.from({ length: 51 }, () => randomUUID());
+
+		for (const value of ["", ",", "ana", tooMany.join(",")])
+			assert.equal(
+				BacklogQuerySchema.safeParse({ coop_with: value }).success,
+				false
+			);
 	});
 
 	void it("parses boolean flags from query strings", () => {

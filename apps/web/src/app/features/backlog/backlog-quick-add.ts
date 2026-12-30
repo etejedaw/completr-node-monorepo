@@ -1,4 +1,5 @@
 import { assertInInjectionContext, inject } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 import { type BacklogEntry, type Game } from "../../core/models";
 import { DialogService } from "../../core/services/dialog";
@@ -10,12 +11,16 @@ import {
 } from "./backlog-modal/backlog-modal";
 import { type BacklogModalData } from "./backlog-modal/backlog-modal.model";
 import { type BacklogQuickAddGame } from "./backlog-quick-add.model";
+import { CompilationPromptActions } from "./compilation-prompts/compilation-prompt-actions";
 
 export function injectBacklogQuickAdd(onSaved: () => void) {
 	assertInInjectionContext(injectBacklogQuickAdd);
 	const backlogService = inject(BacklogService);
 	const gamesService = inject(GamesService);
 	const dialogs = inject(DialogService);
+	inject(CompilationPromptActions)
+		.libraryChanged.pipe(takeUntilDestroyed())
+		.subscribe(onSaved);
 
 	const openBacklogModal = (
 		entry: BacklogEntry | null,

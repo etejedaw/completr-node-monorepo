@@ -43,7 +43,7 @@ docs: |-
 
     ### Query Parameters
 
-    Optional. The same params, validation and semantics as `GET /users/me/backlog` (`status`, `platforms`, `genres`, `release_year_from`, `started_from`, `min_ratio`, `mood_tags`, `coop_only`, `platinumed_only`, `search`, `sort_by`…). `mood_tags` keeps only entries whose game has every listed tag set by the owner.
+    Optional. The same params, validation and semantics as `GET /users/me/backlog` (`status`, `platforms`, `genres`, `release_year_from`, `started_from`, `min_ratio`, `mood_tags`, `coop_only`, `coop_with`, `platinumed_only`, `search`, `sort_by`…). `mood_tags` keeps only entries whose game has every listed tag set by the owner.
 
     - Without any of these params, the stored filters are used.
     - With at least one of them, the stored filters are ignored entirely: a param missing from the query is not taken from the view. Params that filter nothing (`sort_by`, `sort_order`, `limit`, `offset`, or an empty `platforms=`) still replace the stored filters, so `?sort_by=createdAt` computes over the whole library. This is how a client asks for a view whose applied filters were all removed.

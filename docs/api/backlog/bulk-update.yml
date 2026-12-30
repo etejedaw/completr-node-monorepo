@@ -88,5 +88,6 @@ docs: |-
     ### Errors
 
     - 200 skipped `BACKLOG_NOT_FOUND` — the run does not exist or belongs to another user
+    - 200 skipped `COMPILATION_SUMMARY_LOCKED` — the run is a compilation summary and `changes` has a field other than `userRating` or `isPublic`; the summary is left untouched
     - 422 `COMMON_SCHEMA_INVALID` — unknown or missing `action`, a body that does not match the action, an empty list, more than 100 ids, a value that is not a UUID or an extra field
     - 401 `AUTH_INVALID_TOKEN` — missing, expired or invalid token

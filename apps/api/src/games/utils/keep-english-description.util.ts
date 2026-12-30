@@ -43,6 +43,42 @@ const FOREIGN_HEADERS = new Set([
 	"thai"
 ]);
 
+const ENGLISH_STORE_HEADINGS = ["about the game", "about this game"];
+
+const FOREIGN_STORE_HEADINGS = [
+	"acerca del juego",
+	"acerca de este juego",
+	"à propos du jeu",
+	"à propos de ce jeu",
+	"infos zum spiel",
+	"über das spiel",
+	"über dieses spiel",
+	"informazioni sul gioco",
+	"informazioni su questo gioco",
+	"sobre o jogo",
+	"sobre este jogo",
+	"acerca do jogo",
+	"acerca deste jogo",
+	"over het spel",
+	"over dit spel",
+	"o grze",
+	"o tej grze",
+	"informacje o grze",
+	"oyun hakkında",
+	"bu oyun hakkında",
+	"об игре",
+	"об этой игре",
+	"про гру",
+	"про цю гру",
+	"ゲームについて",
+	"このゲームについて",
+	"게임 정보",
+	"关于游戏",
+	"关于这款游戏",
+	"關於遊戲",
+	"關於此遊戲"
+];
+
 const ENGLISH_STOPWORDS = new Set(
 	"the and of to is are you your with this that for from it will have".split(
 		" "
@@ -80,12 +116,27 @@ function toLanguageName(line: string) {
 		: null;
 }
 
+function toStoreHeading(line: string) {
+	const candidate = line.normalize("NFC").trim();
+	const lowered = candidate.toLowerCase();
+	const startsLine = (heading: string) => lowered.startsWith(heading);
+	const english = ENGLISH_STORE_HEADINGS.find(startsLine);
+	const heading = english ?? FOREIGN_STORE_HEADINGS.find(startsLine);
+	return heading === undefined
+		? null
+		: {
+				isEnglish: english !== undefined,
+				textAfterHeading: candidate.slice(heading.length)
+			};
+}
+
 function countStopwords(words: string[], stopwords: Set<string>) {
 	return words.filter(word => stopwords.has(word)).length;
 }
 
 function toWords(text: string) {
-	return text.toLowerCase().match(/\p{L}+/gu) ?? [];
+	const withoutUrls = text.toLowerCase().replace(/https?:\/\/\S+/g, " ");
+	return withoutUrls.match(/\p{L}+/gu) ?? [];
 }
 
 function isMostlyNonLatin(text: string) {
@@ -121,12 +172,23 @@ function findHeaders(lines: string[]) {
 	const filled = lines
 		.map((line, index) => ({ index, name: toLanguageName(line), line }))
 		.filter(({ line }) => line.trim() !== "");
-	return filled.flatMap(({ index, name }, position) => {
+	return filled.flatMap(({ index, name, line }, position) => {
+		const storeHeading = toStoreHeading(line);
+		if (storeHeading) {
+			return [{ index, isStoreHeading: true, ...storeHeading }];
+		}
 		const isListItem = Boolean(
 			filled[position - 1]?.name || filled[position + 1]?.name
 		);
 		return name && !isListItem
-			? [{ index, isEnglish: ENGLISH_HEADERS.has(name) }]
+			? [
+					{
+						index,
+						isStoreHeading: false,
+						isEnglish: ENGLISH_HEADERS.has(name),
+						textAfterHeading: ""
+					}
+				]
 			: [];
 	});
 }
@@ -134,14 +196,18 @@ function findHeaders(lines: string[]) {
 function cutForeignBlocks(description: string) {
 	const lines = description.split(/\r?\n/);
 	const headers = findHeaders(lines);
-	const blocks = headers.map(({ index, isEnglish }, position) => {
+	const blocks = headers.map((header, position) => {
+		const { index, isStoreHeading, textAfterHeading } = header;
 		const body = lines.slice(index + 1, headers[position + 1]?.index);
-		const text = body.join("\n").trim();
+		const text = [textAfterHeading, ...body].join("\n").trim();
+		const isEnglish =
+			header.isEnglish && (!isStoreHeading || looksEnglish(text));
 		const isForeign =
-			!isEnglish &&
+			!header.isEnglish &&
 			text.length >= MIN_FOREIGN_BLOCK_LENGTH &&
 			looksForeign(text);
-		return { index, isEnglish, isForeign, body, text };
+		const keepsHeaderLine = isStoreHeading || !isEnglish;
+		return { index, isEnglish, isForeign, keepsHeaderLine, body, text };
 	});
 
 	const preamble = lines.slice(0, headers[0]?.index);
@@ -162,7 +228,7 @@ function cutForeignBlocks(description: string) {
 		if (block.isEnglish) isInsideForeignBlock = false;
 		if (block.isForeign) isInsideForeignBlock = true;
 		if (isInsideForeignBlock) continue;
-		const header = block.isEnglish ? [] : [lines[block.index] ?? ""];
+		const header = block.keepsHeaderLine ? [lines[block.index] ?? ""] : [];
 		kept.push(...header, ...block.body);
 	}
 

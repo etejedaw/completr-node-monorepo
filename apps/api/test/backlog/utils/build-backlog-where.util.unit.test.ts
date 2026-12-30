@@ -5,6 +5,7 @@ import { Op } from "sequelize";
 
 import { type BacklogQuery } from "../../../src/backlog/schemas/backlog-query.schema";
 import { buildBacklogWhere } from "../../../src/backlog/utils/build-backlog-where.util";
+import { effectiveHoursSql } from "../../../src/backlog/utils/effective-hours-sql.util";
 
 const USER_ID = "user-1";
 
@@ -69,6 +70,16 @@ void describe("buildBacklogWhere", () => {
 		assert.equal("coopRunId" in build({ coop_only: false }).where, false);
 	});
 
+	void it("matches runs shared with any of the coop_with partners", () => {
+		const { andConditions } = build({ coop_with: ["ana", "o'neil"] });
+
+		assert.equal(andConditions.length, 1);
+		assert.match(
+			sqlOfAll(andConditions)[0]!,
+			/partner\."userId" IN \('ana', 'o''neil'\)/
+		);
+	});
+
 	void it("builds date ranges for started and finished dates", () => {
 		const { where } = build({
 			started_from: "2024-01-01",
@@ -90,19 +101,43 @@ void describe("buildBacklogWhere", () => {
 		assert.deepEqual(where.finishedAt, { [Op.is]: null });
 	});
 
-	void it("builds numeric ranges for score, duration, real duration and rating", () => {
+	void it("builds numeric ranges for score, duration and rating", () => {
 		const { where } = build({
 			min_score: 3,
 			max_score: 5,
 			min_duration: 1,
-			max_real_duration: 40,
 			min_rating: 2.5
 		});
 
 		assert.deepEqual(where.score, { [Op.gte]: 3, [Op.lte]: 5 });
 		assert.deepEqual(where.duration, { [Op.gte]: 1 });
-		assert.deepEqual(where.realDuration, { [Op.lte]: 40 });
 		assert.deepEqual(where.userRating, { [Op.gte]: 2.5 });
+	});
+
+	void it("filters real duration by the hours a compilation summary adds up", () => {
+		const { where, andConditions } = build({
+			min_real_duration: 5,
+			max_real_duration: 40
+		});
+		const condition = andConditions[0] as {
+			attribute: { val: string };
+			logic: unknown;
+		};
+
+		assert.equal("realDuration" in where, false);
+		assert.equal(condition.attribute.val, effectiveHoursSql(false));
+		assert.deepEqual(condition.logic, { [Op.gte]: 5, [Op.lte]: 40 });
+	});
+
+	void it("filters by the public hours when only public runs are read", () => {
+		const { andConditions } = build(
+			{ min_real_duration: 5 },
+			{ userId: USER_ID, isPublic: true }
+		);
+		const condition = andConditions[0] as { attribute: { val: string } };
+
+		assert.equal(condition.attribute.val, effectiveHoursSql(true));
+		assert.notEqual(effectiveHoursSql(true), effectiveHoursSql(false));
 	});
 
 	void it("keeps a zero lower bound instead of treating it as missing", () => {

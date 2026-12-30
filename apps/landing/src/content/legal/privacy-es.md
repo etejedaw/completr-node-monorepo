@@ -1,7 +1,7 @@
 ---
 lang: es
-version: "2.8"
-updated: 2026-12-24
+version: "2.9"
+updated: 2026-12-30
 title: Política de privacidad
 summary: "La idea de fondo es simple: recojo lo mínimo para que la app funcione, no vendo tus datos ni los cedo con fines comerciales, y puedes pedir una copia o el borrado de todo cuando quieras."
 highlights:
@@ -53,6 +53,8 @@ Las personas cuyos datos trato son quienes piden una invitación y quienes crean
 **Cuenta en la app.** Al registrarte guardo tu correo, una versión cifrada de tu contraseña (nunca la contraseña en texto plano), tu nombre de usuario y, opcionalmente, nombre visible, biografía y avatar.
 
 **Contenido que creas.** Lo que registras dentro de la app: tu backlog de juegos, listas, reseñas, etiquetas, notas de progreso, partidas cooperativas, platinos y los Rewind anuales que generas. Es la razón de ser del servicio.
+
+**Importación de tus juegos de Steam.** Si subes el archivo con tu biblioteca o tu lista de deseados de Steam, uso solo el nombre y el identificador de cada juego. Guardo el resultado de cada fila para mostrarte qué pasó con ella y para que puedas deshacer la importación. El archivo no se guarda, y las demás columnas, como tus horas jugadas o la fecha en que deseaste un juego, se descartan.
 
 **Datos técnicos.** Estadísticas de uso agregadas, sin identificarte (ver más abajo), y registros técnicos del servidor que guardo para detectar fallas y ataques.
 
@@ -106,7 +108,7 @@ A nadie se los cedo con fines comerciales. Pero para que la app funcione tus dat
 - **Servicio de correo** (São Paulo, Brasil). Recibe el correo que dejas al pedir una invitación.
 - **DeepSeek** (China). Escribe el resumen con IA del Rewind. Solo recibe datos cuando generas un Rewind que incluye ese resumen, y solo los de ese año: tus juegos, con sus fechas, plataforma, géneros, horas, tus puntuaciones, las reseñas que publicaste de ellos, las etiquetas que les pusiste y si sacaste su platino y cuándo, las estadísticas calculadas a partir de ellos, y los primeros cinco juegos de tu lista Up Next con sus géneros, duración, etiquetas y cuánto llevan esperando. Tus notas escritas, también las de tus platinos, y tus partidas privadas solo van si activas sus interruptores. Up Next y tus platinos solo van si sus secciones están en Everyone o si incluyes tus partidas privadas. No recibe nada que te identifique: ni tu correo, ni tu nombre de usuario, ni tu nombre visible, ni el identificador de tu cuenta, solo tus partidas. La petición sale desde mis servidores, así que tampoco ve tu dirección IP. La única excepción es lo que tú mismo escribas que pueda identificarte en tus reseñas o etiquetas, o en tus notas si eliges incluirlas. DeepSeek almacena y procesa esos datos en China. Sus condiciones no fijan cuánto tiempo conserva lo que recibe por su API ni aclaran si lo usa para entrenar sus modelos: su política general contempla ese uso para sus propios servicios y permite oponerse escribiendo a privacy@deepseek.com. Como la petición no lleva nada que te identifique, esa copia no queda asociada a ti.
 
-Los datos de los videojuegos provienen de catálogos y sitios externos (como RAWG, IGDB, Metacritic, HowLongToBeat y Wikidata), pero esa es información que _recibo_: nunca envío tus datos personales a esos servicios.
+Los datos de los videojuegos provienen de catálogos y sitios externos (como RAWG, IGDB, Metacritic, HowLongToBeat y Wikidata), pero esa es información que _recibo_: nunca envío tus datos personales a esos servicios. Si importas tu biblioteca o tu lista de deseados de Steam, a RAWG e IGDB les consulto por los juegos que todavía no están en Completr, con su nombre o su identificador de Steam. La consulta sale desde mis servidores y no dice de quién son los juegos.
 
 Fuera de esos y de los servidores de imágenes que explico a continuación, no hay terceros. Las tipografías y los iconos se sirven desde mis propios servidores, así que tu navegador no se conecta a Google ni a ninguna CDN externa por ellos. Las imágenes de los juegos (portadas y fondos) se cargan directamente desde los servidores de imágenes de RAWG e IGDB: tu navegador se conecta a ellos para descargarlas y, como en cualquier conexión, ven tu dirección IP y tu navegador, pero no reciben ningún otro dato tuyo.
 
@@ -124,7 +126,7 @@ El único perfil es el Rewind, y solo existe si lo pides. Al generarlo, la app t
 
 ## Cuánto tiempo los conservo
 
-- **Tu cuenta y tu contenido:** mientras tú quieras. No hay un plazo máximo ni borrados automáticos por inactividad: tu backlog sigue ahí hasta que pidas borrar tu cuenta.
+- **Tu cuenta y tu contenido:** mientras tú quieras. No hay un plazo máximo ni borrados automáticos por inactividad: tu backlog sigue ahí hasta que pidas borrar tu cuenta. Lo mismo vale para el registro de tus importaciones.
 - **Copia de tus datos:** si pides una copia, el archivo queda disponible para descargar en Settings → Your data durante 7 días desde que apruebo la solicitud, y después se elimina.
 - **Registro de tus solicitudes:** guardo una constancia de cada solicitud de copia o de borrado, sin datos personales, solo como prueba de que la respondí.
 - **Correo de un pedido de invitación:** hasta que pidas eliminarlo, o como máximo 12 meses después de que se abra el registro.

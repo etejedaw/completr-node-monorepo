@@ -17,7 +17,9 @@
 		[progressNotes]="progress.notes()"
 		[coopMembers]="coop.members()"
 		[platinum]="existingPlatinum()"
+		[finishableCompilation]="finishPrompt()?.compilation?.title ?? null"
 		(navigated)="onClose()"
+		(compilationFinishRequested)="finishCompilation()"
 	/>
 	} @else if (isSearchStep()) {
 	<app-game-search-step
@@ -31,6 +33,20 @@
 		(picked)="selectGame($event)"
 		(searchOnline)="search.searchOnline()"
 	/>
+	} @else if (isCompilationSummary) {
+	<form
+		id="backlog-entry-form"
+		class="flex flex-col gap-5"
+		novalidate
+		(submit)="onSubmit($event)"
+	>
+		<app-compilation-summary-fields
+			[entry]="entry!"
+			[rating]="form.userRating"
+			[notes]="form.notes"
+			[(isPublic)]="isPublic"
+		/>
+	</form>
 	} @else {
 	<form
 		id="backlog-entry-form"
@@ -795,7 +811,7 @@
 		</button>
 		} @else { @if (isEdit()) {
 		<app-dialog-delete-action
-			question="Delete this run?"
+			[question]="isCompilationSummary ? 'Delete this summary?' : 'Delete this run?'"
 			[busy]="isLoading()"
 			(confirmed)="onDelete()"
 		/>
@@ -829,7 +845,7 @@
 		</p>
 		<span
 			class="inline-flex"
-			[class.cursor-not-allowed]="form().invalid()"
+			[class.cursor-not-allowed]="cannotSubmit()"
 			(pointerenter)="revealMissingFields()"
 		>
 			<button
@@ -838,9 +854,9 @@
 				type="submit"
 				form="backlog-entry-form"
 				class="max-md:!w-full"
-				[class.pointer-events-none]="form().invalid()"
+				[class.pointer-events-none]="cannotSubmit()"
 				[attr.aria-describedby]="missingFields().length > 0 ? 'backlog-missing-fields' : null"
-				[disabled]="form().invalid() || isLoading()"
+				[disabled]="cannotSubmit() || isLoading()"
 			>
 				{{ isLoading() ? "Saving..." : isEdit() ? "Save" : "Add" }}
 			</button>

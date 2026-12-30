@@ -11,6 +11,8 @@ const SPANISH =
 	"Cuando un joven delincuente se ve envuelto con lo peor del mundo criminal, los tres tienen que dar una serie de golpes para sobrevivir en una ciudad.";
 const FRENCH =
 	"Quand un jeune voyou se retrouve mêlé à la pègre, les trois héros doivent monter des braquages pour survivre dans une ville sans pitié.";
+const GERMAN =
+	"Erkunde eine riesige Welt mit mehr als 80 Stunden und entdecke acht Regionen, von den Tiefen des Ozeans bis zu einer Insel, die du mit der ganzen Familie besuchst.";
 const RUSSIAN =
 	"Молодой уличный грабитель оказывается втянут в преступный мир и должен провернуть серию дерзких ограблений.";
 
@@ -80,6 +82,37 @@ Oh no! Los monstuos se llevaron a mis parientes...`
 		assertUntouched(`Español\n${SPANISH}`);
 		assertUntouched(`${SPANISH}\nFrançais\n${FRENCH}`);
 		assertUntouched(`Grand Game\nРусский\n${RUSSIAN}`);
+	});
+
+	void it("cuts from a translated Steam heading glued to its text", () => {
+		assertKeeps(`${ENGLISH}\n\nInfos zum Spiel  ${GERMAN}`, ENGLISH);
+		assertKeeps(`${ENGLISH}\r\nINFOS ZUM SPIEL\r\n${GERMAN}`, ENGLISH);
+		assertKeeps(`${ENGLISH}\nAcerca del juego${SPANISH}`, ENGLISH);
+		assertKeeps(`${ENGLISH}\nÀ propos du jeu${FRENCH}`, ENGLISH);
+		assertKeeps(`${ENGLISH}\nОб игре${RUSSIAN}`, ENGLISH);
+	});
+
+	void it("keeps the English Steam section around translated ones", () => {
+		const section = `About the Game${ENGLISH}`;
+		assertKeeps(`Infos zum Spiel${GERMAN}\n${section}`, section);
+		assertKeeps(`${section}\nInfos zum Spiel${GERMAN}`, section);
+		assertKeeps(`${FRENCH}\n${section}`, section);
+	});
+
+	void it("leaves translated Steam headings when nothing can be cut", () => {
+		assertUntouched(`Infos zum Spiel${GERMAN}`);
+		assertUntouched(`${FRENCH}\nÀ propos du jeu${FRENCH}`);
+		assertUntouched(`${ENGLISH}\nInfos zum Spiel${ENGLISH}`);
+		assertUntouched(`${ENGLISH}\nInfos zum Spiel`);
+		assertUntouched(`${ENGLISH} Infos zum Spiel ${GERMAN}`);
+		assertUntouched(`Infos zum Spiel${GERMAN}\nAbout the Game${SPANISH}`);
+	});
+
+	void it("leaves English promotions full of store links", () => {
+		const links =
+			"More Games!http://store.steampowered.com/app/491040/Bot_Vice/\nhttp://store.steampowered.com/app/643880/Strikey_Sisters/";
+		assertUntouched(`${links}\nAbout the Game${ENGLISH}`);
+		assertUntouched(`${ENGLISH}\nAcerca del juego${links}`);
 	});
 
 	void it("leaves text without headers", () => {

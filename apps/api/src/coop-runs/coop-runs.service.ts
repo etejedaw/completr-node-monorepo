@@ -3,6 +3,7 @@ import { Op, type Transaction } from "sequelize";
 import { type CoopMemberSummary } from "../backlog/backlog.interface";
 import { type Backlog } from "../backlog/backlog.model";
 import * as backlogService from "../backlog/backlog.service";
+import * as backlogServiceError from "../backlog/errors/backlog.service-error";
 import * as backlogCoopService from "../backlog/services/backlog-coop.service";
 import { sequelize } from "../database/sequelize.database";
 import * as userFollowersService from "../user-followers/user-followers.service";
@@ -11,7 +12,8 @@ import * as usersService from "../users/services/users.service";
 import { CoopRun } from "./coop-run.model";
 import {
 	type CoopCandidatesResult,
-	type CoopMemberDetail
+	type CoopMemberDetail,
+	type CoopPartner
 } from "./coop-runs.interface";
 import { type SyncableField } from "./coop-runs.types";
 import { type SyncDto } from "./dtos/sync.dto";
@@ -22,6 +24,13 @@ async function loadOwnedBacklog(backlogId: string, userId: string) {
 	const backlog = await backlogService.findBacklogBasicById(backlogId);
 	if (!backlog || backlog.userId !== userId)
 		throw coopServiceError.backlogNotFoundError();
+	return backlog;
+}
+
+async function loadCoopEligibleBacklog(backlogId: string, userId: string) {
+	const backlog = await loadOwnedBacklog(backlogId, userId);
+	if (backlog.isCompilationSummary)
+		throw backlogServiceError.compilationSummaryLockedError();
 	return backlog;
 }
 
@@ -71,18 +80,19 @@ export async function addMember(
 
 	await assertFollowing(currentUserId, targetUserId);
 
-	const myBacklog = await loadOwnedBacklog(myBacklogId, currentUserId);
+	const myBacklog = await loadCoopEligibleBacklog(myBacklogId, currentUserId);
 	if (myBacklog.coopRunId)
 		await assertNotInRun(myBacklog.coopRunId, targetUserId);
 
 	const canSeeTargetBacklog = await canView(currentUserId, target, "backlog");
 
 	return sequelize.transaction(async transaction => {
-		const lockedBacklog = await backlogCoopService.findOwnedBacklogForUpdate(
-			myBacklog.id,
-			currentUserId,
-			transaction
-		);
+		const lockedBacklog =
+			await backlogCoopService.findOwnedBacklogForUpdate(
+				myBacklog.id,
+				currentUserId,
+				transaction
+			);
 		if (!lockedBacklog) throw coopServiceError.backlogNotFoundError();
 		if (lockedBacklog.coopRunId)
 			await assertNotInRun(lockedBacklog.coopRunId, targetUserId);
@@ -160,7 +170,7 @@ export async function findCandidatesForTarget(
 
 	await assertFollowing(currentUserId, targetUserId);
 
-	const myBacklog = await loadOwnedBacklog(myBacklogId, currentUserId);
+	const myBacklog = await loadCoopEligibleBacklog(myBacklogId, currentUserId);
 	const canSee = await canView(currentUserId, target, "backlog");
 	if (!canSee) return { accessible: false, candidates: [] };
 
@@ -269,6 +279,30 @@ export async function findMembersForBacklog(
 	}));
 }
 
+export async function findCoopPartners(userId: string): Promise<CoopPartner[]> {
+	const counts = await backlogCoopService.countSharedRunsByPartner(userId);
+	const users = await usersService.findUsersByIds(
+		counts.map(partner => partner.userId)
+	);
+	const sharedRunsByUser = new Map(
+		counts.map(partner => [partner.userId, partner.sharedRuns])
+	);
+
+	return users
+		.map(user => ({
+			userId: user.id,
+			username: user.username,
+			name: user.name,
+			avatarUrl: user.avatarUrl ?? null,
+			sharedRuns: sharedRunsByUser.get(user.id) ?? 0
+		}))
+		.sort(
+			(a, b) =>
+				b.sharedRuns - a.sharedRuns ||
+				a.username.localeCompare(b.username)
+		);
+}
+
 export async function findMembersForManyBacklogs(
 	backlogIds: readonly string[]
 ): Promise<Map<string, CoopMemberSummary[]>> {
@@ -305,9 +339,7 @@ export async function findMembersForManyBacklogs(
 		const runPeers = peersByRun.get(runId) ?? [];
 		result.set(
 			backlogId,
-			runPeers
-				.filter(p => p.id !== backlogId)
-				.map(toCoopMemberSummary)
+			runPeers.filter(p => p.id !== backlogId).map(toCoopMemberSummary)
 		);
 	}
 
