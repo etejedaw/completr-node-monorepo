@@ -37,6 +37,18 @@ export function gameRatioSummarySerializer(game: Game) {
 	};
 }
 
+export function gameExternalMatchSerializer(game: Game) {
+	return {
+		id: game.id,
+		code: game.code,
+		title: game.title,
+		variant: game.variant ?? null,
+		coverUrl: game.coverUrl ?? null,
+		backgroundUrl: game.backgroundUrl ?? null,
+		releaseAt: game.releaseAt ?? null
+	};
+}
+
 export function gameAdminListSerializer(game: Game) {
 	return {
 		id: game.id,

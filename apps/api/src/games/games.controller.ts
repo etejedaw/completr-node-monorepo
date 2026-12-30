@@ -16,6 +16,7 @@ import * as gameDomainError from "./errors/games.domain-error";
 import {
 	compilationItemSerializer,
 	gameAdminListSerializer,
+	gameExternalMatchSerializer,
 	gameFriendActivitySerializer,
 	gameListSerializer,
 	gameListSummarySerializer,
@@ -26,6 +27,7 @@ import {
 import * as gameService from "./games.service";
 import { type DeleteGameQuery } from "./schemas/delete-game-query.schema";
 import { type GameCodeParam } from "./schemas/game-code-params.schema";
+import { type GameExternalParam } from "./schemas/game-external-params.schema";
 import { type GameIdParam } from "./schemas/game-id-params.schema";
 import { type GameSearchQuery } from "./schemas/game-search-query.schema";
 import { type GamesQuery } from "./schemas/games-query.schema";
@@ -60,6 +62,26 @@ export async function getGameByCode(request: Request, response: Response) {
 			userPlatinum: platinum ? gamePlatinumSerializer(platinum) : null,
 			franchiseTracked
 		}
+	};
+	return response.status(200).json({ data });
+}
+
+export async function getGamesByExternalId(
+	request: Request,
+	response: Response
+) {
+	const { source, externalId } = request.locals.params as GameExternalParam;
+
+	const games = await gameService.findActiveGamesByExternalId(
+		source,
+		externalId
+	);
+	if (games.length === 0) throw gameDomainError.gameNotFound();
+
+	const data = {
+		games: games.map(game =>
+			gameExternalMatchSerializer(game.get({ plain: true }))
+		)
 	};
 	return response.status(200).json({ data });
 }
