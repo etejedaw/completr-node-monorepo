@@ -1,15 +1,12 @@
 import { type IgdbGame } from "../../igdb/igdb.interface";
-import {
-	IGDB_IMPORT_LIMIT,
-	IGDB_SEARCH_LIMIT,
-	SEARCHABLE_IGDB_GAME_TYPES
-} from "../games.constants";
+import { IGDB_IMPORT_LIMIT, IGDB_SEARCH_LIMIT } from "../games.constants";
 import { type ResolvedOnlineGame } from "../games.interface";
 import { type OnlineSearchOutcome } from "../games.types";
 import {
 	type ExternalDataRequestPacer,
 	type IgdbSource
 } from "../games-external-data.interface";
+import { isSearchableIgdbGame } from "../utils/is-searchable-igdb-game.util";
 import { OnlineSearchHandler } from "./online-search.handler";
 
 export class IgdbSearchHandler extends OnlineSearchHandler {
@@ -40,7 +37,7 @@ export class IgdbSearchHandler extends OnlineSearchHandler {
 		}
 
 		const candidates = results
-			.filter(isSearchableGame)
+			.filter(isSearchableIgdbGame)
 			.slice(0, IGDB_IMPORT_LIMIT);
 		const { resolved, failures } = await this.resolveCandidates(
 			candidates,
@@ -54,9 +51,4 @@ export class IgdbSearchHandler extends OnlineSearchHandler {
 			);
 		return this.found(resolved);
 	}
-}
-
-function isSearchableGame(game: IgdbGame): boolean {
-	const gameType = game.game_type?.id;
-	return gameType === undefined || SEARCHABLE_IGDB_GAME_TYPES.has(gameType);
 }
