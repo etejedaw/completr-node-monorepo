@@ -102,6 +102,19 @@ function initialLibrary(): BacklogEntry[] {
 	];
 }
 
+const ANA_ID = "11111111-1111-4111-8111-111111111111";
+const LUIS_ID = "22222222-2222-4222-8222-222222222222";
+
+function coopPartner(userId: string, name: string, sharedRuns: number) {
+	return {
+		userId,
+		username: name.toLowerCase(),
+		name,
+		avatarUrl: null,
+		sharedRuns
+	};
+}
+
 const LOADED_MACHINE_TIMEOUT_MS = 3000;
 
 describe("BacklogList interaction", () => {
@@ -128,6 +141,7 @@ describe("BacklogList interaction", () => {
 		description: string | null;
 	}[];
 	let myTagsStatus: number;
+	let coopPartnersStatus: number;
 	let myTagsRequests: number;
 	let holdViewPatches: boolean;
 	let viewPatchFailure: number | null;
@@ -359,6 +373,21 @@ describe("BacklogList interaction", () => {
 		if (url.endsWith("/progress") || url.endsWith("/coop"))
 			return req.flush({ data: { progress: [], members: [] } });
 		if (url.endsWith("/stats")) return answerStats(req);
+		if (url === `${api}/users/me/coop-partners`) {
+			if (coopPartnersStatus !== 200)
+				return req.flush(
+					{ title: "Failed" },
+					{ status: coopPartnersStatus, statusText: "Failed" }
+				);
+			return req.flush({
+				data: {
+					partners: [
+						coopPartner(ANA_ID, "Ana", 4),
+						coopPartner(LUIS_ID, "Luis", 1)
+					]
+				}
+			});
+		}
 		if (url === `${api}/users/me/mood-tags`) {
 			myTagsRequests++;
 			if (myTagsStatus !== 200)
@@ -497,6 +526,7 @@ describe("BacklogList interaction", () => {
 		secondPage = [];
 		myTags = [];
 		myTagsStatus = 200;
+		coopPartnersStatus = 200;
 		myTagsRequests = 0;
 		holdViewPatches = false;
 		viewPatchFailure = null;
@@ -1095,6 +1125,10 @@ describe("BacklogList interaction", () => {
 				.at(-1)!;
 		}
 
+		function partnerTrigger() {
+			return screen.getByRole("button", { name: /^Played with:/ });
+		}
+
 		async function openFilters(user: ReturnType<typeof userEvent.setup>) {
 			await user.click(filtersButton());
 			await screen.findByRole("button", { name: /^Platform:/ });
@@ -1145,6 +1179,82 @@ describe("BacklogList interaction", () => {
 					name: /^Platinumed/
 				})
 			).toBeInTheDocument();
+		});
+
+		it("filters by the people played with and clears them", async () => {
+			const user = userEvent.setup();
+			await renderBacklog();
+			await openFilters(user);
+			await untilVisible(() =>
+				expect(partnerTrigger()).toHaveAccessibleName(
+					"Played with: Anyone"
+				)
+			);
+
+			await user.click(partnerTrigger());
+			await user.click(screen.getByRole("option", { name: /Luis/ }));
+			await user.click(screen.getByRole("option", { name: /Ana/ }));
+			await user.keyboard("{Escape}");
+			expect(partnerTrigger()).toHaveAccessibleName(
+				"Played with: Ana, Luis"
+			);
+			expect(within(filtersButton()).getByText("1")).toBeInTheDocument();
+			await showResults(user);
+			await untilVisible(() =>
+				expect(lastLibraryQuery().get("coop_with")).toBe(
+					`${ANA_ID},${LUIS_ID}`
+				)
+			);
+
+			await openFilters(user);
+			await user.click(screen.getByRole("button", { name: "Clear" }));
+			await untilVisible(() =>
+				expect(lastLibraryQuery().has("coop_with")).toBe(false)
+			);
+		});
+
+		it("drops junk ids from the URL and keeps a former partner removable", async () => {
+			const user = userEvent.setup();
+			const formerId = "33333333-3333-4333-8333-333333333333";
+			await renderBacklog(`/?coop_with=junk,${formerId},,${formerId}`);
+			await untilVisible(() =>
+				expect(lastLibraryQuery().get("coop_with")).toBe(formerId)
+			);
+
+			await openFilters(user);
+			await untilVisible(() =>
+				expect(partnerTrigger()).toHaveAccessibleName(
+					"Played with: Former co-op partner"
+				)
+			);
+			await user.click(partnerTrigger());
+			await user.click(
+				screen.getByRole("option", { name: /Former co-op partner/ })
+			);
+			await user.keyboard("{Escape}");
+			await showResults(user);
+			await untilVisible(() =>
+				expect(lastLibraryQuery().has("coop_with")).toBe(false)
+			);
+		});
+
+		it("offers a retry when the co-op partners fail to load", async () => {
+			const user = userEvent.setup();
+			coopPartnersStatus = 500;
+			await renderBacklog();
+			await openFilters(user);
+			const message = "Couldn't load who you played with.";
+			await untilVisible(() =>
+				expect(screen.getByText(message)).toBeInTheDocument()
+			);
+
+			coopPartnersStatus = 200;
+			await user.click(screen.getByRole("button", { name: "Try again" }));
+
+			await untilVisible(() =>
+				expect(partnerTrigger()).toBeInTheDocument()
+			);
+			expect(screen.queryByText(message)).not.toBeInTheDocument();
 		});
 
 		it("sends the chosen platforms together as platforms and never as platform_id", async () => {

@@ -169,6 +169,41 @@
 				[checked]="coopOnly()"
 				(checkedChange)="coopOnly.set($event)"
 			/>
+			@if (coopPartnerOptions().length > 0) {
+			<ui-multi-option-picker
+				class="mt-3"
+				label="Played with"
+				heading="Filter by co-op partner"
+				placeholder="Anyone"
+				placeholderIcon="group"
+				noun="people"
+				nounSingular="person"
+				searchLabel="Search people"
+				[options]="coopPartnerOptions()"
+				[values]="coopPartnerIds()"
+				(valuesChange)="coopPartnerIds.set($event)"
+			/>
+			<p class="m-0 mt-1.5 text-caption text-fg-muted text-pretty">
+				Pick several to see games played with any of them.
+			</p>
+			} @if (coopPartnersStatus() === 'error') {
+			<p
+				role="alert"
+				class="m-0 mt-2 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted"
+			>
+				Couldn't load who you played with.
+				<button
+					uiButton
+					type="button"
+					variant="link"
+					size="sm"
+					class="tap:min-h-[44px]"
+					(click)="coopPartnersRetried.emit()"
+				>
+					Try again
+				</button>
+			</p>
+			}
 		</app-filter-section>
 
 		<app-filter-section label="Platinum">

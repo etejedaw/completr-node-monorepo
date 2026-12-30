@@ -27,6 +27,17 @@ describe("CoopRunsService", () => {
 
 	const base = () => `${api}/users/me/backlog/b1/coop`;
 
+	it("lists the people the user played co-op with", () => {
+		let result: unknown;
+
+		service.getPartners().subscribe(r => (result = r));
+
+		const req = httpTesting.expectOne(`${api}/users/me/coop-partners`);
+		expect(req.request.method).toBe("GET");
+		req.flush({ data: { partners: [{ userId: "u1" }] } });
+		expect(result).toEqual([{ userId: "u1" }]);
+	});
+
 	it("lists the members of a co-op run", () => {
 		let result: unknown;
 

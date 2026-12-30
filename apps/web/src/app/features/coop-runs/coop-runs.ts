@@ -6,7 +6,8 @@ import { environment } from "../../../environments/environment";
 import {
 	type AddResponse,
 	type CandidatesResponse,
-	type MembersResponse
+	type MembersResponse,
+	type PartnersResponse
 } from "./coop-runs.model";
 
 export type SyncField = "status" | "startedAt" | "finishedAt" | "realDuration";
@@ -15,6 +16,14 @@ export type SyncField = "status" | "startedAt" | "finishedAt" | "realDuration";
 export class CoopRunsService {
 	private readonly http = inject(HttpClient);
 	private readonly baseUrl = `${environment.apiUrl}/users/me/backlog`;
+
+	getPartners() {
+		return this.http
+			.get<PartnersResponse>(
+				`${environment.apiUrl}/users/me/coop-partners`
+			)
+			.pipe(map(res => res.data.partners));
+	}
 
 	getMembers(backlogId: string) {
 		return this.http

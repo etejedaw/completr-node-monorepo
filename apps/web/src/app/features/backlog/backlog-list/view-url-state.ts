@@ -3,6 +3,8 @@ import { type ParamMap } from "@angular/router";
 import { type ViewSnapshot } from "./backlog-list.model";
 
 export const SAVED_VIEW_PARAM = "savedFilterId";
+export const COOP_WITH_PARAM = "coop_with";
+export const COOP_WITH_LIMIT = 50;
 export const SORT_BY_PARAM = "sort_by";
 export const SORT_ORDER_PARAM = "sort_order";
 export const DEFAULT_SORT_BY = "createdAt";
@@ -28,6 +30,7 @@ export const FILTER_PARAMS = [
 	"max_personal_ratio",
 	"mood_tags",
 	"coop_only",
+	COOP_WITH_PARAM,
 	"platinumed_only"
 ] as const;
 
@@ -39,6 +42,16 @@ const URL_STATE_PARAMS: readonly string[] = [
 ];
 
 export type UrlState = Record<string, string | null>;
+
+const UUID_PATTERN = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
+
+export function parsePartnerIds(raw: string | undefined): string[] {
+	const ids = (raw ?? "")
+		.split(",")
+		.map(id => id.trim().toLowerCase())
+		.filter(id => UUID_PATTERN.test(id));
+	return [...new Set(ids)].slice(0, COOP_WITH_LIMIT);
+}
 
 function asSet(value: string | undefined): string {
 	return (value ?? "").split(",").filter(Boolean).sort().join(",");
